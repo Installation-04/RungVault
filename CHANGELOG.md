@@ -24,6 +24,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 - Resumable chunked uploads (`/api/uploads`) with hash check and automatic resume in the UI; project folders (ZIP) with a safe, never-extracted manifest (traversal, symlink, bomb and duplicate-name protections) and a contents viewer; photos and documents on devices (inline display for raster images only, everything else forced download). Migration `AttachmentsAndUploads`; backup schema version 2 includes attachments.
 
+- Publication pipeline: Inno Setup installer (per-user, English/French), portable zip, `SHA256SUMS`, Docker image on GHCR, and a tag-triggered *Release* workflow that creates a draft GitHub release (version must match the tag). The installer script is compiled in CI. Binaries are not code-signed.
+
 ### Fixed
 - Audit hash chain verification failed on PostgreSQL because timestamps were hashed at a finer precision than the database stores; timestamps are now truncated to microseconds.
 

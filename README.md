@@ -94,7 +94,7 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 - [ ] **0.1**: organization, device sheets, upload, download and versions
 - [ ] **0.2**: users, roles, check-out/check-in, audit
 - [ ] **0.3**: backup and restore of the database and files
-- [ ] **0.4**: Windows executable and Docker server published
+- [ ] **0.4**: Windows executable and Docker server published (pipeline written, first tagged release pending)
 - [ ] **0.5**: connected mode and offline synchronization
 - [ ] **0.6**: handover, engineering review and notifications
 - [ ] **0.7**: text format comparison
