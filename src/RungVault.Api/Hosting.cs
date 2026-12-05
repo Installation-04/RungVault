@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using RungVault.Application;
 using RungVault.Infrastructure;
+using RungVault.Infrastructure.Backup;
 
 namespace RungVault.Api;
 
@@ -26,6 +27,23 @@ public static class Hosting
             var cfg = sp.GetRequiredService<IConfiguration>();
             return new DiskBlobStore(cfg["RungVault:BlobRoot"] ?? Path.Combine(DataDir(cfg, defaultDataDir), "blobs"));
         });
+        // Backup archives and file uploads can be many gigabytes: do not cap request bodies.
+        builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = null);
+        builder.Services.AddSingleton(sp =>
+        {
+            var cfg = sp.GetRequiredService<IConfiguration>();
+            return new BackupOptions
+            {
+                Dir = cfg["RungVault:Backup:Dir"] ?? Path.Combine(DataDir(cfg, defaultDataDir), "backups"),
+                Enabled = cfg.GetValue("RungVault:Backup:Enabled", false),
+                TimeOfDay = cfg["RungVault:Backup:TimeOfDay"] ?? "02:00",
+                Keep = cfg.GetValue("RungVault:Backup:Keep", 14),
+                Password = cfg["RungVault:Backup:Password"],
+                Provider = cfg["RungVault:Provider"] ?? "sqlite",
+            };
+        });
+        builder.Services.AddScoped<BackupService>();
+        builder.Services.AddHostedService<BackupScheduler>();
         builder.Services.AddScoped<VersionService>();
         builder.Services.AddScoped<AuditService>();
         builder.Services.AddScoped<AuthService>();

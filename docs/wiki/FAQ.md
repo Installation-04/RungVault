@@ -1,5 +1,7 @@
 # FAQ
 
+**Can I copy or reuse the code?** Not without written permission: the repository is source-available for reading and personal evaluation only. See [LICENSE](../../LICENSE).
+
 **Can it read my .ACD or .zap file?** No. It stores and versions files intact; opening them needs the vendor's software.
 
 **Does it talk to my PLCs?** No. Nothing is written to equipment, and there is no equipment communication before 1.0.

@@ -104,7 +104,7 @@ Resizable splitters (positions remembered), context menus, double-click opens de
 | R8 | SQLite/PostgreSQL drift | Same integration tests on both; common type subset; neutral backup format |
 | R9 | Audit tampering | Hash chain, append-only privileges, integrity check in UI |
 | R10 | Brute force | Attempt limiting, temporary lockout, Argon2id |
-| R11 | Dependencies and licenses | Permissive licenses only, automated vulnerability audit, SBOM per release |
+| R11 | Dependencies and licenses | Dependencies must permit use in proprietary software, automated vulnerability audit, SBOM per release |
 | R12 | Clean-room breach | No vendor assets; original or freely licensed icons |
 | R13 | WebView2 missing | Installer detects it and offers the evergreen runtime |
 | R14 | Local host exposure | 127.0.0.1 only, per-launch token, Host/Origin checks |

@@ -13,7 +13,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/status-early%20development-f2a900" alt="Status: early development">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-087f5b" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-proprietary%20(source--available)-c92a2a" alt="Proprietary, source-available license"></a>
   <img src="https://img.shields.io/badge/Windows-local%20exe-0078d4" alt="Local Windows application">
   <img src="https://img.shields.io/badge/server-Docker-2496ed" alt="Docker server">
 </p>
@@ -109,6 +109,6 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 
 ## License
 
-[MIT](LICENSE).
+Proprietary, source-available: the code can be read and evaluated, but copying, modifying, redistributing or commercial use requires written permission. See [LICENSE](LICENSE). Versions published before this change were released under the MIT License.
 
 <sub>RungVault is an independent project, not affiliated with the manufacturers mentioned. Product names and trademarks belong to their respective owners.</sub>

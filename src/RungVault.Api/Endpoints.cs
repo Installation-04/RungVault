@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using RungVault.Application;
 using RungVault.Domain;
 using RungVault.Infrastructure;
+using RungVault.Infrastructure.Backup;
 
 namespace RungVault.Api;
 
@@ -87,6 +88,61 @@ public static class Endpoints
             u.IsActive = d.Active; await db.SaveChangesAsync();
             await audit.LogAsync(admin, d.Active ? "user.activate" : "user.deactivate", "user", id, details: u.Username);
             return Results.NoContent();
+        });
+
+        // ---------- Backup and restore (administrator) ----------
+        static IResult BackupFail(BackupException e) => e.Code switch
+        {
+            BackupError.NotFound => Results.NotFound(e.Message),
+            BackupError.PasswordRequired => Results.Json(new { code = "password_required", message = e.Message }, statusCode: 422),
+            BackupError.WrongPassword => Results.Json(new { code = "wrong_password", message = e.Message }, statusCode: 422),
+            BackupError.TooNew => Results.Json(new { code = "too_new", message = e.Message }, statusCode: 422),
+            _ => Results.Json(new { code = "invalid", message = e.Message }, statusCode: 422),
+        };
+        api.MapGet("/backups", async (Authz z, BackupService b) =>
+            await z.CheckAsync(Need.Admin) is { } deny ? deny : Results.Ok(b.List()));
+        api.MapPost("/backups", async (BackupCreateDto d, Authz z, BackupService b, AuditService audit) =>
+        {
+            if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
+            var info = await b.CreateAsync("manual", d.Password);
+            await audit.LogAsync(await z.UserAsync(), "backup.create", details: $"{info.Name}{(info.Encrypted ? " (encrypted)" : "")}");
+            return Results.Created($"/api/backups/{info.Name}", info);
+        });
+        api.MapGet("/backups/{name}/download", async (string name, Authz z, BackupService b) =>
+        {
+            if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
+            if (!BackupService.IsValidName(name) || !File.Exists(b.PathOf(name))) return Results.NotFound();
+            return Results.File(File.OpenRead(b.PathOf(name)), "application/octet-stream", name);
+        });
+        // Raw-body upload of an archive made elsewhere; it is stored with the other backups, then inspected and restored by name.
+        api.MapPost("/backups/upload", async (HttpRequest req, Authz z, BackupService b, AuditService audit) =>
+        {
+            if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
+            var name = $"uploaded-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}{BackupFormat.Extension}";
+            Directory.CreateDirectory(Path.GetDirectoryName(b.PathOf(name))!);
+            await using (var f = File.Create(b.PathOf(name))) await req.Body.CopyToAsync(f);
+            await audit.LogAsync(await z.UserAsync(), "backup.upload", details: name);
+            return Results.Created($"/api/backups/{name}", b.List().First(x => x.Name == name));
+        }).DisableAntiforgery();
+        api.MapPost("/backups/{name}/inspect", async (string name, BackupPasswordDto d, Authz z, BackupService b) =>
+        {
+            if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
+            try { return Results.Ok(await b.InspectAsync(name, d.Password)); }
+            catch (BackupException e) { return BackupFail(e); }
+        });
+        api.MapPost("/backups/{name}/restore", async (string name, BackupRestoreDto d, Authz z, BackupService b, AuditService audit) =>
+        {
+            if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
+            if (d.Confirm != "RESTORE") return Results.BadRequest("Confirmation required: send confirm = \"RESTORE\".");
+            var admin = await z.UserAsync();
+            try
+            {
+                var (summary, safety) = await b.RestoreAsync(name, d.Password);
+                // The audit trail was replaced by the backup's; continue its chain with the restore itself.
+                await audit.LogAsync(admin, "backup.restore", details: $"{name}; safety copy {safety.Name}");
+                return Results.Ok(new { summary, safetyCopy = safety });
+            }
+            catch (BackupException e) { return BackupFail(e); }
         });
 
         // ---------- Audit ----------
@@ -358,6 +414,9 @@ public sealed record LoginDto(string? Username, string? Password);
 public sealed record NewUserDto(string Username, string DisplayName, string Password, string Role, List<Guid>? ClientIds);
 public sealed record AccessDto(List<Guid> ClientIds);
 public sealed record ActiveDto(bool Active);
+public sealed record BackupCreateDto(string? Password);
+public sealed record BackupPasswordDto(string? Password);
+public sealed record BackupRestoreDto(string? Password, string? Confirm);
 public sealed record EquipmentDto(string Name, string? Type, string? Manufacturer, string? Model, string? CatalogNumber,
     string? SerialNumber, string? Firmware, string? IpAddress, string? SubnetMask, string? Gateway, int? Vlan,
     string? RequiredSoftware, string? RequiredSoftwareVersion, string? Notes);

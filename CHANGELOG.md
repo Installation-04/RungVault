@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Changed
+- License changed from MIT to a proprietary, source-available license (all rights reserved). Earlier published versions remain under MIT for those who already obtained them.
+
 ### Added
 - Phase 1 design (`docs/phase-1-design.md`) and conventions (`CLAUDE.md`).
 - Skeleton: .NET 10 solution, API, content-addressed disk blob store, EF Core (SQLite/PostgreSQL), React UI with English/French i18n, WebView2 Windows shell, Dockerfile, Docker Compose and CI.
@@ -16,6 +19,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Users and roles (administrator, engineering, technician, read-only), Argon2id passwords, lockout, per-customer access, check-out/check-in with forced unlock, append-only hash-chained audit trail, and the sign-in, users and audit screens.
 
 - EF Core migrations for SQLite and PostgreSQL (applied at startup); the whole API test suite also runs on PostgreSQL (CI service container).
+
+- Backup and restore: `.rvbackup` archive (manifest with hashes, neutral JSONL tables, content-addressed files), optional AES-256-GCM encryption, validation before restore, safety copy, transactional replace, portable between SQLite and PostgreSQL, scheduled backups with retention. API only; no UI yet.
 
 ### Fixed
 - Audit hash chain verification failed on PostgreSQL because timestamps were hashed at a finer precision than the database stores; timestamps are now truncated to microseconds.

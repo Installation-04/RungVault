@@ -11,6 +11,6 @@
 - The Windows host listens on 127.0.0.1 only.
 
 ## Not yet in place (do not expose the server publicly)
-HTTPS termination (use a reverse proxy; the cookie is not Secure on plain HTTP), audit protection at database level (only the application enforces append-only; someone with database access can edit rows, which the chain verification then reveals), ZIP-bomb protection (project folders are not implemented yet), encryption of local data, per-device tokens (planned with sync).
+HTTPS termination (use a reverse proxy; the cookie is not Secure on plain HTTP), audit protection at database level (only the application enforces append-only; someone with database access can edit rows, which the chain verification then reveals), ZIP-bomb protection (project folders are not implemented yet), encryption of local data at rest (backups can be encrypted), per-device tokens (planned with sync).
 
 Report vulnerabilities as described in [SECURITY.md](../../SECURITY.md).

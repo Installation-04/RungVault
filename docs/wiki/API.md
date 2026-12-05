@@ -10,6 +10,10 @@ JSON over HTTP under `/api`. Authentication is a session cookie (`SameSite=Stric
 | `POST /api/users/{id}/access`, `/active` | Customer access list; activate or deactivate |
 | `POST /api/items/{id}/checkout`, `/undo-checkout`, `/force-unlock` | Locks (`force-unlock` is administrator-only) |
 | `GET /api/items/{id}/audit` | Audit entries for an item |
+| `GET/POST /api/backups` | Administrators: list; create (`{ "password": null }`) |
+| `GET /api/backups/{name}/download`, `POST /api/backups/upload` | Download an archive; upload one (raw body) |
+| `POST /api/backups/{name}/inspect` | Verify and summarize (`{ "password": null }`); `422` with `password_required`, `wrong_password`, `too_new` or `invalid` |
+| `POST /api/backups/{name}/restore` | `{ "password": null, "confirm": "RESTORE" }` |
 | `GET /api/audit`, `GET /api/audit/verify` | Administrators: recent entries; chain verification |
 
 | Method and path | Purpose |

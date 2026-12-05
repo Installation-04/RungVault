@@ -16,14 +16,17 @@ public sealed class TestApp : IDisposable
     public readonly WebApplicationFactory<Program> Factory;
 
     /// <summary>Set RV_TEST_PROVIDER=postgres and RV_TEST_POSTGRES=&lt;connection to a disposable server&gt; to run the same tests on PostgreSQL.</summary>
-    public static readonly bool UsePostgres =
+    public static readonly bool DefaultPostgres =
         string.Equals(Environment.GetEnvironmentVariable("RV_TEST_PROVIDER"), "postgres", StringComparison.OrdinalIgnoreCase);
+    public static bool PostgresAvailable => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RV_TEST_POSTGRES"));
 
-    private readonly string? _pgAdmin = UsePostgres ? Environment.GetEnvironmentVariable("RV_TEST_POSTGRES") : null;
+    public readonly bool UsePostgres;
+    private readonly string? _pgAdmin = Environment.GetEnvironmentVariable("RV_TEST_POSTGRES");
     private readonly string _pgDb = "rvtest_" + Guid.NewGuid().ToString("N");
 
-    public TestApp()
+    public TestApp(bool? postgres = null)
     {
+        UsePostgres = postgres ?? DefaultPostgres;
         Directory.CreateDirectory(Dir);
         var settings = new Dictionary<string, string?> { ["RungVault:DataDir"] = Dir };
         if (UsePostgres)
