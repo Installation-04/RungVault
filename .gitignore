@@ -1,0 +1,20 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pfx
+*.key
+
+# Build
+bin/
+obj/
+node_modules/
+dist/
+publish/
+
+# Local data: never commit client backups or databases
+*.db
+*.db-*
+*.sqlite*
+*.rvpack
+storage/
