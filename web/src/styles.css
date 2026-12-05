@@ -1,0 +1,15 @@
+:root { --bg:#fff; --fg:#1b1f23; --panel:#f3f4f6; --line:#d0d4d9; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1e2124; --fg:#e6e8ea; --panel:#2a2e33; --line:#40454b; } }
+body { margin:0; background:var(--bg); color:var(--fg); font:13px system-ui,sans-serif; }
+.shell { display:flex; flex-direction:column; height:100vh; }
+.menubar { display:flex; gap:14px; padding:4px 8px; background:var(--panel); border-bottom:1px solid var(--line); }
+.toolbar { height:34px; border-bottom:1px solid var(--line); }
+.main { flex:1; display:flex; min-height:0; }
+.tree { width:240px; padding:6px; border-right:1px solid var(--line); background:var(--panel); }
+.right { flex:1; display:flex; flex-direction:column; }
+.list { flex:1; }
+.tabs { display:flex; border-top:1px solid var(--line); background:var(--panel); }
+.tabs button { border:0; background:none; color:inherit; padding:5px 12px; }
+.tabs button[aria-selected=true] { background:var(--bg); font-weight:600; }
+.detail { height:160px; border-top:1px solid var(--line); }
+.status { padding:3px 8px; background:var(--panel); border-top:1px solid var(--line); }

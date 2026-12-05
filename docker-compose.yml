@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: rungvault
+      POSTGRES_USER: rungvault
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?définir DB_PASSWORD dans .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  app:
+    build: .
+    depends_on: [db]
+    ports: ["8080:8080"]
+    environment:
+      RungVault__Provider: postgres
+      RungVault__ConnectionString: "Host=db;Database=rungvault;Username=rungvault;Password=${DB_PASSWORD}"
+    volumes: [blobs:/data/blobs]
+volumes:
+  pgdata:
+  blobs:

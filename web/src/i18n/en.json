@@ -1,0 +1,14 @@
+{
+  "app.name": "RungVault",
+  "menu.file": "File",
+  "menu.edit": "Edit",
+  "menu.view": "View",
+  "menu.tools": "Tools",
+  "menu.help": "Help",
+  "tab.details": "Details",
+  "tab.history": "History",
+  "tab.documents": "Documents",
+  "tab.audit": "Audit",
+  "status.ready": "Ready",
+  "tree.title": "Clients"
+}

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RungVault.Api/RungVault.Api.csproj" />
+    <Project Path="src/RungVault.Application/RungVault.Application.csproj" />
+    <Project Path="src/RungVault.Desktop/RungVault.Desktop.csproj" />
+    <Project Path="src/RungVault.Domain/RungVault.Domain.csproj" />
+    <Project Path="src/RungVault.Infrastructure/RungVault.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RungVault.Tests/RungVault.Tests.csproj" />
+  </Folder>
+</Solution>
