@@ -56,3 +56,31 @@ curl -X POST http://localhost:8080/api/items/<itemId>/versions \
 | `DELETE /api/attachments/{id}` | Soft delete |
 
 Unsafe ZIP archives are refused with `422 unsafe_archive`.
+
+## Connected mode (local installation, administrator)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/connection/status` | Connected?, server, last sync, pending changes, offline scope |
+| `POST /api/connection/connect` | `serverUrl`, `username`, `password`, `deviceName`, `allowInsecure` |
+| `POST /api/connection/preview` | What the first sync would send, and duplicates |
+| `POST /api/connection/sync` | Push then pull; returns counts, conflicts, denied/rejected items |
+| `PUT /api/connection/scope` | `clientIds`: customers kept offline |
+| `POST /api/connection/disconnect` | Forget the server locally |
+
+## Synchronization API v1 (server)
+
+Header `X-RungVault-Sync: 1` on every call; `Authorization: Bearer <deviceId>.<secret>` except `info` and `devices`.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/sync/v1/info` | Protocol version |
+| `POST /api/sync/v1/devices` | Register a device with user name and password; returns the token once |
+| `GET /api/sync/v1/changes?since=N&limit=&clients=` | Changes after a cursor, limited to the account's customers |
+| `POST /api/sync/v1/push` | Batch of creations / new versions; per-operation status `created`, `exists`, `conflict`, `denied`, `parent_missing`, `blob_missing`, `invalid` |
+| `POST /api/sync/v1/preview` | Existing customers by name and known files |
+| `POST /api/sync/v1/blobs/exists` | Which hashes the server lacks |
+| `PUT /api/sync/v1/blobs/{sha}` | Upload a file (hash verified) |
+| `GET /api/sync/v1/blobs/{sha}` | Download a file (range requests; scope enforced) |
+| `GET /api/devices`, `DELETE /api/devices/{id}` | List / revoke devices (admin: all; others: own) |
+| `GET /api/conflicts`, `POST /api/conflicts/{id}/resolve` | Open conflicts / choose the current version (`versionId`) |

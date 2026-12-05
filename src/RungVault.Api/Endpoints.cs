@@ -512,7 +512,7 @@ public static class Endpoints
         [".webp"] = "image/webp",
     };
 
-    private static (string Kind, string MediaType) ClassifyAttachment(string name) =>
+    internal static (string Kind, string MediaType) ClassifyAttachment(string name) =>
         RasterImages.TryGetValue(Path.GetExtension(name), out var mt) ? ("photo", mt) : ("document", "application/octet-stream");
 
     /// <summary>Shared by the direct and the resumable upload paths: access, lock, validation, audit.</summary>

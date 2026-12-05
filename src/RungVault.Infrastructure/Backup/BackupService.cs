@@ -247,6 +247,7 @@ public sealed partial class BackupService(RungVaultDb db, IBlobStore blobs, Back
             if (sha != b.Sha256) throw new BackupException(BackupError.Invalid, $"Stored file {b.Sha256} changed while restoring.");
         }
 
+        db.SuppressChangeLog = true; // imported rows keep their own change-log entries
         db.ChangeTracker.Clear(); // entities loaded earlier in this request (e.g. the signed-in user) would clash with imported rows
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         foreach (var t in EntityTypes(db))
@@ -257,8 +258,12 @@ public sealed partial class BackupService(RungVaultDb db, IBlobStore blobs, Back
             await (Task)typeof(BackupService).GetMethod(nameof(ImportTableAsync), BindingFlags.NonPublic | BindingFlags.Instance)!.MakeGenericMethod(type).Invoke(this, [o.Zip, t.Name, ct])!;
         }
         if (options.Provider.Equals("postgres", StringComparison.OrdinalIgnoreCase))
+        {
             await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"Audit\"', 'Seq'), COALESCE((SELECT MAX(\"Seq\") FROM \"Audit\"), 0) + 1, false)", ct);
+            await db.Database.ExecuteSqlRawAsync("SELECT setval(pg_get_serial_sequence('\"ChangeLog\"', 'Seq'), COALESCE((SELECT MAX(\"Seq\") FROM \"ChangeLog\"), 0) + 1, false)", ct);
+        }
         await tx.CommitAsync(ct);
+        db.SuppressChangeLog = false;
         db.ChangeTracker.Clear();
         return (summary, safety);
     }

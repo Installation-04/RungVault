@@ -26,6 +26,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 - Publication pipeline: Inno Setup installer (per-user, English/French), portable zip, `SHA256SUMS`, Docker image on GHCR, and a tag-triggered *Release* workflow that creates a draft GitHub release (version must match the tag). The installer script is compiled in CI. Binaries are not code-signed.
 
+- Connected mode, first slice (see `docs/wiki/Sync.md`): change log, device tokens (revocable, hashed on the server, encrypted locally), synchronization API v1 with per-customer scope enforcement, push/pull with idempotent operations and verified file transfer, both-branches conflict handling with API resolution, offline scope per customer, preview before the first sync, HTTPS-only server address with optional internal CA, protocol version negotiation. Migration `SyncFoundation`; backup schema version 3. Metadata edits, conflict and connection screens, `.rvpack` and resumable sync transfers are not done yet.
+
 ### Fixed
 - Audit hash chain verification failed on PostgreSQL because timestamps were hashed at a finer precision than the database stores; timestamps are now truncated to microseconds.
 

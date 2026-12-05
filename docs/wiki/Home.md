@@ -18,3 +18,4 @@ RungVault is a self-hosted vault for industrial automation backups (PLCs, HMIs, 
 | [FAQ](FAQ.md) | Common questions |
 
 The full design is in [`docs/phase-1-design.md`](../phase-1-design.md). Le [README en français](../../README.fr.md) présente le produit.
+- [Connected mode and synchronization](Sync.md)

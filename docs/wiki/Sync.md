@@ -1,0 +1,39 @@
+# Connected mode and synchronization
+
+The Local edition works fully offline (**Standalone** mode). In **Connected** mode it also keeps a local copy in step with a company server (Server edition). Synchronization is protocol version 1 (`/api/sync/v1`).
+
+## Principles
+
+- **Never by copying the database file.** Each installation exchanges *changes* through the API: a change log records every create or change; installations push their own and pull the server's.
+- **Immutable versions, no "last write wins" on files.** If two installations add a version after the same parent, the server keeps **both**, flags a conflict, leaves the first writer current, and a person picks the current version (`POST /api/conflicts/{id}/resolve`). A second offline version on the same branch extends the same conflict.
+- **Idempotent.** Rows keep their UUIDv7 ids; replaying a push is a no-op (`exists`). Each page of changes and each batch of sent changes is committed on its own, so a network cut loses and duplicates nothing; the next run continues.
+- **Files are verified.** Blobs travel as SHA-256 content; the receiver recomputes the hash and refuses a mismatch.
+- **Access is enforced by the server, also during sync.** Pull only returns rows of customers the account may see; push and blob download outside that scope are refused.
+
+## Connecting
+
+1. The administrator of the local installation calls `POST /api/connection/connect` (server address, user name and password of a *server* account, device name). The password is used once; the server returns a **device token** (shown once, stored on the server as a hash, stored locally encrypted with the installation's data-protection keys).
+2. `POST /api/connection/preview` shows what the first sync would send (counts per kind, bytes, customers whose name already exists on the server, files the server already has). Nothing is sent until you run a sync.
+3. `POST /api/connection/sync` pushes then pulls. `PUT /api/connection/scope` keeps only chosen customers offline (empty = everything the account may see). `POST /api/connection/disconnect` forgets the server locally.
+
+An administrator (or the device's owner) revokes a device with `DELETE /api/devices/{id}`: the next call from that installation is refused (`device_revoked`) while its local data stays usable. Devices that have not connected for `RungVault:Sync:DeviceIdleDays` (default 90) are refused (`device_expired`).
+
+## Transport
+
+The server address must be **HTTPS**. Plain HTTP is accepted only for this machine (loopback) or when the connection was explicitly created with `allowInsecure`. To trust an internal certificate authority, set `RungVault:Sync:CaFile` to its PEM file: that CA is accepted for the sync server's certificate chain, host-name mismatches are never accepted.
+
+A client and server that speak different protocol versions get a clear message (`426`, `sync_incompatible`).
+
+## What is synchronized in this version
+
+Created customers, sites, zones, panels, devices, items, **versions** and **device attachments**, plus the files behind them.
+
+## Not yet (honest list)
+
+- Edits of existing metadata (renames, device fields), soft deletes, version state changes and lock state are **not** synchronized. The planned metadata resolution screen is not built.
+- No conflict resolution screen in the web UI yet (API only). No connected-mode settings screen yet (API only).
+- Large transfers are retried as whole files; byte-range resume is not done for sync (it is for normal uploads).
+- Authors from other installations are shown by id only.
+- `.rvpack` (encrypted export/import without a server) is not built.
+- "Limited offline duration" is enforced for devices on the server only; the local app does not lock itself.
+- Same-name customers are reported in the preview, not merged.

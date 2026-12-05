@@ -5,7 +5,7 @@ public static class BackupFormat
     public const string Name = "rungvault-backup";
     public const int FormatVersion = 1;
     /// <summary>Provider-independent schema version. Bump it with every model-changing migration (a test enforces it).</summary>
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
     public const string Extension = ".rvbackup";
 }
 

@@ -50,6 +50,8 @@ public static class Hosting
         builder.Services.AddScoped<UploadService>();
         builder.Services.AddScoped<BackupService>();
         builder.Services.AddHostedService<BackupScheduler>();
+        builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
+        builder.Services.AddSingleton<ISyncHttp, DefaultSyncHttp>();
         builder.Services.AddScoped<VersionService>();
         builder.Services.AddScoped<AuditService>();
         builder.Services.AddScoped<AuthService>();
@@ -72,7 +74,8 @@ public static class Hosting
                 o.SlidingExpiration = true;
                 o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
                 o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = 403; return Task.CompletedTask; };
-            });
+            })
+            .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, DeviceAuthHandler>(DeviceAuthHandler.SchemeName, _ => { });
         builder.Services.AddAuthorization();
     }
 
@@ -94,6 +97,8 @@ public static class Hosting
         app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
         app.MapGet("/api/version", () => Results.Ok(new { version = "0.1.0", syncApi = 1 }));
         app.MapVaultEndpoints();
+        app.MapSyncEndpoints();
+        app.MapConnectionEndpoints();
         app.MapFallbackToFile("index.html");
     }
 }
