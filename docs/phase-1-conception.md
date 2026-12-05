@@ -134,8 +134,8 @@ Tout format inconnu est accepté tel quel (aucun refus par extension).
 │ Recherche globale : [______________]                                        │
 ├─────────────────┬┬──────────────────────────────────────────────────────┤
 │ ▾ Client A      ││ Nom ▲          Version  État       Auteur   Date   Verrou │
-│  ▾ Usine 1      ││ Ligne1.ACD     v12      En prod.   M.O.     …      —      │
-│   ▾ Zone Nord   ││ HMI_P1.apa     v4       Validée    J.T.     …      🔒 J.T.│
+│  ▾ Usine 1      ││ Ligne1.ACD     v12      En prod.   tech1    …      —      │
+│   ▾ Zone Nord   ││ HMI_P1.apa     v4       Validée    tech2    …      🔒 tech2│
 │    ▾ Panneau P1 │├──────────────────────────────────────────────────────┤
 │       ▫ PLC-01  ││ [Détails] [Historique] [Documents] [Audit]            │
 │       ▫ HMI-01  ││ Fabricant, modèle, catalogue, série, firmware,        │

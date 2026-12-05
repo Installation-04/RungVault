@@ -52,8 +52,8 @@ L'interface reprend les repères d'une application Windows classique, dans la ve
 │ [Nouveau] [Téléverser] [Télécharger] [Extraire] [Archiver]   │
 ├──────────────────┬───────────────────────────────────────────┤
 │ ▾ Client A       │ Nom            Version  Auteur    Date    │
-│   ▾ Usine 1      │ Ligne1.ACD     v12      MOM       …       │
-│     ▾ Panneau P1 │ HMI_P1.apa     v4       MOM       …       │
+│   ▾ Usine 1      │ Ligne1.ACD     v12      tech1     …       │
+│     ▾ Panneau P1 │ HMI_P1.apa     v4       tech1     …       │
 │        PLC       ├───────────────────────────────────────────┤
 │        HMI       │ [Détails] [Historique] [Documents] [Audit]│
 │        Variateur │                                           │
