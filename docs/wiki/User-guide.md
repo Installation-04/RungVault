@@ -37,6 +37,10 @@ Select an item and click **Check out** to lock it. Others see 🔒 with your nam
 
 The **Audit** tab lists every recorded action on the selected item (who, when, what).
 
+## Backups
+
+Administrators open **Backups** (top right) to create a backup, download it, or restore one. See [Backup and restore](Backup-and-restore.md). Restoring replaces everything and signs you out.
+
 ## Not available yet
 
 Documents and photos, backup/restore, connected mode and synchronization. See the [roadmap](Roadmap.md).

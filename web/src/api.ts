@@ -15,14 +15,21 @@ export interface Item {
 export interface Me { id: string; username: string; displayName: string; role: 'Admin' | 'Engineering' | 'Technician' | 'ReadOnly' }
 export interface UserRow extends Me { isActive: boolean; clientIds: string[]; email?: string }
 export interface AuditRow { seq: number; at: string; username: string; action: string; details?: string }
-export class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
+export interface BackupInfo { name: string; size: number; createdAt: string; encrypted: boolean }
+export interface BackupSummary { createdAt: string; sourceProvider: string; totalRows: number; blobCount: number; blobBytes: number }
+export class HttpError extends Error { constructor(public status: number, msg: string, public code?: string) { super(msg); } }
 export interface Version {
   id: string; number: number; comment: string; sha256: string; sizeBytes: number;
   originalName: string; state: number | string; createdAt: string;
 }
 
 async function ok<T>(r: Response): Promise<T> {
-  if (!r.ok) throw new HttpError(r.status, (await r.text()) || r.statusText);
+  if (!r.ok) {
+    const text = (await r.text()) || r.statusText;
+    let code: string | undefined;
+    try { code = JSON.parse(text).code; } catch { /* plain text error */ }
+    throw new HttpError(r.status, text, code);
+  }
   return r.status === 204 ? (undefined as T) : r.json();
 }
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -30,6 +37,13 @@ const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Cont
 const post = (url: string) => fetch(url, { method: 'POST' }).then(ok<void>);
 
 export const api = {
+  backups: () => fetch('/api/backups').then(ok<BackupInfo[]>),
+  createBackup: (password: string | null) => fetch('/api/backups', json({ password })).then(ok<BackupInfo>),
+  uploadBackup: (file: File) => fetch('/api/backups/upload', { method: 'POST', body: file }).then(ok<BackupInfo>),
+  inspectBackup: (name: string, password: string | null) => fetch(`/api/backups/${name}/inspect`, json({ password })).then(ok<BackupSummary>),
+  restoreBackup: (name: string, password: string | null, confirm: string) =>
+    fetch(`/api/backups/${name}/restore`, json({ password, confirm })).then(ok<{ safetyCopy: BackupInfo }>),
+  backupDownloadUrl: (name: string) => `/api/backups/${name}/download`,
   me: () => fetch('/api/me').then(ok<Me>),
   needsSetup: () => fetch('/api/setup').then(ok<{ needsSetup: boolean }>),
   setup: (username: string, displayName: string, password: string) => fetch('/api/setup', json({ username, displayName, password })).then(ok<Me>),

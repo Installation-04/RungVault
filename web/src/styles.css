@@ -39,3 +39,4 @@ a { color:var(--accent); }
 .inline { display:inline-flex; flex-direction:row !important; gap:4px; margin-right:10px; align-items:center; }
 .newuser { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:8px; }
 .login { background:var(--bg); }
+.restore { display:flex; flex-direction:column; gap:6px; border:1px solid var(--line); padding:8px; }

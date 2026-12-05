@@ -20,7 +20,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 - EF Core migrations for SQLite and PostgreSQL (applied at startup); the whole API test suite also runs on PostgreSQL (CI service container).
 
-- Backup and restore: `.rvbackup` archive (manifest with hashes, neutral JSONL tables, content-addressed files), optional AES-256-GCM encryption, validation before restore, safety copy, transactional replace, portable between SQLite and PostgreSQL, scheduled backups with retention. API only; no UI yet.
+- Backup and restore: `.rvbackup` archive (manifest with hashes, neutral JSONL tables, content-addressed files), optional AES-256-GCM encryption, validation before restore, safety copy, transactional replace, portable between SQLite and PostgreSQL, scheduled backups with retention. Backups screen for administrators (create, download, upload, verify, restore with confirmation).
 
 ### Fixed
 - Audit hash chain verification failed on PostgreSQL because timestamps were hashed at a finer precision than the database stores; timestamps are now truncated to microseconds.

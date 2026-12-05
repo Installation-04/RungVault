@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, HttpError, type AuditRow, type Equipment, type Item, type Me, type TreeClient, type Version } from './api';
 import { Login } from './Login';
 import { Users } from './Users';
+import { Backups } from './Backups';
 import { Dialog, type Field } from './Dialog';
 import { detectLocale, locales, t, type Locale } from './i18n';
 
@@ -28,6 +29,7 @@ export function App() {
   const [status, setStatus] = useState('');
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [showUsers, setShowUsers] = useState(false);
+  const [showBackups, setShowBackups] = useState(false);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
 
@@ -106,6 +108,7 @@ export function App() {
         {(['menu.file', 'menu.edit', 'menu.view', 'menu.tools', 'menu.help'] as const).map((m) => <span key={m}>{L(m)}</span>)}
         <span className="who">{me?.displayName} · {me ? L(`role.${me.role}`) : ''}</span>
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowUsers(true)}>{L('tb.users')}</button>}
+        {me?.role === 'Admin' && <button className="link" onClick={() => setShowBackups(true)}>{L('bk.tool')}</button>}
         <button className="link" onClick={() => run(api.logout(), () => { setMe(null); setTree([]); setSel(null); })}>{L('auth.signOut')}</button>
         <button className="link" onClick={() => setDark(!dark)} aria-label="theme">{dark ? '☀' : '☾'}</button>
         <select aria-label={L('lang.label')} value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
@@ -200,6 +203,7 @@ export function App() {
         </section>
       </div>
       <footer className="status">{status || L('status.ready')} <span className="drop">{L('msg.dropHere')}</span></footer>
+      {showBackups && <Backups locale={locale} onClose={() => setShowBackups(false)} onRestored={() => { setShowBackups(false); setMe(null); setTree([]); setSel(null); }} />}
       {showUsers && <Users locale={locale} clients={tree} onClose={() => setShowUsers(false)} />}
       {dlg && <Dialog title={dlg.title} fields={dlg.fields} locale={locale} onCancel={() => setDlg(null)} onSubmit={dlg.onSubmit} />}
     </div>

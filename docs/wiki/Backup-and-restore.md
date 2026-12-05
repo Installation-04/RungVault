@@ -16,7 +16,7 @@ With a password, the whole archive is encrypted (AES-256-GCM in 1 MiB chunks, ke
 
 ## Use (administrators only)
 
-Backups are stored in `<DataDir>/backups`. The API (`/api/backups`, see [API](API.md)) can create, list, download, upload, inspect and restore them.
+In the application, the **Backups** button (top right) lists the backups and lets you create one (with an optional password), download it, upload one made elsewhere, **Verify** it and **Restore** it. Restoring requires verifying first, then typing `RESTORE`. The same operations are in the API (`/api/backups`, see [API](API.md)). Backups are stored in `<DataDir>/backups`.
 
 1. **Create** a backup (optionally with a password). Download it and keep a copy off the machine.
 2. To restore on another vault, **upload** the file, then **inspect** it: every hash is verified and a summary is returned. Nothing changes yet.
