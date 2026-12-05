@@ -15,6 +15,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 - Users and roles (administrator, engineering, technician, read-only), Argon2id passwords, lockout, per-customer access, check-out/check-in with forced unlock, append-only hash-chained audit trail, and the sign-in, users and audit screens.
 
+- EF Core migrations for SQLite and PostgreSQL (applied at startup); the whole API test suite also runs on PostgreSQL (CI service container).
+
+### Fixed
+- Audit hash chain verification failed on PostgreSQL because timestamps were hashed at a finer precision than the database stores; timestamps are now truncated to microseconds.
+
 ### Known gaps
-- Database is created with `EnsureCreated`; EF migrations are still to do.
 - No password change/reset or global audit viewer in the UI yet; no resumable upload sessions or ZIP manifest yet.

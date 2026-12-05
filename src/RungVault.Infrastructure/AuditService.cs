@@ -10,6 +10,13 @@ public sealed class AuditService(RungVaultDb db)
     private static readonly SemaphoreSlim Gate = new(1, 1);
     public const string Genesis = "0000000000000000000000000000000000000000000000000000000000000000";
 
+    /// <summary>UTC now truncated to microseconds: PostgreSQL stores no finer, and the hash must survive a round trip.</summary>
+    private static DateTimeOffset Now()
+    {
+        var t = DateTimeOffset.UtcNow;
+        return new DateTimeOffset(t.UtcTicks - t.UtcTicks % 10, TimeSpan.Zero);
+    }
+
     public static string ComputeHash(string prev, AuditEntry e) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('|',
             prev, e.At.UtcTicks, e.UserId, e.Username, e.Action, e.EntityType, e.EntityId, e.ClientId, e.Details))));
@@ -23,7 +30,7 @@ public sealed class AuditService(RungVaultDb db)
             var prev = await db.Audit.OrderByDescending(a => a.Seq).Select(a => a.Hash).FirstOrDefaultAsync(ct) ?? Genesis;
             var draft = new AuditEntry
             {
-                At = DateTimeOffset.UtcNow,
+                At = Now(),
                 UserId = user?.Id,
                 Username = user?.Username ?? usernameOverride ?? "system",
                 Action = action,

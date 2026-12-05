@@ -10,4 +10,4 @@ Settings use ASP.NET Core configuration (environment variables with `__`, or `ap
 | `RungVault:BlobRoot` | `<DataDir>/blobs` | File storage folder |
 | `ASPNETCORE_URLS` | — | Listening address (Docker image: `http://+:8080`) |
 
-The database schema is currently created automatically at startup; migrations are planned.
+The schema is managed by EF Core migrations (separate projects for SQLite and PostgreSQL) and applied automatically at startup. Databases created by early development builds with `EnsureCreated` (before 0.1) have no migration history and must be recreated.

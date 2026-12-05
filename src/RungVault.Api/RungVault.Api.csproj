@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RungVault.Infrastructure\RungVault.Infrastructure.csproj" />
+    <ProjectReference Include="..\RungVault.Migrations.Sqlite\RungVault.Migrations.Sqlite.csproj" />
+    <ProjectReference Include="..\RungVault.Migrations.Postgres\RungVault.Migrations.Postgres.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

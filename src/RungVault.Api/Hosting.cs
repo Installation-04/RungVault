@@ -17,8 +17,9 @@ public static class Hosting
             var cfg = sp.GetRequiredService<IConfiguration>();
             var dir = DataDir(cfg, defaultDataDir);
             var conn = cfg["RungVault:ConnectionString"] ?? $"Data Source={Path.Combine(dir, "rungvault.db")}";
-            if ((cfg["RungVault:Provider"] ?? "sqlite").Equals("postgres", StringComparison.OrdinalIgnoreCase)) o.UseNpgsql(conn);
-            else o.UseSqlite(conn);
+            if ((cfg["RungVault:Provider"] ?? "sqlite").Equals("postgres", StringComparison.OrdinalIgnoreCase))
+                o.UseNpgsql(conn, b => b.MigrationsAssembly("RungVault.Migrations.Postgres"));
+            else o.UseSqlite(conn, b => b.MigrationsAssembly("RungVault.Migrations.Sqlite"));
         });
         builder.Services.AddSingleton<IBlobStore>(sp =>
         {
@@ -60,9 +61,8 @@ public static class Hosting
 
     public static void UseRungVault(this WebApplication app)
     {
-        // TODO: replace EnsureCreated with EF migrations.
         using (var scope = app.Services.CreateScope())
-            scope.ServiceProvider.GetRequiredService<RungVaultDb>().Database.EnsureCreated();
+            scope.ServiceProvider.GetRequiredService<RungVaultDb>().Database.Migrate();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseDefaultFiles();

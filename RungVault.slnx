@@ -5,6 +5,8 @@
     <Project Path="src/RungVault.Desktop/RungVault.Desktop.csproj" />
     <Project Path="src/RungVault.Domain/RungVault.Domain.csproj" />
     <Project Path="src/RungVault.Infrastructure/RungVault.Infrastructure.csproj" />
+    <Project Path="src/RungVault.Migrations.Postgres/RungVault.Migrations.Postgres.csproj" />
+    <Project Path="src/RungVault.Migrations.Sqlite/RungVault.Migrations.Sqlite.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/RungVault.Tests/RungVault.Tests.csproj" />

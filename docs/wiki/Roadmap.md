@@ -4,7 +4,7 @@
 Users and roles, per-customer access, sign-in with lockout, check-out/check-in locks with forced unlock, audit trail per item, hierarchy, device sheets, items, immutable versions with comment/SHA-256/state, upload (also by drag and drop), download with original name, deduplication, bilingual UI with light/dark themes, Docker server and Windows host builds in CI.
 
 ## Next
-- 0.1: EF migrations, resumable uploads, ZIP project folders, photos/documents, PostgreSQL integration tests.
+- 0.1: resumable uploads, ZIP project folders, photos/documents.
 - 0.2: remaining: user password change/reset, global audit viewer in the UI, HTTPS guidance.
 - 0.3: backup and restore. 0.4: published releases. 0.5: connected mode and sync. 0.6: handover and review. 0.7: text comparison. 1.0: stable.
 

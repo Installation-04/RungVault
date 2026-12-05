@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
+using Npgsql;
 
 namespace RungVault.Tests;
 
@@ -14,17 +15,63 @@ public sealed class TestApp : IDisposable
     public readonly string Dir = Path.Combine(Path.GetTempPath(), "rv-api-" + Guid.NewGuid().ToString("N"));
     public readonly WebApplicationFactory<Program> Factory;
 
+    /// <summary>Set RV_TEST_PROVIDER=postgres and RV_TEST_POSTGRES=&lt;connection to a disposable server&gt; to run the same tests on PostgreSQL.</summary>
+    public static readonly bool UsePostgres =
+        string.Equals(Environment.GetEnvironmentVariable("RV_TEST_PROVIDER"), "postgres", StringComparison.OrdinalIgnoreCase);
+
+    private readonly string? _pgAdmin = UsePostgres ? Environment.GetEnvironmentVariable("RV_TEST_POSTGRES") : null;
+    private readonly string _pgDb = "rvtest_" + Guid.NewGuid().ToString("N");
+
     public TestApp()
     {
         Directory.CreateDirectory(Dir);
-        Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) =>
-            c.AddInMemoryCollection(new Dictionary<string, string?> { ["RungVault:DataDir"] = Dir })));
+        var settings = new Dictionary<string, string?> { ["RungVault:DataDir"] = Dir };
+        if (UsePostgres)
+        {
+            var admin = new NpgsqlConnectionStringBuilder(_pgAdmin ?? throw new InvalidOperationException("RV_TEST_POSTGRES is not set"));
+            ExecAdmin($"CREATE DATABASE \"{_pgDb}\"");
+            admin.Database = _pgDb;
+            settings["RungVault:Provider"] = "postgres";
+            settings["RungVault:ConnectionString"] = admin.ConnectionString;
+        }
+        Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(settings)));
+    }
+
+    private void ExecAdmin(string sql)
+    {
+        using var c = new NpgsqlConnection(_pgAdmin);
+        c.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Runs raw SQL directly on the test database, bypassing the application (used to simulate tampering).</summary>
+    public int ExecuteSql(string sqliteSql, string postgresSql)
+    {
+        if (UsePostgres)
+        {
+            var b = new NpgsqlConnectionStringBuilder(_pgAdmin) { Database = _pgDb };
+            using var c = new NpgsqlConnection(b.ConnectionString);
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = postgresSql;
+            return cmd.ExecuteNonQuery();
+        }
+        SqliteConnection.ClearAllPools();
+        using var s = new SqliteConnection($"Data Source={Path.Combine(Dir, "rungvault.db")}");
+        s.Open();
+        using var sc = s.CreateCommand();
+        sc.CommandText = sqliteSql;
+        return sc.ExecuteNonQuery();
     }
 
     public void Dispose()
     {
         Factory.Dispose();
         SqliteConnection.ClearAllPools();
+        NpgsqlConnection.ClearAllPools();
+        if (UsePostgres) ExecAdmin($"DROP DATABASE IF EXISTS \"{_pgDb}\" WITH (FORCE)");
         if (Directory.Exists(Dir)) Directory.Delete(Dir, true);
     }
 
@@ -231,15 +278,7 @@ public sealed class ApiTests : IDisposable
         var ok = await admin.GetFromJsonAsync<Dictionary<string, System.Text.Json.JsonElement>>("/api/audit/verify");
         Assert.True(ok!["intact"].GetBoolean());
 
-        SqliteConnection.ClearAllPools();
-        using (var c = new SqliteConnection($"Data Source={Path.Combine(_app.Dir, "rungvault.db")}"))
-        {
-            c.Open();
-            using var cmd = c.CreateCommand();
-            cmd.CommandText = "UPDATE Audit SET Details = 'forged' WHERE Seq = 2";
-            Assert.Equal(1, cmd.ExecuteNonQuery());
-        }
-        SqliteConnection.ClearAllPools();
+        Assert.Equal(1, _app.ExecuteSql("UPDATE Audit SET Details = 'forged' WHERE Seq = 2", "UPDATE \"Audit\" SET \"Details\" = 'forged' WHERE \"Seq\" = 2"));
         var bad = await admin.GetFromJsonAsync<Dictionary<string, System.Text.Json.JsonElement>>("/api/audit/verify");
         Assert.False(bad!["intact"].GetBoolean());
         Assert.Equal(2, bad["firstBrokenSeq"].GetInt64());
