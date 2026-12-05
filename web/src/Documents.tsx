@@ -1,0 +1,45 @@
+import { useEffect, useRef, useState } from 'react';
+import { api, type Attachment } from './api';
+import { t, type Locale } from './i18n';
+
+const fmtSize = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n > 1024 ? `${(n / 1024).toFixed(1)} KB` : `${n} B`);
+
+export function Documents({ equipmentId, locale, canWrite, onError }: { equipmentId: string | null; locale: Locale; canWrite: boolean; onError: (m: string) => void }) {
+  const L = (k: string) => t(k, locale);
+  const [rows, setRows] = useState<Attachment[]>([]);
+  const input = useRef<HTMLInputElement>(null);
+  const load = () => (equipmentId ? api.attachments(equipmentId).then(setRows).catch((e) => onError(e.message)) : setRows([]));
+  useEffect(() => { load(); }, [equipmentId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!equipmentId) return <p className="hint">{L('att.selectDevice')}</p>;
+  const add = async (files: FileList | null) => {
+    try { for (const f of Array.from(files ?? [])) await api.addAttachment(equipmentId, f); await load(); } catch (e) { onError((e as Error).message); }
+    if (input.current) input.current.value = '';
+  };
+  const del = async (a: Attachment) => {
+    if (!confirm(L('att.confirmDelete'))) return;
+    try { await api.deleteAttachment(a.id); await load(); } catch (e) { onError((e as Error).message); }
+  };
+  return (
+    <div className="docs">
+      <div className="docsbar">
+        <strong>{L('att.title')}</strong>
+        {canWrite && <button onClick={() => input.current?.click()}>{L('tb.addPhoto')}</button>}
+        <input ref={input} type="file" multiple hidden onChange={(e) => add(e.target.files)} />
+      </div>
+      {rows.length === 0 && <p className="hint">{L('att.none')}</p>}
+      <div className="grid">
+        {rows.map((a) => (
+          <figure key={a.id}>
+            {a.kind === 'photo'
+              ? <a href={api.attachmentUrl(a.id, true)} target="_blank" rel="noreferrer"><img src={api.attachmentUrl(a.id, true)} alt={a.originalName} loading="lazy" /></a>
+              : <div className="doc">📄</div>}
+            <figcaption>
+              <a href={api.attachmentUrl(a.id)}>{a.originalName}</a> <small>{fmtSize(a.sizeBytes)}</small>
+              {canWrite && <button className="link" onClick={() => del(a)}>{L('att.delete')}</button>}
+            </figcaption>
+          </figure>))}
+      </div>
+    </div>
+  );
+}

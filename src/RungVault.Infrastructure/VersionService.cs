@@ -26,7 +26,25 @@ public sealed class VersionService(RungVaultDb db, IBlobStore blobs)
         if (string.IsNullOrWhiteSpace(safeName)) throw new ArgumentException("Invalid file name.", nameof(originalName));
 
         var sha = await blobs.PutAsync(content, ct);
-        using var size = await blobs.OpenReadAsync(sha, ct);
+        long sizeBytes;
+        string? manifestJson = null;
+        await using (var stored = await blobs.OpenReadAsync(sha, ct))
+        {
+            sizeBytes = stored.Length;
+            if (item.Kind == ItemKind.ProjectFolder)
+            {
+                try { manifestJson = ZipSafety.ToJson(ZipSafety.BuildManifest(stored)); }
+                catch (UnsafeArchiveException)
+                {
+                    stored.Close();
+                    // Do not keep a rejected archive, unless another version or attachment already uses the same content.
+                    if (!await db.Versions.IgnoreQueryFilters().AnyAsync(v => v.Sha256 == sha, ct)
+                        && !await db.Attachments.IgnoreQueryFilters().AnyAsync(a => a.Sha256 == sha, ct))
+                        await blobs.DeleteAsync(sha, ct);
+                    throw;
+                }
+            }
+        }
 
         var last = await db.Versions.IgnoreQueryFilters()
             .Where(v => v.ItemId == itemId).MaxAsync(v => (int?)v.Number, ct) ?? 0;
@@ -38,7 +56,8 @@ public sealed class VersionService(RungVaultDb db, IBlobStore blobs)
             AuthorId = authorId,
             Comment = comment.Trim(),
             Sha256 = sha,
-            SizeBytes = size.Length,
+            SizeBytes = sizeBytes,
+            ManifestJson = manifestJson,
             OriginalName = safeName,
         };
         db.Versions.Add(version);

@@ -311,12 +311,12 @@ public static class Endpoints
                 LockedByName = i.LockedByUserId is { } h && names.TryGetValue(h, out var n) ? n : null,
             }));
         });
-        api.MapPost("/equipment/{id:guid}/items", async (Guid id, NameDto d, Authz z, RungVaultDb db, AuditService audit) =>
+        api.MapPost("/equipment/{id:guid}/items", async (Guid id, ItemDto d, Authz z, RungVaultDb db, AuditService audit) =>
         {
             var cid = await z.ClientOfEquipment(id);
             if (await z.CheckAsync(Need.Write, cid, true) is { } deny) return deny;
             if (string.IsNullOrWhiteSpace(d.Name)) return Results.BadRequest("name required");
-            var i = new VersionedItem { EquipmentId = id, Name = d.Name.Trim() };
+            var i = new VersionedItem { EquipmentId = id, Name = d.Name.Trim(), Kind = string.Equals(d.Kind, "folder", StringComparison.OrdinalIgnoreCase) ? ItemKind.ProjectFolder : ItemKind.File };
             db.Items.Add(i); await db.SaveChangesAsync();
             await audit.LogAsync(await z.UserAsync(), "item.create", "item", i.Id, cid, i.Name);
             return Results.Created($"/api/items/{i.Id}", i);
@@ -346,24 +346,128 @@ public static class Endpoints
 
         // Raw body upload (streamed). Headers: X-File-Name, X-Comment (URL-encoded, mandatory), X-Operation-Id (optional).
         // Check-in: if the caller holds the lock it is released by the new version. A lock held by someone else refuses the upload.
+        // For very large files use the resumable endpoints below.
         api.MapPost("/items/{id:guid}/versions", async (Guid id, HttpRequest req, Authz z, VersionService svc, RungVaultDb db, AuditService audit) =>
         {
-            var cid = await z.ClientOfItem(id);
-            if (await z.CheckAsync(Need.Write, cid, true) is { } deny) return deny;
-            var user = (await z.UserAsync())!;
             var name = Uri.UnescapeDataString(req.Headers["X-File-Name"].ToString());
             var comment = Uri.UnescapeDataString(req.Headers["X-Comment"].ToString());
-            if (string.IsNullOrWhiteSpace(name)) return Results.BadRequest("X-File-Name required");
-            if (string.IsNullOrWhiteSpace(comment)) return Results.BadRequest("X-Comment required");
-            var item = await db.Items.SingleAsync(i => i.Id == id);
-            if (item.LockedByUserId is { } holder && holder != user.Id) return Results.Conflict("Item is checked out by another user.");
             var op = Guid.TryParse(req.Headers["X-Operation-Id"], out var g) ? g : Ids.New();
-            var v = await svc.AddVersionAsync(id, req.Body, name, comment, user.Id, op);
-            var wasLocked = item.LockedByUserId == user.Id;
-            if (wasLocked) { LockService.Release(item); await db.SaveChangesAsync(); }
-            await audit.LogAsync(user, wasLocked ? "item.checkin" : "version.create", "item", id, cid, $"v{v.Number} {v.OriginalName}: {v.Comment}");
-            return Results.Created($"/api/versions/{v.Id}", v);
+            return await AddVersionAsync(id, req.Body, name, comment, op, z, svc, db, audit);
         }).DisableAntiforgery();
+
+        // ---------- Resumable uploads ----------
+        api.MapPost("/uploads", async (UploadCreateDto d, Authz z, UploadService up) =>
+        {
+            if (await z.CheckAsync(Need.Write) is { } deny) return deny;
+            if (d.ItemId is { } item && await z.CheckAsync(Need.Write, await z.ClientOfItem(item), true) is { } deny2) return deny2;
+            try
+            {
+                var s = await up.CreateAsync((await z.UserAsync())!.Id, d.FileName ?? "", d.TotalSize);
+                return Results.Created($"/api/uploads/{s.Id}", new { s.Id, s.ReceivedBytes, s.TotalSize, s.FileName, s.ExpiresAt });
+            }
+            catch (ArgumentException e) { return Results.BadRequest(e.Message); }
+        });
+        api.MapGet("/uploads/{id:guid}", async (Guid id, Authz z, UploadService up) =>
+        {
+            if (await z.CheckAsync(Need.Write) is { } deny) return deny;
+            var s = await up.GetAsync(id, (await z.UserAsync())!.Id);
+            return s is null ? Results.NotFound() : Results.Ok(new { s.Id, s.ReceivedBytes, s.TotalSize, s.FileName, s.ExpiresAt });
+        });
+        // Raw-body chunk at ?offset=N. 409 with the server's current offset when the client is out of step.
+        api.MapPut("/uploads/{id:guid}", async (Guid id, long offset, HttpRequest req, Authz z, UploadService up) =>
+        {
+            if (await z.CheckAsync(Need.Write) is { } deny) return deny;
+            var s = await up.GetAsync(id, (await z.UserAsync())!.Id);
+            if (s is null) return Results.NotFound();
+            try { return Results.Ok(new { receivedBytes = await up.AppendAsync(s, offset, req.Body, req.HttpContext.RequestAborted) }); }
+            catch (UploadOffsetException e) { return Results.Json(new { code = "offset_mismatch", receivedBytes = e.Received }, statusCode: 409); }
+            catch (ArgumentException e) { return Results.BadRequest(e.Message); }
+        }).DisableAntiforgery();
+        api.MapPost("/uploads/{id:guid}/complete", async (Guid id, UploadCompleteDto d, Authz z, UploadService up, VersionService svc, RungVaultDb db, AuditService audit) =>
+        {
+            if (await z.CheckAsync(Need.Write) is { } deny) return deny;
+            var s = await up.GetAsync(id, (await z.UserAsync())!.Id);
+            if (s is null) return Results.NotFound();
+            if (s.ReceivedBytes != s.TotalSize)
+                return Results.Json(new { code = "incomplete", receivedBytes = s.ReceivedBytes, s.TotalSize }, statusCode: 409);
+            if (!string.IsNullOrEmpty(d.Sha256))
+            {
+                string actual;
+                await using (var f = up.OpenComplete(s))
+                    actual = Convert.ToHexStringLower(await System.Security.Cryptography.SHA256.HashDataAsync(f));
+                if (!actual.Equals(d.Sha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    await up.DiscardAsync(s);
+                    return Results.Json(new { code = "hash_mismatch", message = "The received file does not match the expected SHA-256; upload it again." }, statusCode: 422);
+                }
+            }
+            IResult result;
+            await using (var f = up.OpenComplete(s))
+                result = await AddVersionAsync(d.ItemId, f, s.FileName, d.Comment ?? "", d.OperationId ?? Ids.New(), z, svc, db, audit);
+            // Keep the session on failure (e.g. locked by someone else) so the user does not have to re-send the data.
+            if (result is IStatusCodeHttpResult { StatusCode: 201 }) await up.DiscardAsync(s);
+            return result;
+        });
+        api.MapDelete("/uploads/{id:guid}", async (Guid id, Authz z, UploadService up) =>
+        {
+            if (await z.CheckAsync(Need.Write) is { } deny) return deny;
+            var s = await up.GetAsync(id, (await z.UserAsync())!.Id);
+            if (s is null) return Results.NotFound();
+            await up.DiscardAsync(s);
+            return Results.NoContent();
+        });
+
+        api.MapGet("/versions/{id:guid}/manifest", async (Guid id, Authz z, RungVaultDb db) =>
+        {
+            if (await z.CheckAsync(Need.Read, await z.ClientOfVersion(id), true) is { } deny) return deny;
+            var v = await db.Versions.SingleAsync(x => x.Id == id);
+            return v.ManifestJson is null ? Results.NotFound() : Results.Content(v.ManifestJson, "application/json");
+        });
+
+        // ---------- Device attachments (photos, documents) ----------
+        api.MapGet("/equipment/{id:guid}/attachments", async (Guid id, Authz z, RungVaultDb db) =>
+        {
+            if (await z.CheckAsync(Need.Read, await z.ClientOfEquipment(id), true) is { } deny) return deny;
+            return Results.Ok(await db.Attachments.Where(a => a.EquipmentId == id).OrderByDescending(a => a.Id).ToListAsync());
+        });
+        // Raw body. Headers: X-File-Name (URL-encoded). The kind (photo or document) is derived from the file type.
+        api.MapPost("/equipment/{id:guid}/attachments", async (Guid id, HttpRequest req, Authz z, IBlobStore blobs, RungVaultDb db, AuditService audit) =>
+        {
+            var cid = await z.ClientOfEquipment(id);
+            if (await z.CheckAsync(Need.Write, cid, true) is { } deny) return deny;
+            var name = Path.GetFileName(Uri.UnescapeDataString(req.Headers["X-File-Name"].ToString()).Replace('\\', '/'));
+            if (string.IsNullOrWhiteSpace(name)) return Results.BadRequest("X-File-Name required");
+            var (kind, mediaType) = ClassifyAttachment(name);
+            var sha = await blobs.PutAsync(req.Body);
+            long size; await using (var st = await blobs.OpenReadAsync(sha)) size = st.Length;
+            var user = (await z.UserAsync())!;
+            var a = new EquipmentAttachment { EquipmentId = id, Kind = kind, Sha256 = sha, OriginalName = name, MediaType = mediaType, SizeBytes = size, AuthorId = user.Id };
+            db.Attachments.Add(a); await db.SaveChangesAsync();
+            await audit.LogAsync(user, "attachment.add", "equipment", id, cid, $"{kind}: {name}");
+            return Results.Created($"/api/attachments/{a.Id}", a);
+        }).DisableAntiforgery();
+        // Photos in raster formats are shown inline; everything else is a download. Nothing is ever executed or rendered as HTML.
+        api.MapGet("/attachments/{id:guid}/download", async (Guid id, bool? inline, Authz z, RungVaultDb db, IBlobStore blobs, HttpContext ctx) =>
+        {
+            var a = await db.Attachments.SingleOrDefaultAsync(x => x.Id == id);
+            if (a is null) return Results.NotFound();
+            if (await z.CheckAsync(Need.Read, await z.ClientOfEquipment(a.EquipmentId), true) is { } deny) return deny;
+            ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+            ctx.Response.Headers["Content-Security-Policy"] = "default-src 'none'; sandbox";
+            var show = inline == true && a.Kind == "photo";
+            return Results.File(await blobs.OpenReadAsync(a.Sha256), show ? a.MediaType : "application/octet-stream", show ? null : a.OriginalName);
+        });
+        api.MapDelete("/attachments/{id:guid}", async (Guid id, Authz z, RungVaultDb db, AuditService audit) =>
+        {
+            var a = await db.Attachments.SingleOrDefaultAsync(x => x.Id == id);
+            if (a is null) return Results.NotFound();
+            var cid = await z.ClientOfEquipment(a.EquipmentId);
+            if (await z.CheckAsync(Need.Write, cid, true) is { } deny) return deny;
+            a.DeletedAt = DateTimeOffset.UtcNow; await db.SaveChangesAsync(); // soft delete: the stored file is kept
+            await audit.LogAsync(await z.UserAsync(), "attachment.delete", "equipment", a.EquipmentId, cid, a.OriginalName);
+            return Results.NoContent();
+        });
+
         api.MapGet("/items/{id:guid}/versions", async (Guid id, Authz z, RungVaultDb db) =>
         {
             if (await z.CheckAsync(Need.Read, await z.ClientOfItem(id), true) is { } deny) return deny;
@@ -399,6 +503,38 @@ public static class Endpoints
         });
     }
 
+    private static readonly Dictionary<string, string> RasterImages = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".png"] = "image/png",
+        [".jpg"] = "image/jpeg",
+        [".jpeg"] = "image/jpeg",
+        [".gif"] = "image/gif",
+        [".webp"] = "image/webp",
+    };
+
+    private static (string Kind, string MediaType) ClassifyAttachment(string name) =>
+        RasterImages.TryGetValue(Path.GetExtension(name), out var mt) ? ("photo", mt) : ("document", "application/octet-stream");
+
+    /// <summary>Shared by the direct and the resumable upload paths: access, lock, validation, audit.</summary>
+    private static async Task<IResult> AddVersionAsync(Guid itemId, Stream body, string name, string comment, Guid operationId,
+        Authz z, VersionService svc, RungVaultDb db, AuditService audit)
+    {
+        var cid = await z.ClientOfItem(itemId);
+        if (await z.CheckAsync(Need.Write, cid, true) is { } deny) return deny;
+        var user = (await z.UserAsync())!;
+        if (string.IsNullOrWhiteSpace(name)) return Results.BadRequest("X-File-Name required");
+        if (string.IsNullOrWhiteSpace(comment)) return Results.BadRequest("X-Comment required");
+        var item = await db.Items.SingleAsync(i => i.Id == itemId);
+        if (item.LockedByUserId is { } holder && holder != user.Id) return Results.Conflict("Item is checked out by another user.");
+        ItemVersion v;
+        try { v = await svc.AddVersionAsync(itemId, body, name, comment, user.Id, operationId); }
+        catch (UnsafeArchiveException e) { return Results.Json(new { code = "unsafe_archive", message = e.Message }, statusCode: 422); }
+        var wasLocked = item.LockedByUserId == user.Id;
+        if (wasLocked) { LockService.Release(item); await db.SaveChangesAsync(); }
+        await audit.LogAsync(user, wasLocked ? "item.checkin" : "version.create", "item", itemId, cid, $"v{v.Number} {v.OriginalName}: {v.Comment}");
+        return Results.Created($"/api/versions/{v.Id}", v);
+    }
+
     private static object Me(AppUser u) => new { u.Id, u.Username, u.DisplayName, Role = u.Role.ToString() };
 
     private static Task SignIn(HttpContext ctx, AppUser u) =>
@@ -407,6 +543,9 @@ public static class Endpoints
 }
 
 public sealed record NameDto(string Name);
+public sealed record ItemDto(string Name, string? Kind);
+public sealed record UploadCreateDto(string? FileName, long TotalSize, Guid? ItemId);
+public sealed record UploadCompleteDto(Guid ItemId, string? Comment, string? Sha256, Guid? OperationId);
 public sealed record PanelDto(string Name, Guid? ZoneId);
 public sealed record StateDto(string State);
 public sealed record SetupDto(string Username, string DisplayName, string Password);

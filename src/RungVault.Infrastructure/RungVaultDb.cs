@@ -15,6 +15,8 @@ public sealed class RungVaultDb(DbContextOptions<RungVaultDb> options) : DbConte
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<UserClientAccess> UserAccess => Set<UserClientAccess>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
+    public DbSet<EquipmentAttachment> Attachments => Set<EquipmentAttachment>();
+    public DbSet<UploadSession> UploadSessions => Set<UploadSession>();
     public DbSet<AppliedOperation> Operations => Set<AppliedOperation>();
 
     /// <summary>The audit trail is append-only: updates and deletes are refused.</summary>
@@ -52,6 +54,17 @@ public sealed class RungVaultDb(DbContextOptions<RungVaultDb> options) : DbConte
             e.HasQueryFilter(x => x.DeletedAt == null);
         });
         b.Entity<AppliedOperation>(e => e.HasKey(x => x.OperationId));
+        b.Entity<EquipmentAttachment>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Kind).IsRequired().HasMaxLength(20);
+            e.Property(x => x.Sha256).IsRequired().HasMaxLength(64);
+            e.Property(x => x.OriginalName).IsRequired().HasMaxLength(500);
+            e.Property(x => x.MediaType).IsRequired().HasMaxLength(100);
+            e.HasIndex(x => x.EquipmentId);
+            e.HasQueryFilter(x => x.DeletedAt == null);
+        });
+        b.Entity<UploadSession>(e => { e.HasKey(x => x.Id); e.Property(x => x.FileName).IsRequired().HasMaxLength(500); });
         b.Entity<AppUser>(e =>
         {
             e.HasKey(x => x.Id);

@@ -40,3 +40,19 @@ curl -X POST http://localhost:8080/api/items/<itemId>/versions \
   -H "X-File-Name: Line1.ACD" -H "X-Comment: Initial%20backup" \
   --data-binary @Line1.ACD
 ```
+
+## Uploads, folders and attachments
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/uploads` | Start a resumable upload (`fileName`, `totalSize`, `itemId`) |
+| `GET /api/uploads/{id}` | Received bytes (to resume) |
+| `PUT /api/uploads/{id}?offset=N` | Append a chunk; `409 offset_mismatch` returns the server offset |
+| `POST /api/uploads/{id}/complete` | Create the version (`itemId`, `comment`, optional `sha256`, `operationId`); `422 hash_mismatch` |
+| `DELETE /api/uploads/{id}` | Abandon an upload |
+| `GET /api/versions/{id}/manifest` | ZIP contents of a project-folder version |
+| `GET/POST /api/equipment/{id}/attachments` | List / add photos and documents (raw body, `X-File-Name`) |
+| `GET /api/attachments/{id}/download[?inline=true]` | Download; inline only for raster images |
+| `DELETE /api/attachments/{id}` | Soft delete |
+
+Unsafe ZIP archives are refused with `422 unsafe_archive`.

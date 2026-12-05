@@ -42,6 +42,12 @@ public static class Hosting
                 Provider = cfg["RungVault:Provider"] ?? "sqlite",
             };
         });
+        builder.Services.AddSingleton(sp =>
+        {
+            var cfg = sp.GetRequiredService<IConfiguration>();
+            return new UploadOptions { Dir = cfg["RungVault:UploadDir"] ?? Path.Combine(DataDir(cfg, defaultDataDir), "uploads") };
+        });
+        builder.Services.AddScoped<UploadService>();
         builder.Services.AddScoped<BackupService>();
         builder.Services.AddHostedService<BackupScheduler>();
         builder.Services.AddScoped<VersionService>();

@@ -8,8 +8,11 @@ export interface TreeEquipment { id: string; name: string; type: string }
 export interface TreePanel { id: string; name: string; equipment: TreeEquipment[] }
 export interface TreeSite { id: string; name: string; panels: TreePanel[] }
 export interface TreeClient { id: string; name: string; sites: TreeSite[] }
+export interface Attachment { id: string; kind: 'photo' | 'document'; originalName: string; mediaType: string; sizeBytes: number; createdAt: string }
+export interface ManifestEntry { path: string; size: number; sha256: string }
+export interface Manifest { count: number; totalSize: number; entries: ManifestEntry[] }
 export interface Item {
-  id: string; name: string; currentVersionId?: string | null;
+  id: string; name: string; kind?: string; currentVersionId?: string | null;
   lockedByUserId?: string | null; lockedByName?: string | null; lockedAt?: string | null; lockConfirmed?: boolean;
 }
 export interface Me { id: string; username: string; displayName: string; role: 'Admin' | 'Engineering' | 'Technician' | 'ReadOnly' }
@@ -20,7 +23,7 @@ export interface BackupSummary { createdAt: string; sourceProvider: string; tota
 export class HttpError extends Error { constructor(public status: number, msg: string, public code?: string) { super(msg); } }
 export interface Version {
   id: string; number: number; comment: string; sha256: string; sizeBytes: number;
-  originalName: string; state: number | string; createdAt: string;
+  originalName: string; state: number | string; createdAt: string; manifestJson?: string | null;
 }
 
 async function ok<T>(r: Response): Promise<T> {
@@ -65,7 +68,12 @@ export const api = {
   createSite: (client: string, name: string) => fetch(`/api/clients/${client}/sites`, json({ name })).then(ok<{ id: string }>),
   createPanel: (site: string, name: string) => fetch(`/api/sites/${site}/panels`, json({ name })).then(ok<{ id: string }>),
   createEquipment: (panel: string, body: Record<string, unknown>) => fetch(`/api/panels/${panel}/equipment`, json(body)).then(ok<{ id: string }>),
-  createItem: (eq: string, name: string) => fetch(`/api/equipment/${eq}/items`, json({ name })).then(ok<{ id: string }>),
+  createItem: (eq: string, name: string, kind: string) => fetch(`/api/equipment/${eq}/items`, json({ name, kind })).then(ok<{ id: string }>),
+  attachments: (eq: string) => fetch(`/api/equipment/${eq}/attachments`).then(ok<Attachment[]>),
+  addAttachment: (eq: string, file: File) => fetch(`/api/equipment/${eq}/attachments`, { method: 'POST', headers: { 'X-File-Name': encodeURIComponent(file.name) }, body: file }).then(ok<Attachment>),
+  deleteAttachment: (id: string) => fetch(`/api/attachments/${id}`, { method: 'DELETE' }).then(ok<void>),
+  attachmentUrl: (id: string, inline = false) => `/api/attachments/${id}/download${inline ? '?inline=true' : ''}`,
+  manifest: (version: string) => fetch(`/api/versions/${version}/manifest`).then(ok<Manifest>),
   upload: (item: string, file: File, comment: string) =>
     fetch(`/api/items/${item}/versions`, {
       method: 'POST',
@@ -75,3 +83,53 @@ export const api = {
   setState: (version: string, state: string) => fetch(`/api/versions/${version}/state`, json({ state })).then(ok<void>),
   downloadUrl: (version: string) => `/api/versions/${version}/download`,
 };
+
+// ---- Resumable upload ------------------------------------------------------
+
+export const RESUMABLE_THRESHOLD = 8 * 1024 * 1024;
+const CHUNK = 8 * 1024 * 1024;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+export interface UploadHooks { onProgress: (sent: number, total: number, resumedAt?: number) => void; onRetry: () => void }
+
+/**
+ * Sends a file in chunks. The session id is remembered in localStorage, so choosing the same file again after a
+ * crash or a closed tab continues where the server stopped. Network errors are retried with backoff.
+ */
+export async function uploadResumable(item: string, file: File, comment: string, hooks: UploadHooks): Promise<Version> {
+  const key = `rv.upload.${item}.${file.name}.${file.size}.${file.lastModified}`;
+  let id = localStorage.getItem(key);
+  let sent = 0;
+  let resumedAt: number | undefined;
+  if (id) {
+    const r = await fetch(`/api/uploads/${id}`).catch(() => null);
+    if (r?.ok) { sent = (await r.json()).receivedBytes; resumedAt = sent; } else { id = null; localStorage.removeItem(key); }
+  }
+  if (!id) {
+    const s = await fetch('/api/uploads', json({ fileName: file.name, totalSize: file.size, itemId: item })).then(ok<{ id: string }>);
+    id = s.id; localStorage.setItem(key, id);
+  }
+  hooks.onProgress(sent, file.size, resumedAt);
+  let failures = 0;
+  while (sent < file.size) {
+    const end = Math.min(sent + CHUNK, file.size);
+    try {
+      const r = await fetch(`/api/uploads/${id}?offset=${sent}`, { method: 'PUT', body: file.slice(sent, end) });
+      if (r.status === 409) { sent = (await r.json()).receivedBytes; continue; } // server is at a different offset: follow it
+      if (!r.ok) throw new HttpError(r.status, await r.text());
+      sent = end; failures = 0; hooks.onProgress(sent, file.size);
+    } catch (e) {
+      if (e instanceof HttpError && e.status < 500) throw e; // not a network problem
+      if (++failures > 5) throw e;
+      hooks.onRetry();
+      await sleep(Math.min(1000 * 2 ** failures, 15000));
+      const st = await fetch(`/api/uploads/${id}`).catch(() => null);
+      if (st?.ok) sent = (await st.json()).receivedBytes;
+    }
+  }
+  const sha256 = file.size <= 256 * 1024 * 1024 ? hex(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())) : undefined;
+  const v = await fetch(`/api/uploads/${id}/complete`, json({ itemId: item, comment, sha256, operationId: crypto.randomUUID() })).then(ok<Version>);
+  localStorage.removeItem(key);
+  return v;
+}

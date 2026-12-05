@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, HttpError, type AuditRow, type Equipment, type Item, type Me, type TreeClient, type Version } from './api';
+import { api, HttpError, RESUMABLE_THRESHOLD, uploadResumable, type AuditRow, type Equipment, type Item, type Me, type TreeClient, type Version } from './api';
 import { Login } from './Login';
 import { Users } from './Users';
 import { Backups } from './Backups';
+import { Documents } from './Documents';
+import { ManifestView } from './ManifestView';
 import { Dialog, type Field } from './Dialog';
 import { detectLocale, locales, t, type Locale } from './i18n';
 
@@ -30,6 +32,7 @@ export function App() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [showUsers, setShowUsers] = useState(false);
   const [showBackups, setShowBackups] = useState(false);
+  const [manifestFor, setManifestFor] = useState<string | null>(null);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
 
@@ -75,14 +78,40 @@ export function App() {
       await api.createEquipment(sel!.panelId ?? sel!.id, body); await loadTree();
     },
   });
-  const newItem = () => needSel(['equipment']) && open({ title: L('dlg.newItem'), fields: [nameField], onSubmit: async (v) => { await api.createItem(sel!.id, v.name); await refreshItems(); } });
+  const newItem = () => needSel(['equipment']) && open({
+    title: L('dlg.newItem'),
+    fields: [nameField, { key: 'kind', label: L('dlg.kind'), type: 'select', options: ['file', 'folder'], optionLabel: (o) => L(`kind.${o}`) }],
+    onSubmit: async (v) => { await api.createItem(sel!.id, v.name, v.kind ?? 'file'); await refreshItems(); },
+  });
+  const doUpload = async (target: Item, file: File, comment: string) => {
+    try {
+      if (file.size >= RESUMABLE_THRESHOLD) {
+        await uploadResumable(target.id, file, comment, {
+          onProgress: (sent, total, resumedAt) => {
+            const pct = Math.floor((sent / total) * 100);
+            setStatus(L(resumedAt !== undefined && sent === resumedAt ? 'up.resumed' : 'up.progress').replace('{name}', file.name).replace('{pct}', String(pct)));
+          },
+          onRetry: () => setStatus(L('up.retry')),
+        });
+      } else await api.upload(target.id, file, comment);
+      setStatus(L('up.done'));
+    } catch (e) {
+      if (expired(e)) return;
+      const err = e as HttpError;
+      let text = err.message;
+      try { const j = JSON.parse(err.message); text = j.message ?? j.code ?? text; if (j.code === 'unsafe_archive') text = L('up.unsafe').replace('{msg}', j.message); if (j.code === 'hash_mismatch') text = L('up.hash'); } catch { /* plain text */ }
+      setStatus(`${L('msg.error')}: ${text}${file.size >= RESUMABLE_THRESHOLD && err.status === undefined ? ' ' + L('up.failed') : ''}`);
+    }
+    await refreshVersions(); await reloadItem();
+  };
   const upload = (dropped?: File) => {
     if (!item) { setStatus(L('msg.selectItem')); return; }
+    const target = item;
     const fields: Field[] = [...(dropped ? [] : [{ key: 'file', label: L('dlg.file'), type: 'file' as const }]), { key: 'comment', label: L('dlg.comment'), required: true }];
     open({ title: L('dlg.upload'), fields, onSubmit: async (v, f) => {
       const file = dropped ?? f; if (!file) return;
       if (!v.comment?.trim()) throw new Error(L('msg.commentRequired'));
-      await api.upload(item.id, file, v.comment); await refreshVersions(); await reloadItem(); setStatus(L('msg.uploaded'));
+      void doUpload(target, file, v.comment); // runs in the background so the window stays usable
     } });
   };
   const canWrite = me?.role !== 'ReadOnly';
@@ -189,11 +218,11 @@ export function App() {
                         {stateKey.map((s) => <option key={s} value={s} disabled={s !== 'draft' && !canApprove}>{L(`state.${s}`)}</option>)}</select></td>
                       <td>{new Date(v.createdAt).toLocaleString(locale)}</td><td>{fmtSize(v.sizeBytes)}</td><td>{v.comment}</td>
                       <td title={v.sha256}><code>{v.sha256.slice(0, 12)}…</code></td>
-                      <td><a href={api.downloadUrl(v.id)}>{L('tb.download')}</a></td>
+                      <td><a href={api.downloadUrl(v.id)}>{L('tb.download')}</a>{v.manifestJson && <> · <button className="link" onClick={() => setManifestFor(v.id)}>{L('mf.view')}</button></>}</td>
                     </tr>))}
                 </tbody>
               </table>) : <p className="hint">{L('msg.selectItem')}</p>)}
-            {tab === 'tab.documents' && <p className="hint">{L('msg.later')}</p>}
+            {tab === 'tab.documents' && <Documents equipmentId={sel?.kind === 'equipment' ? sel.id : null} locale={locale} canWrite={canWrite} onError={(m) => setStatus(`${L('msg.error')}: ${m}`)} />}
             {tab === 'tab.audit' && (item ? (
               <table>
                 <thead><tr><th>{L('audit.when')}</th><th>{L('audit.who')}</th><th>{L('audit.action')}</th><th>{L('audit.details')}</th></tr></thead>
@@ -204,6 +233,7 @@ export function App() {
       </div>
       <footer className="status">{status || L('status.ready')} <span className="drop">{L('msg.dropHere')}</span></footer>
       {showBackups && <Backups locale={locale} onClose={() => setShowBackups(false)} onRestored={() => { setShowBackups(false); setMe(null); setTree([]); setSel(null); }} />}
+      {manifestFor && <ManifestView versionId={manifestFor} locale={locale} onClose={() => setManifestFor(null)} />}
       {showUsers && <Users locale={locale} clients={tree} onClose={() => setShowUsers(false)} />}
       {dlg && <Dialog title={dlg.title} fields={dlg.fields} locale={locale} onCancel={() => setDlg(null)} onSubmit={dlg.onSubmit} />}
     </div>

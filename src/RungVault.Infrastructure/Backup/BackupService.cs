@@ -78,7 +78,7 @@ public sealed partial class BackupService(RungVaultDb db, IBlobStore blobs, Back
     }
 
     private static IEnumerable<Type> EntityTypes(RungVaultDb db) =>
-        db.Model.GetEntityTypes().Select(e => e.ClrType).OrderBy(t => t.Name, StringComparer.Ordinal);
+        db.Model.GetEntityTypes().Select(e => e.ClrType).Where(t => !t.IsDefined(typeof(RungVault.Domain.NotBackedUpAttribute), false)).OrderBy(t => t.Name, StringComparer.Ordinal);
 
     private async Task WriteArchiveAsync(Stream output, CancellationToken ct)
     {
@@ -91,7 +91,8 @@ public sealed partial class BackupService(RungVaultDb db, IBlobStore blobs, Back
         }
 
         var blobList = new List<ManifestBlob>();
-        var shas = await db.Versions.IgnoreQueryFilters().Select(v => v.Sha256).Distinct().OrderBy(s => s).ToListAsync(ct);
+        var shas = (await db.Versions.IgnoreQueryFilters().Select(v => v.Sha256).ToListAsync(ct))
+            .Concat(await db.Attachments.IgnoreQueryFilters().Select(a => a.Sha256).ToListAsync(ct)).Distinct().OrderBy(x => x, StringComparer.Ordinal).ToList();
         foreach (var sha in shas)
         {
             if (!await blobs.ExistsAsync(sha, ct)) throw new BackupException(BackupError.Invalid, $"Stored file {sha} is missing: the vault is damaged.");

@@ -16,6 +16,12 @@ public sealed class DiskBlobStore(string root) : IBlobStore
         return Task.FromResult<Stream>(File.OpenRead(PathFor(sha256)));
     }
 
+    public Task DeleteAsync(string sha256, CancellationToken ct = default)
+    {
+        if (IsHex(sha256) && File.Exists(PathFor(sha256))) File.Delete(PathFor(sha256));
+        return Task.CompletedTask;
+    }
+
     public async Task<string> PutAsync(Stream content, CancellationToken ct = default)
     {
         Directory.CreateDirectory(root);

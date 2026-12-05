@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { t, type Locale } from './i18n';
 
-export interface Field { key: string; label: string; type?: 'text' | 'select' | 'file' | 'number'; options?: string[]; required?: boolean }
+export interface Field { key: string; label: string; type?: 'text' | 'select' | 'file' | 'number'; options?: string[]; optionLabel?: (o: string) => string; required?: boolean }
 
 export function Dialog({ title, fields, locale, onCancel, onSubmit }: {
   title: string; fields: Field[]; locale: Locale; onCancel: () => void;
@@ -21,7 +21,7 @@ export function Dialog({ title, fields, locale, onCancel, onSubmit }: {
     if (f.type === 'select')
       return (
         <select value={values[f.key] ?? f.options![0]} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}>
-          {f.options!.map((o) => <option key={o} value={o}>{t(`type.${o}`, locale)}</option>)}
+          {f.options!.map((o) => <option key={o} value={o}>{f.optionLabel ? f.optionLabel(o) : t(`type.${o}`, locale)}</option>)}
         </select>
       );
     return <input type={f.type ?? 'text'} required={f.required} autoFocus={f === undefined} value={values[f.key] ?? ''} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} />;

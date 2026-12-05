@@ -22,8 +22,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 - Backup and restore: `.rvbackup` archive (manifest with hashes, neutral JSONL tables, content-addressed files), optional AES-256-GCM encryption, validation before restore, safety copy, transactional replace, portable between SQLite and PostgreSQL, scheduled backups with retention. Backups screen for administrators (create, download, upload, verify, restore with confirmation).
 
+- Resumable chunked uploads (`/api/uploads`) with hash check and automatic resume in the UI; project folders (ZIP) with a safe, never-extracted manifest (traversal, symlink, bomb and duplicate-name protections) and a contents viewer; photos and documents on devices (inline display for raster images only, everything else forced download). Migration `AttachmentsAndUploads`; backup schema version 2 includes attachments.
+
 ### Fixed
 - Audit hash chain verification failed on PostgreSQL because timestamps were hashed at a finer precision than the database stores; timestamps are now truncated to microseconds.
 
 ### Known gaps
-- No password change/reset or global audit viewer in the UI yet; no resumable upload sessions or ZIP manifest yet.
+- No password change/reset or global audit viewer in the UI yet.
