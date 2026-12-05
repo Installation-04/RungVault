@@ -14,6 +14,33 @@ public static class Endpoints
     {
         var api = app.MapGroup("/api");
 
+        api.MapGet("/tree", async (RungVaultDb db) =>
+        {
+            var clients = await db.Clients.OrderBy(c => c.Name).ToListAsync();
+            var sites = await db.Sites.OrderBy(s => s.Name).ToListAsync();
+            var panels = await db.Panels.OrderBy(p => p.Name).ToListAsync();
+            var eqs = await db.Equipment.OrderBy(e => e.Name).ToListAsync();
+            return clients.Select(c => new
+            {
+                c.Id,
+                c.Name,
+                Sites = sites.Where(s => s.ClientId == c.Id).Select(s => new
+                {
+                    s.Id,
+                    s.Name,
+                    Panels = panels.Where(p => p.SiteId == s.Id).Select(p => new
+                    {
+                        p.Id,
+                        p.Name,
+                        Equipment = eqs.Where(e => e.PanelId == p.Id).Select(e => new { e.Id, e.Name, e.Type }),
+                    }),
+                }),
+            });
+        });
+
+        api.MapGet("/equipment/{id:guid}", async (Guid id, RungVaultDb db) =>
+            await db.Equipment.SingleOrDefaultAsync(e => e.Id == id) is { } e ? Results.Ok(e) : Results.NotFound());
+
         api.MapPost("/clients", async (NameDto d, RungVaultDb db) =>
         {
             if (string.IsNullOrWhiteSpace(d.Name)) return Results.BadRequest("name required");

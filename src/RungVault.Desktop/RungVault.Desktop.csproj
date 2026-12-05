@@ -10,6 +10,10 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.*" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <ProjectReference Include="..\RungVault.Infrastructure\RungVault.Infrastructure.csproj" />
+    <ProjectReference Include="..\RungVault.Api\RungVault.Api.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Web UI built beforehand with `npm run build` in web/ -->
+    <Content Include="..\..\web\dist\**" Link="wwwroot\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

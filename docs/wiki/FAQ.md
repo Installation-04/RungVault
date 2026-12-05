@@ -1,0 +1,11 @@
+# FAQ
+
+**Can it read my .ACD or .zap file?** No. It stores and versions files intact; opening them needs the vendor's software.
+
+**Does it talk to my PLCs?** No. Nothing is written to equipment, and there is no equipment communication before 1.0.
+
+**Where is my data?** On your PC (Local) or your server (Docker volumes). No cloud, no telemetry.
+
+**Can two people edit the same file?** Check-out locks and synchronization are planned; today there are no users yet.
+
+**Is the French UI complete?** Yes, every UI string exists in English and fr-CA; a test enforces matching keys.

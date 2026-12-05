@@ -9,3 +9,4 @@ TestResults/
 publish/
 secrets/
 .env
+src/RungVault.Api/wwwroot/

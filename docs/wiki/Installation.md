@@ -1,0 +1,28 @@
+# Installation
+
+## Server edition (Docker Compose)
+
+1. Create a `.env` file next to `docker-compose.yml` containing `DB_PASSWORD=<choose a password>` (never commit it).
+2. `docker compose up -d --build`
+3. Open <http://localhost:8080>.
+
+Data lives in the `pgdata` (PostgreSQL) and `blobs` (files) volumes.
+
+> No authentication exists yet (planned for 0.2). Do not expose the server beyond a trusted network.
+
+## Windows app (Local edition)
+
+The CI builds a self-contained `win-x64` publish folder (artifact `rungvault-win-x64`). It runs a local host on 127.0.0.1 inside a WebView2 window and stores data in `%LOCALAPPDATA%\RungVault` (SQLite + `blobs`). Requires the WebView2 runtime (included with current Windows 10/11). An installer and portable package are not published yet.
+
+## From source
+
+Requirements: .NET 10 SDK, Node 22.
+
+```bash
+cd web && npm ci && npm run build && cd ..
+cp -r web/dist src/RungVault.Api/wwwroot
+RungVault__DataDir=./data ASPNETCORE_URLS=http://127.0.0.1:5080 \
+  dotnet run --no-launch-profile --project src/RungVault.Api
+```
+
+Open <http://127.0.0.1:5080>. For UI development run `npm run dev` in `web/` (proxies `/api` to port 5080).

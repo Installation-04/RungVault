@@ -10,6 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - English primary documentation with a French README (`README.fr.md`).
 - Hierarchy (customer, site, zone, panel, device), versioned items with immutable versions (mandatory comment, SHA-256, original name restored on download, idempotent writes), format registry (entries not yet verified against vendor documentation), and the REST endpoints for them.
 
+- Working web UI wired to the API: tree, device sheet, items, upload (dialog and drag and drop), version history with state, download. Desktop host now serves the same API and UI.
+- Wiki in `docs/wiki/`.
+
 ### Known gaps
 - Database is created with `EnsureCreated`; EF migrations are still to do.
-- No authentication yet (phase 4); no resumable upload sessions or ZIP manifest yet; UI is not wired to the API yet.
+- No authentication yet (phase 4); no resumable upload sessions or ZIP manifest yet.
