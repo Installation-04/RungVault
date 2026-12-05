@@ -1,23 +1,26 @@
-# CLAUDE.md : conventions RungVault
+# CLAUDE.md: RungVault conventions
 
-Vision du produit : `README.md`. Conception détaillée : `docs/phase-1-conception.md`. Mandat : `CLAUDE_CODE_PROMPT.md`.
+Product vision: `README.md`. Design: `docs/phase-1-design.md`. Mandate: `CLAUDE_CODE_PROMPT.md` (French).
 
-## Règles non négociables
-- Clean-room : rien copié ni décompilé d'un logiciel propriétaire; aucun logo de fabricant.
-- Aucune écriture vers un équipement industriel; aucune communication équipement avant 1.0.
-- Aucun secret dans le dépôt, aucune télémétrie, aucune dépendance Internet à l'exécution.
-- Versions immuables; suppression logique seulement; jamais de « dernier écrit gagne » sur les fichiers.
-- Ne jamais synchroniser en copiant le fichier SQLite.
-- Données de démonstration fictives seulement.
+## Language
+- Repository text (docs, code, comments, commits, PRs) is written in English. `README.fr.md` is the French counterpart.
+- The application UI is bilingual: English and French (fr-CA), default from the system language, user-selectable. No hard-coded strings. French terminology: "HMI" (never "IHM").
+- Examples and demo data are generic and fictitious; never use real customers, companies, people, IP addresses or programs.
+
+## Non-negotiable rules
+- Clean-room: nothing copied or decompiled from proprietary software; no manufacturer logos.
+- No writes to industrial equipment; no equipment communication before 1.0.
+- No secrets in the repository, no telemetry, no Internet dependency at runtime.
+- Immutable versions; soft delete only; never "last write wins" on files.
+- Never synchronize by copying the SQLite file.
 
 ## Code
-- .NET 10, C# (nullable activé, avertissements = erreurs), EF Core; React + TypeScript strict.
-- Identifiants UUIDv7; opérations d'écriture idempotentes (`operation_id`).
-- Domaine sans dépendance d'infrastructure; fichiers via `IBlobStore`.
-- Tout test d'intégration tourne sur SQLite et PostgreSQL.
-- i18n : fr-CA (défaut) et en; aucune chaîne en dur; terminologie « HMI ».
+- .NET 10, C# (nullable on, warnings as errors), EF Core; React + strict TypeScript.
+- UUIDv7 identifiers; idempotent writes (`operation_id`).
+- Domain has no infrastructure dependencies; files go through `IBlobStore`.
+- Integration tests run on both SQLite and PostgreSQL.
 
-## Dépôt
-- Commits Conventional Commits; SemVer; tags `vX.Y.Z`; CHANGELOG Keep a Changelog.
-- Branche de travail + PR (brouillon). README honnête sur ce qui est livré.
-- Terminé = tests verts, lint propre, doc et CHANGELOG à jour, i18n complète, CI verte.
+## Repository
+- Conventional Commits; SemVer; tags `vX.Y.Z`; Keep a Changelog.
+- Work on a branch and open a draft PR. Keep the README honest about what is delivered.
+- Done = tests green, lint clean, docs and CHANGELOG updated, i18n complete, CI green.

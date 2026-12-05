@@ -1,3 +1,3 @@
-# Sécurité
+# Security
 
-Signalez toute vulnérabilité de façon privée via les avis de sécurité GitHub du dépôt (« Report a vulnerability »), sans divulgation publique avant correction. Aucune télémétrie ni secret dans le dépôt.
+Report vulnerabilities privately through the repository's GitHub security advisories ("Report a vulnerability"), without public disclosure before a fix. No telemetry and no secrets in the repository.

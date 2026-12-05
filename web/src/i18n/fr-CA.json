@@ -10,5 +10,6 @@
   "tab.documents": "Documents",
   "tab.audit": "Audit",
   "status.ready": "Prêt",
-  "tree.title": "Clients"
+  "tree.title": "Clients",
+  "lang.label": "Langue"
 }
