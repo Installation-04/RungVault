@@ -8,19 +8,41 @@ export interface TreeEquipment { id: string; name: string; type: string }
 export interface TreePanel { id: string; name: string; equipment: TreeEquipment[] }
 export interface TreeSite { id: string; name: string; panels: TreePanel[] }
 export interface TreeClient { id: string; name: string; sites: TreeSite[] }
-export interface Item { id: string; name: string; currentVersionId?: string | null }
+export interface Item {
+  id: string; name: string; currentVersionId?: string | null;
+  lockedByUserId?: string | null; lockedByName?: string | null; lockedAt?: string | null; lockConfirmed?: boolean;
+}
+export interface Me { id: string; username: string; displayName: string; role: 'Admin' | 'Engineering' | 'Technician' | 'ReadOnly' }
+export interface UserRow extends Me { isActive: boolean; clientIds: string[]; email?: string }
+export interface AuditRow { seq: number; at: string; username: string; action: string; details?: string }
+export class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 export interface Version {
   id: string; number: number; comment: string; sha256: string; sizeBytes: number;
   originalName: string; state: number | string; createdAt: string;
 }
 
 async function ok<T>(r: Response): Promise<T> {
-  if (!r.ok) throw new Error((await r.text()) || r.statusText);
+  if (!r.ok) throw new HttpError(r.status, (await r.text()) || r.statusText);
   return r.status === 204 ? (undefined as T) : r.json();
 }
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
+const post = (url: string) => fetch(url, { method: 'POST' }).then(ok<void>);
+
 export const api = {
+  me: () => fetch('/api/me').then(ok<Me>),
+  needsSetup: () => fetch('/api/setup').then(ok<{ needsSetup: boolean }>),
+  setup: (username: string, displayName: string, password: string) => fetch('/api/setup', json({ username, displayName, password })).then(ok<Me>),
+  login: (username: string, password: string) => fetch('/api/login', json({ username, password })).then(ok<Me>),
+  logout: () => post('/api/logout'),
+  users: () => fetch('/api/users').then(ok<UserRow[]>),
+  createUser: (b: Record<string, unknown>) => fetch('/api/users', json(b)).then(ok<Me>),
+  setAccess: (id: string, clientIds: string[]) => fetch(`/api/users/${id}/access`, json({ clientIds })).then(ok<void>),
+  setActive: (id: string, active: boolean) => fetch(`/api/users/${id}/active`, json({ active })).then(ok<void>),
+  itemAudit: (item: string) => fetch(`/api/items/${item}/audit`).then(ok<AuditRow[]>),
+  checkOut: (item: string) => post(`/api/items/${item}/checkout`),
+  undoCheckOut: (item: string) => post(`/api/items/${item}/undo-checkout`),
+  forceUnlock: (item: string) => post(`/api/items/${item}/force-unlock`),
   tree: () => fetch('/api/tree').then(ok<TreeClient[]>),
   equipment: (id: string) => fetch(`/api/equipment/${id}`).then(ok<Equipment>),
   items: (eq: string) => fetch(`/api/equipment/${eq}/items`).then(ok<Item[]>),

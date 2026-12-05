@@ -6,6 +6,6 @@
 
 **Where is my data?** On your PC (Local) or your server (Docker volumes). No cloud, no telemetry.
 
-**Can two people edit the same file?** Check-out locks and synchronization are planned; today there are no users yet.
+**Can two people edit the same file?** Check-out locks prevent it on one server. Synchronization between offline copies (with conflict handling) is planned.
 
 **Is the French UI complete?** Yes, every UI string exists in English and fr-CA; a test enforces matching keys.

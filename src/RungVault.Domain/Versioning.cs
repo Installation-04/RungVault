@@ -11,6 +11,10 @@ public sealed class VersionedItem
     public ItemKind Kind { get; init; } = ItemKind.File;
     public Guid? CurrentVersionId { get; set; }
     public bool LocalOnly { get; set; }
+    public Guid? LockedByUserId { get; set; }
+    public DateTimeOffset? LockedAt { get; set; }
+    /// <summary>False when taken offline and not yet confirmed by the server.</summary>
+    public bool LockConfirmed { get; set; } = true;
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? DeletedAt { get; set; }
 }

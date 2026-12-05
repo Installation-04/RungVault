@@ -13,6 +13,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Working web UI wired to the API: tree, device sheet, items, upload (dialog and drag and drop), version history with state, download. Desktop host now serves the same API and UI.
 - Wiki in `docs/wiki/`.
 
+- Users and roles (administrator, engineering, technician, read-only), Argon2id passwords, lockout, per-customer access, check-out/check-in with forced unlock, append-only hash-chained audit trail, and the sign-in, users and audit screens.
+
 ### Known gaps
 - Database is created with `EnsureCreated`; EF migrations are still to do.
-- No authentication yet (phase 4); no resumable upload sessions or ZIP manifest yet.
+- No password change/reset or global audit viewer in the UI yet; no resumable upload sessions or ZIP manifest yet.

@@ -2,6 +2,19 @@
 
 The window follows classic desktop conventions: menu bar, toolbar, tree on the left, list on the right, tabs below (Details, History, Documents, Audit) and a status bar. The language (English / fr-CA) and light/dark theme are switchable at the top right.
 
+## Sign in
+
+On first run, create the administrator account. Administrators then add users (toolbar **Users** at the top right): choose a role and tick the customers each non-administrator may see. Five wrong passwords lock an account for five minutes.
+
+| Role | Can do |
+| --- | --- |
+| Administrator | Everything: users, access, forced unlock, global audit |
+| Engineering | Everything a technician does, plus set versions to Validated or In production |
+| Technician | Create and edit hierarchy, check out, upload; versions stay in Draft |
+| Read-only | Browse and download |
+
+Non-administrators only see the customers assigned to them; anything else reads as not found. Customers a non-administrator creates are assigned to them automatically.
+
 ## Organize
 
 1. **New customer**, then select it and click **New site**, select the site and click **New panel**, select the panel and click **New device**.
@@ -18,6 +31,12 @@ Selecting a deeper node is enough to create a sibling: for example, with a devic
 
 Uploading the same content twice stores it only once.
 
+## Check out and check in
+
+Select an item and click **Check out** to lock it. Others see 🔒 with your name and can neither check it out nor upload to it. **Check in** (the Upload button while you hold the lock) uploads a new version and releases the lock; **Undo check-out** releases it without a version. An administrator can **Force unlock**; this is always recorded in the audit trail.
+
+The **Audit** tab lists every recorded action on the selected item (who, when, what).
+
 ## Not available yet
 
-Check-out/check-in locks, users and roles, audit tab, documents and photos, backup/restore, connected mode and synchronization. See the [roadmap](Roadmap.md).
+Documents and photos, backup/restore, connected mode and synchronization. See the [roadmap](Roadmap.md).

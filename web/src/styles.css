@@ -33,3 +33,9 @@ dt { opacity:.65; font-size:11px; } dd { margin:0; min-height:1em; }
 .dialog .buttons { display:flex; justify-content:flex-end; gap:6px; margin-top:6px; }
 .error { color:#c92a2a; }
 a { color:var(--accent); }
+.who { margin-left:auto; opacity:.8; }
+.menubar .link { margin-left:0; cursor:pointer; }
+.dialog.wide { width:760px; }
+.inline { display:inline-flex; flex-direction:row !important; gap:4px; margin-right:10px; align-items:center; }
+.newuser { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+.login { background:var(--bg); }

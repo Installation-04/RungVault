@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, type Equipment, type Item, type TreeClient, type Version } from './api';
+import { api, HttpError, type AuditRow, type Equipment, type Item, type Me, type TreeClient, type Version } from './api';
+import { Login } from './Login';
+import { Users } from './Users';
 import { Dialog, type Field } from './Dialog';
 import { detectLocale, locales, t, type Locale } from './i18n';
 
@@ -24,9 +26,15 @@ export function App() {
   const [tab, setTab] = useState<(typeof tabs)[number]>('tab.details');
   const [dlg, setDlg] = useState<Dlg>(null);
   const [status, setStatus] = useState('');
+  const [me, setMe] = useState<Me | null | undefined>(undefined);
+  const [showUsers, setShowUsers] = useState(false);
+  const [audit, setAudit] = useState<AuditRow[]>([]);
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
 
-  const loadTree = useCallback(() => api.tree().then(setTree).catch((e) => setStatus(`${L('msg.error')}: ${e.message}`)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { api.me().then(setMe).catch(() => setMe(null)); }, []);
+  const expired = (e: unknown) => { if (e instanceof HttpError && e.status === 401) { setMe(null); return true; } return false; };
+
+  const loadTree = useCallback(() => me ? api.tree().then(setTree).catch((e) => { if (!expired(e)) setStatus(`${L('msg.error')}: ${e.message}`); }) : Promise.resolve(), [me]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { loadTree(); }, [loadTree]);
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
 
@@ -37,9 +45,10 @@ export function App() {
     } else { setEq(null); setItems([]); }
   }, [sel]);
   useEffect(() => { if (item) api.versions(item.id).then(setVersions); else setVersions([]); }, [item]);
+  useEffect(() => { if (item && tab === 'tab.audit') api.itemAudit(item.id).then(setAudit).catch(() => setAudit([])); }, [item, tab, versions]);
 
   const run = async (p: Promise<unknown>, after?: () => void) => {
-    try { await p; after?.(); } catch (e) { setStatus(`${L('msg.error')}: ${(e as Error).message}`); }
+    try { await p; after?.(); } catch (e) { if (!expired(e)) setStatus(`${L('msg.error')}: ${(e as Error).message}`); }
   };
   const refreshItems = () => sel && api.items(sel.id).then(setItems);
   const refreshVersions = () => item && api.versions(item.id).then(setVersions);
@@ -71,33 +80,51 @@ export function App() {
     open({ title: L('dlg.upload'), fields, onSubmit: async (v, f) => {
       const file = dropped ?? f; if (!file) return;
       if (!v.comment?.trim()) throw new Error(L('msg.commentRequired'));
-      await api.upload(item.id, file, v.comment); await refreshVersions(); setStatus(L('msg.uploaded'));
+      await api.upload(item.id, file, v.comment); await refreshVersions(); await reloadItem(); setStatus(L('msg.uploaded'));
     } });
   };
+  const canWrite = me?.role !== 'ReadOnly';
+  const canApprove = me?.role === 'Admin' || me?.role === 'Engineering';
+  const lockedByMe = !!item && item.lockedByUserId === me?.id;
+  const lockedByOther = !!item?.lockedByUserId && !lockedByMe;
+  const reloadItem = async () => { if (!sel) return; const list = await api.items(sel.id); setItems(list); setItem(list.find((i) => i.id === item?.id) ?? null); };
+  const checkOut = () => item && run(api.checkOut(item.id), async () => { await reloadItem(); setStatus(L('msg.checkedOut')); });
+  const undoCheckOut = () => item && run(api.undoCheckOut(item.id), reloadItem);
+  const forceUnlock = () => item && confirm(L('msg.confirmForce')) && run(api.forceUnlock(item.id), reloadItem);
+  const lockText = (i: Item) => !i.lockedByUserId ? '' : `🔒 ${i.lockedByUserId === me?.id ? L('lock.you') : L('lock.by').replace('{name}', i.lockedByName ?? '')}${i.lockConfirmed === false ? ' ' + L('lock.unconfirmed') : ''}`;
   const download = () => { const v = versions[0]; if (v) location.href = api.downloadUrl(v.id); };
 
   const select = (s: Sel) => () => setSel(s);
   const cls = (k: string, id: string) => (sel?.kind === k && sel.id === id ? 'sel' : '');
 
+  if (me === undefined) return null;
+  if (me === null) return <Login locale={locale} onDone={setMe} />;
+
   return (
     <div className="shell" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) upload(f); }}>
       <nav className="menubar">
         {(['menu.file', 'menu.edit', 'menu.view', 'menu.tools', 'menu.help'] as const).map((m) => <span key={m}>{L(m)}</span>)}
+        <span className="who">{me?.displayName} · {me ? L(`role.${me.role}`) : ''}</span>
+        {me?.role === 'Admin' && <button className="link" onClick={() => setShowUsers(true)}>{L('tb.users')}</button>}
+        <button className="link" onClick={() => run(api.logout(), () => { setMe(null); setTree([]); setSel(null); })}>{L('auth.signOut')}</button>
         <button className="link" onClick={() => setDark(!dark)} aria-label="theme">{dark ? '☀' : '☾'}</button>
         <select aria-label={L('lang.label')} value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
           {locales.map((l) => <option key={l} value={l}>{l}</option>)}
         </select>
       </nav>
       <div className="toolbar">
-        <button onClick={newClient}>{L('tb.newClient')}</button>
-        <button onClick={newSite}>{L('tb.newSite')}</button>
-        <button onClick={newPanel}>{L('tb.newPanel')}</button>
-        <button onClick={newEquipment}>{L('tb.newEquipment')}</button>
-        <button onClick={newItem}>{L('tb.newItem')}</button>
+        <button onClick={newClient} disabled={!canWrite}>{L('tb.newClient')}</button>
+        <button onClick={newSite} disabled={!canWrite}>{L('tb.newSite')}</button>
+        <button onClick={newPanel} disabled={!canWrite}>{L('tb.newPanel')}</button>
+        <button onClick={newEquipment} disabled={!canWrite}>{L('tb.newEquipment')}</button>
+        <button onClick={newItem} disabled={!canWrite}>{L('tb.newItem')}</button>
         <span className="sep" />
-        <button onClick={() => upload()}>{L('tb.upload')}</button>
+        <button onClick={checkOut} disabled={!item || !canWrite || !!item.lockedByUserId}>{L('tb.checkOut')}</button>
+        <button onClick={() => upload()} disabled={!item || !canWrite || lockedByOther}>{lockedByMe ? L('tb.checkIn') : L('tb.upload')}</button>
+        <button onClick={undoCheckOut} disabled={!lockedByMe}>{L('tb.undoCheckOut')}</button>
+        {me?.role === 'Admin' && <button onClick={forceUnlock} disabled={!item?.lockedByUserId}>{L('tb.forceUnlock')}</button>}
         <button onClick={download} disabled={!versions.length}>{L('tb.download')}</button>
-        <button onClick={() => run(loadTree())}>{L('tb.refresh')}</button>
+        <button onClick={() => run(Promise.all([loadTree(), sel?.kind === 'equipment' ? reloadItem() : undefined]))}>{L('tb.refresh')}</button>
       </div>
       <div className="main">
         <aside className="tree">
@@ -128,11 +155,11 @@ export function App() {
           <div className="list">
             {sel?.kind !== 'equipment' ? <p className="hint">{L('msg.selectPanelOrDevice')}</p> : (
               <table>
-                <thead><tr><th>{L('col.name')}</th><th>{L('col.version')}</th></tr></thead>
+                <thead><tr><th>{L('col.name')}</th><th>{L('col.version')}</th><th>{L('col.lock')}</th></tr></thead>
                 <tbody>
                   {items.map((i) => (
                     <tr key={i.id} className={item?.id === i.id ? 'sel' : ''} onClick={() => setItem(i)}>
-                      <td>{i.name}</td><td>{i.id === item?.id && versions[0] ? `v${versions[0].number}` : ''}</td>
+                      <td>{i.name}</td><td>{i.id === item?.id && versions[0] ? `v${versions[0].number}` : ''}</td><td>{lockText(i)}</td>
                     </tr>))}
                 </tbody>
               </table>
@@ -155,19 +182,25 @@ export function App() {
                   {versions.map((v) => (
                     <tr key={v.id}>
                       <td>v{v.number}</td><td>{v.originalName}</td>
-                      <td><select value={stateOf(v)} onChange={(e) => run(api.setState(v.id, e.target.value), refreshVersions)}>
-                        {stateKey.map((s) => <option key={s} value={s}>{L(`state.${s}`)}</option>)}</select></td>
+                      <td><select value={stateOf(v)} disabled={!canWrite} onChange={(e) => run(api.setState(v.id, e.target.value), refreshVersions)}>
+                        {stateKey.map((s) => <option key={s} value={s} disabled={s !== 'draft' && !canApprove}>{L(`state.${s}`)}</option>)}</select></td>
                       <td>{new Date(v.createdAt).toLocaleString(locale)}</td><td>{fmtSize(v.sizeBytes)}</td><td>{v.comment}</td>
                       <td title={v.sha256}><code>{v.sha256.slice(0, 12)}…</code></td>
                       <td><a href={api.downloadUrl(v.id)}>{L('tb.download')}</a></td>
                     </tr>))}
                 </tbody>
               </table>) : <p className="hint">{L('msg.selectItem')}</p>)}
-            {(tab === 'tab.documents' || tab === 'tab.audit') && <p className="hint">{L('msg.later')}</p>}
+            {tab === 'tab.documents' && <p className="hint">{L('msg.later')}</p>}
+            {tab === 'tab.audit' && (item ? (
+              <table>
+                <thead><tr><th>{L('audit.when')}</th><th>{L('audit.who')}</th><th>{L('audit.action')}</th><th>{L('audit.details')}</th></tr></thead>
+                <tbody>{audit.map((a) => <tr key={a.seq}><td>{new Date(a.at).toLocaleString(locale)}</td><td>{a.username}</td><td>{a.action}</td><td>{a.details}</td></tr>)}</tbody>
+              </table>) : <p className="hint">{L('msg.selectItem')}</p>)}
           </div>
         </section>
       </div>
       <footer className="status">{status || L('status.ready')} <span className="drop">{L('msg.dropHere')}</span></footer>
+      {showUsers && <Users locale={locale} clients={tree} onClose={() => setShowUsers(false)} />}
       {dlg && <Dialog title={dlg.title} fields={dlg.fields} locale={locale} onCancel={() => setDlg(null)} onSubmit={dlg.onSubmit} />}
     </div>
   );

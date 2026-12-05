@@ -8,7 +8,7 @@
 
 Data lives in the `pgdata` (PostgreSQL) and `blobs` (files) volumes.
 
-> No authentication exists yet (planned for 0.2). Do not expose the server beyond a trusted network.
+> On first start the browser asks you to create the administrator account (10-character minimum password). Serve it over HTTPS (reverse proxy) before exposing it beyond a trusted network: the session cookie is not marked Secure on plain HTTP.
 
 ## Windows app (Local edition)
 

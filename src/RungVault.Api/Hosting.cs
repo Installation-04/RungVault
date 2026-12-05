@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using RungVault.Application;
 using RungVault.Infrastructure;
@@ -9,18 +11,51 @@ public static class Hosting
 {
     public static void AddRungVault(this WebApplicationBuilder builder, string? defaultDataDir = null)
     {
-        var cfg = builder.Configuration;
-        var dataDir = cfg["RungVault:DataDir"] ?? defaultDataDir ?? ".";
-        Directory.CreateDirectory(dataDir);
-        var provider = cfg["RungVault:Provider"] ?? "sqlite";
-        var conn = cfg["RungVault:ConnectionString"] ?? $"Data Source={Path.Combine(dataDir, "rungvault.db")}";
-        builder.Services.AddDbContext<RungVaultDb>(o =>
+        // Settings are read lazily (at service resolution) so host configuration overrides, e.g. in tests, apply.
+        builder.Services.AddDbContext<RungVaultDb>((sp, o) =>
         {
-            if (provider.Equals("postgres", StringComparison.OrdinalIgnoreCase)) o.UseNpgsql(conn);
+            var cfg = sp.GetRequiredService<IConfiguration>();
+            var dir = DataDir(cfg, defaultDataDir);
+            var conn = cfg["RungVault:ConnectionString"] ?? $"Data Source={Path.Combine(dir, "rungvault.db")}";
+            if ((cfg["RungVault:Provider"] ?? "sqlite").Equals("postgres", StringComparison.OrdinalIgnoreCase)) o.UseNpgsql(conn);
             else o.UseSqlite(conn);
         });
+        builder.Services.AddSingleton<IBlobStore>(sp =>
+        {
+            var cfg = sp.GetRequiredService<IConfiguration>();
+            return new DiskBlobStore(cfg["RungVault:BlobRoot"] ?? Path.Combine(DataDir(cfg, defaultDataDir), "blobs"));
+        });
         builder.Services.AddScoped<VersionService>();
-        builder.Services.AddSingleton<IBlobStore>(new DiskBlobStore(cfg["RungVault:BlobRoot"] ?? Path.Combine(dataDir, "blobs")));
+        builder.Services.AddScoped<AuditService>();
+        builder.Services.AddScoped<AuthService>();
+        builder.Services.AddScoped<LockService>();
+        builder.Services.AddScoped<Authz>();
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddDataProtection().SetApplicationName("RungVault");
+        builder.Services.AddOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>()
+            .Configure<IConfiguration, ILoggerFactory>((o, cfg, lf) =>
+                o.XmlRepository = new Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository(
+                    new DirectoryInfo(Path.Combine(DataDir(cfg, defaultDataDir), "keys")), lf));
+        builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(o =>
+            {
+                o.Cookie.Name = "rungvault.session";
+                o.Cookie.HttpOnly = true;
+                o.Cookie.SameSite = SameSiteMode.Strict;
+                o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                o.ExpireTimeSpan = TimeSpan.FromHours(8);
+                o.SlidingExpiration = true;
+                o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
+                o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = 403; return Task.CompletedTask; };
+            });
+        builder.Services.AddAuthorization();
+    }
+
+    private static string DataDir(IConfiguration cfg, string? fallback)
+    {
+        var dir = cfg["RungVault:DataDir"] ?? fallback ?? ".";
+        Directory.CreateDirectory(dir);
+        return dir;
     }
 
     public static void UseRungVault(this WebApplication app)
@@ -28,6 +63,8 @@ public static class Hosting
         // TODO: replace EnsureCreated with EF migrations.
         using (var scope = app.Services.CreateScope())
             scope.ServiceProvider.GetRequiredService<RungVaultDb>().Database.EnsureCreated();
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.UseDefaultFiles();
         app.UseStaticFiles();
         app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));

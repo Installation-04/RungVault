@@ -29,7 +29,7 @@
 RungVault centralise les programmes et les configurations de vos équipements industriels. Classez-les par client, site, panneau et équipement, conservez chaque version avec son auteur et sa raison de modification, puis retrouvez le bon fichier au moment d'un dépannage.
 
 > [!NOTE]
-> **Projet en conception.** Ce document décrit le produit visé. Aucune version n'est encore publiée. Fonctionnel aujourd'hui : classer clients, sites, panneaux et équipements, téléverser et versionner des fichiers, les retélécharger (voir le [wiki](docs/wiki/Home.md), en anglais). Pas encore d'utilisateurs ni de synchronisation.
+> **Projet en conception.** Ce document décrit le produit visé. Aucune version n'est encore publiée. Fonctionnel aujourd'hui : classer clients, sites, panneaux et équipements, téléverser et versionner des fichiers, les retélécharger (voir le [wiki](docs/wiki/Home.md), en anglais). Utilisateurs, rôles et verrous d'extraction fonctionnent; pas encore de synchronisation.
 
 ## Fonctionnalités visées
 

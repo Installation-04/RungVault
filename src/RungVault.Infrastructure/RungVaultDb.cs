@@ -12,7 +12,22 @@ public sealed class RungVaultDb(DbContextOptions<RungVaultDb> options) : DbConte
     public DbSet<Equipment> Equipment => Set<Equipment>();
     public DbSet<VersionedItem> Items => Set<VersionedItem>();
     public DbSet<ItemVersion> Versions => Set<ItemVersion>();
+    public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<UserClientAccess> UserAccess => Set<UserClientAccess>();
+    public DbSet<AuditEntry> Audit => Set<AuditEntry>();
     public DbSet<AppliedOperation> Operations => Set<AppliedOperation>();
+
+    /// <summary>The audit trail is append-only: updates and deletes are refused.</summary>
+    private void GuardAudit()
+    {
+        if (ChangeTracker.Entries<AuditEntry>().Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+            throw new InvalidOperationException("The audit trail is append-only.");
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess) { GuardAudit(); return base.SaveChanges(acceptAllChangesOnSuccess); }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    { GuardAudit(); return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken); }
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -37,5 +52,21 @@ public sealed class RungVaultDb(DbContextOptions<RungVaultDb> options) : DbConte
             e.HasQueryFilter(x => x.DeletedAt == null);
         });
         b.Entity<AppliedOperation>(e => e.HasKey(x => x.OperationId));
+        b.Entity<AppUser>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Username).IsRequired().HasMaxLength(100);
+            e.HasIndex(x => x.Username).IsUnique();
+            e.Property(x => x.Role).HasConversion<string>().HasMaxLength(20);
+        });
+        b.Entity<UserClientAccess>(e => e.HasKey(x => new { x.UserId, x.ClientId }));
+        b.Entity<AuditEntry>(e =>
+        {
+            e.HasKey(x => x.Seq);
+            e.Property(x => x.Seq).ValueGeneratedOnAdd();
+            e.Property(x => x.Hash).HasMaxLength(64);
+            e.Property(x => x.PrevHash).HasMaxLength(64);
+            e.HasIndex(x => x.EntityId);
+        });
     }
 }

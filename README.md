@@ -21,7 +21,7 @@
 RungVault centralizes the programs and configurations of your industrial equipment. Organize them by customer, site, panel and device, keep every version with its author and the reason for the change, and find the right file when troubleshooting.
 
 > [!NOTE]
-> **Early development.** This document describes the intended product. No release has been published yet. Working today: organize customers/sites/panels/devices, upload and version files, download them back (see the [wiki](docs/wiki/Home.md)). No users or sync yet. Design: [`docs/phase-1-design.md`](docs/phase-1-design.md).
+> **Early development.** This document describes the intended product. No release has been published yet. Working today: organize customers/sites/panels/devices, upload and version files, download them back (see the [wiki](docs/wiki/Home.md)). Users, roles and check-out locks work; sync does not exist yet. Design: [`docs/phase-1-design.md`](docs/phase-1-design.md).
 
 ## Planned features
 

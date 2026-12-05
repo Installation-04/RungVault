@@ -1,6 +1,16 @@
 # API reference
 
-JSON over HTTP under `/api`. No authentication yet. Version: `GET /api/version`.
+JSON over HTTP under `/api`. Authentication is a session cookie (`SameSite=Strict`, HTTP-only). Every endpoint except `/health`, `/version`, `/setup`, `/login`, `/logout` and `/me` needs a session; `401` = not signed in, `403` = role too low, `404` = unknown or outside the user's customers, `409` = locked by someone else. Version: `GET /api/version`.
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/setup`, `POST /api/setup` | First-run status; create the first administrator (only while no user exists) |
+| `POST /api/login`, `POST /api/logout`, `GET /api/me` | Session (`429` when the account is locked out) |
+| `GET/POST /api/users` | Administrators: list and create users |
+| `POST /api/users/{id}/access`, `/active` | Customer access list; activate or deactivate |
+| `POST /api/items/{id}/checkout`, `/undo-checkout`, `/force-unlock` | Locks (`force-unlock` is administrator-only) |
+| `GET /api/items/{id}/audit` | Audit entries for an item |
+| `GET /api/audit`, `GET /api/audit/verify` | Administrators: recent entries; chain verification |
 
 | Method and path | Purpose |
 | --- | --- |
