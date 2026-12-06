@@ -28,6 +28,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 - Connected mode, first slice (see `docs/wiki/Sync.md`): change log, device tokens (revocable, hashed on the server, encrypted locally), synchronization API v1 with per-customer scope enforcement, push/pull with idempotent operations and verified file transfer, both-branches conflict handling with API resolution, offline scope per customer, preview before the first sync, HTTPS-only server address with optional internal CA, protocol version negotiation. Migration `SyncFoundation`; backup schema version 3. Connection and conflict screens added. Metadata edits, `.rvpack` and resumable sync transfers are not done yet.
 
+- Review and handover (see `docs/wiki/Review-and-handover.md`): version states Draft → In review → Approved → In production with enforced transitions and roles, permanent review comments, in-app notifications and optional SMTP e-mail (off unless configured, English and French together), handovers (recipient with access, note, versions, photos and documents, acknowledgement), and a notification, handover, comments and compare screens. Text comparison of two versions of an item (line diff, line endings ignored, binary and over-2 MB files refused). Migration `ReviewAndHandover`; backup schema version 4.
+
+### Changed (review)
+- Setting a version to approved or production now follows the review flow; a draft can no longer jump straight to approved. The state "validated" is displayed as "Approved".
+
 ### Fixed
 - Audit hash chain verification failed on PostgreSQL because timestamps were hashed at a finer precision than the database stores; timestamps are now truncated to microseconds.
 

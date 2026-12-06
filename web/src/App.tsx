@@ -5,6 +5,10 @@ import { Users } from './Users';
 import { Backups } from './Backups';
 import { Connection } from './Connection';
 import { Conflicts } from './Conflicts';
+import { DiffView } from './DiffView';
+import { Handover } from './Handover';
+import { Notifications } from './Notifications';
+import { VersionComments } from './VersionComments';
 import { Documents } from './Documents';
 import { ManifestView } from './ManifestView';
 import { Dialog, type Field } from './Dialog';
@@ -12,7 +16,8 @@ import { detectLocale, locales, t, type Locale } from './i18n';
 
 const tabs = ['tab.details', 'tab.history', 'tab.documents', 'tab.audit'] as const;
 const types = ['plc', 'hmi', 'drive', 'managed_switch', 'other'];
-const stateKey = ['draft', 'validated', 'production'];
+const stateKey = ['draft', 'validated', 'production', 'inreview']; // order of the server's numeric values
+const stateOrder = ['draft', 'inreview', 'validated', 'production'];
 type Sel = { kind: 'client' | 'site' | 'panel' | 'equipment'; id: string; clientId?: string; siteId?: string; panelId?: string };
 type Dlg = { title: string; fields: Field[]; onSubmit: (v: Record<string, string>, f?: File) => Promise<void> } | null;
 
@@ -37,6 +42,11 @@ export function App() {
   const [showConn, setShowConn] = useState(false);
   const [showConflicts, setShowConflicts] = useState(false);
   const [conflictCount, setConflictCount] = useState(0);
+  const [unread, setUnread] = useState(0);
+  const [showNotes, setShowNotes] = useState(false);
+  const [showHandover, setShowHandover] = useState(false);
+  const [commentsFor, setCommentsFor] = useState<Version | null>(null);
+  const [diffFrom, setDiffFrom] = useState<string | null>(null);
   const [manifestFor, setManifestFor] = useState<string | null>(null);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
@@ -63,6 +73,8 @@ export function App() {
   const refreshItems = () => sel && api.items(sel.id).then(setItems);
   const countConflicts = useCallback(() => { if (me) api.conflicts().then((c) => setConflictCount(c.length)).catch(() => setConflictCount(0)); }, [me]);
   useEffect(() => { countConflicts(); }, [countConflicts]);
+  const countUnread = useCallback(() => { if (me) api.notices().then((n) => setUnread(n.filter((x) => !x.readAt).length)).catch(() => setUnread(0)); }, [me]);
+  useEffect(() => { countUnread(); const t = setInterval(countUnread, 60000); return () => clearInterval(t); }, [countUnread]);
   const refreshAfterSync = async () => { await loadTree(); await refreshItems(); await reloadItem(); countConflicts(); };
   const refreshVersions = () => item && api.versions(item.id).then(setVersions);
 
@@ -147,6 +159,7 @@ export function App() {
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowUsers(true)}>{L('tb.users')}</button>}
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowBackups(true)}>{L('bk.tool')}</button>}
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowConn(true)}>{L('cx.tool')}</button>}
+        <button className="link" onClick={() => setShowNotes(true)}>{L('nt.tool')}{unread > 0 ? ` (${unread})` : ''}</button>
         {conflictCount > 0 && <button className="link" onClick={() => setShowConflicts(true)}>{L('cf.tool')} ({conflictCount})</button>}
         <button className="link" onClick={() => run(api.logout(), () => { setMe(null); setTree([]); setSel(null); })}>{L('auth.signOut')}</button>
         <button className="link" onClick={() => setDark(!dark)} aria-label="theme">{dark ? '☀' : '☾'}</button>
@@ -166,6 +179,7 @@ export function App() {
         <button onClick={undoCheckOut} disabled={!lockedByMe}>{L('tb.undoCheckOut')}</button>
         {me?.role === 'Admin' && <button onClick={forceUnlock} disabled={!item?.lockedByUserId}>{L('tb.forceUnlock')}</button>}
         <button onClick={download} disabled={!versions.length}>{L('tb.download')}</button>
+        <button onClick={() => setShowHandover(true)} disabled={!canWrite || sel?.kind !== 'equipment'}>{L('ho.tool')}</button>
         <button onClick={() => run(Promise.all([loadTree(), sel?.kind === 'equipment' ? reloadItem() : undefined]))}>{L('tb.refresh')}</button>
       </div>
       <div className="main">
@@ -224,11 +238,11 @@ export function App() {
                   {versions.map((v) => (
                     <tr key={v.id}>
                       <td>v{v.number}</td><td>{v.originalName}</td>
-                      <td><select value={stateOf(v)} disabled={!canWrite} onChange={(e) => run(api.setState(v.id, e.target.value), refreshVersions)}>
-                        {stateKey.map((s) => <option key={s} value={s} disabled={s !== 'draft' && !canApprove}>{L(`state.${s}`)}</option>)}</select></td>
+                      <td><select value={stateOf(v)} disabled={!canWrite} onChange={(e) => run(api.setState(v.id, e.target.value).catch((x) => { if (x instanceof HttpError && x.code === 'invalid_transition') throw new Error(L('msg.invalidTransition')); throw x; }), () => { refreshVersions(); countUnread(); })}>
+                        {stateOrder.map((s) => <option key={s} value={s} disabled={s !== stateOf(v) && (s === 'draft' || s === 'inreview' ? !canWrite : !canApprove)}>{L(`state.${s}`)}</option>)}</select></td>
                       <td>{new Date(v.createdAt).toLocaleString(locale)}</td><td>{fmtSize(v.sizeBytes)}</td><td>{v.comment}</td>
                       <td title={v.sha256}><code>{v.sha256.slice(0, 12)}…</code></td>
-                      <td><a href={api.downloadUrl(v.id)}>{L('tb.download')}</a>{v.manifestJson && <> · <button className="link" onClick={() => setManifestFor(v.id)}>{L('mf.view')}</button></>}</td>
+                      <td><a href={api.downloadUrl(v.id)}>{L('tb.download')}</a> · <button className="link" onClick={() => setCommentsFor(v)}>{L('vs.comments')}</button>{versions.length > 1 && <> · <button className="link" onClick={() => setDiffFrom(v.id)}>{L('cmp.pick')}</button></>}{v.manifestJson && <> · <button className="link" onClick={() => setManifestFor(v.id)}>{L('mf.view')}</button></>}</td>
                     </tr>))}
                 </tbody>
               </table>) : <p className="hint">{L('msg.selectItem')}</p>)}
@@ -242,6 +256,10 @@ export function App() {
         </section>
       </div>
       <footer className="status">{status || L('status.ready')} <span className="drop">{L('msg.dropHere')}</span></footer>
+      {showNotes && <Notifications locale={locale} onClose={() => setShowNotes(false)} onChanged={countUnread} />}
+      {showHandover && sel?.kind === 'equipment' && <Handover equipmentId={sel.id} items={items} locale={locale} onClose={() => setShowHandover(false)} onDone={(m) => setStatus(m)} />}
+      {commentsFor && <VersionComments versionId={commentsFor.id} number={commentsFor.number} locale={locale} canWrite={canWrite} onClose={() => setCommentsFor(null)} />}
+      {diffFrom && <DiffView versions={versions} initialA={diffFrom} locale={locale} onClose={() => setDiffFrom(null)} />}
       {showConn && <Connection locale={locale} onClose={() => setShowConn(false)} onSynced={() => { void refreshAfterSync(); }} />}
       {showConflicts && <Conflicts locale={locale} onClose={() => setShowConflicts(false)} onResolved={() => { void refreshAfterSync(); }} />}
       {showBackups && <Backups locale={locale} onClose={() => setShowBackups(false)} onRestored={() => { setShowBackups(false); setMe(null); setTree([]); setSel(null); }} />}

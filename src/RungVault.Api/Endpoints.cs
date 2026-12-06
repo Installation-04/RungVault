@@ -474,16 +474,52 @@ public static class Endpoints
             return Results.Ok(await db.Versions.Where(v => v.ItemId == id).OrderByDescending(v => v.Number).ToListAsync());
         });
 
-        api.MapPost("/versions/{id:guid}/state", async (Guid id, StateDto d, Authz z, VersionService svc, AuditService audit, RungVaultDb db) =>
+        // Review flow: Draft -> InReview -> Approved (Validated) -> Production. Technicians submit and withdraw their own
+        // submissions; approving, putting in production and moving back from those states need engineering.
+        api.MapPost("/versions/{id:guid}/state", async (Guid id, StateDto d, Authz z, AuditService audit, RungVaultDb db, NotificationService notes) =>
         {
             var cid = await z.ClientOfVersion(id);
+            if (await z.CheckAsync(Need.Write, cid, true) is { } deny0) return deny0;
             if (!Enum.TryParse<VersionState>(d.State, true, out var st)) return Results.BadRequest("invalid state");
-            // Technicians may only keep versions in draft; validation and production need engineering.
-            if (await z.CheckAsync(st == VersionState.Draft ? Need.Write : Need.Approve, cid, true) is { } deny) return deny;
+            var user = (await z.UserAsync())!;
             var v = await db.Versions.SingleAsync(x => x.Id == id);
             var old = v.State;
-            await svc.SetStateAsync(id, st);
-            await audit.LogAsync(await z.UserAsync(), "version.state", "item", v.ItemId, cid, $"v{v.Number}: {old} -> {st}");
+            var need = (old, st) switch
+            {
+                (VersionState.Draft, VersionState.InReview) => (Need?)Need.Write,
+                (VersionState.InReview, VersionState.Draft) => v.AuthorId == user.Id ? Need.Write : Need.Approve,
+                (VersionState.InReview, VersionState.Validated) => Need.Approve,
+                (VersionState.Validated, VersionState.Production) => Need.Approve,
+                (VersionState.Validated or VersionState.Production, VersionState.Draft) => Need.Approve,
+                (VersionState.Production, VersionState.Validated) => Need.Approve,
+                _ => null,
+            };
+            if (need is null) return Results.Json(new { code = "invalid_transition", message = $"{old} -> {st} is not allowed." }, statusCode: StatusCodes.Status409Conflict);
+            if (await z.CheckAsync(need.Value, cid, true) is { } deny) return deny;
+            v.State = st;
+            await db.SaveChangesAsync();
+            await audit.LogAsync(user, "version.state", "item", v.ItemId, cid, $"v{v.Number}: {old} -> {st}");
+
+            var itemName = await db.Items.Where(i => i.Id == v.ItemId).Select(i => i.Name).SingleAsync();
+            var data = new Dictionary<string, string> { ["by"] = user.DisplayName, ["item"] = itemName, ["version"] = v.Number.ToString() };
+            if (st == VersionState.InReview)
+            {
+                var engineers = await db.Users.Where(u => u.IsActive && u.Id != user.Id && (u.Role == Role.Engineering || u.Role == Role.Admin)).ToListAsync();
+                var access = await db.UserAccess.Where(a => a.ClientId == cid).Select(a => a.UserId).ToListAsync();
+                foreach (var e in engineers.Where(e => e.Role == Role.Admin || access.Contains(e.Id)))
+                    await notes.NotifyAsync(e.Id, "review.requested", data, "item", v.ItemId);
+            }
+            else if (v.AuthorId != user.Id)
+            {
+                var kind = (old, st) switch
+                {
+                    (VersionState.InReview, VersionState.Validated) => "review.approved",
+                    (VersionState.InReview, VersionState.Draft) => "review.rejected",
+                    (_, VersionState.Production) => "review.production",
+                    _ => null,
+                };
+                if (kind is not null) await notes.NotifyAsync(v.AuthorId, kind, data, "item", v.ItemId);
+            }
             return Results.NoContent();
         });
 

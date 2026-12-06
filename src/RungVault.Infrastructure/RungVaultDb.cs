@@ -17,6 +17,11 @@ public sealed class RungVaultDb(DbContextOptions<RungVaultDb> options) : DbConte
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
     public DbSet<EquipmentAttachment> Attachments => Set<EquipmentAttachment>();
     public DbSet<UploadSession> UploadSessions => Set<UploadSession>();
+    public DbSet<ReviewComment> ReviewComments => Set<ReviewComment>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Handover> Handovers => Set<Handover>();
+    public DbSet<HandoverVersion> HandoverVersions => Set<HandoverVersion>();
+    public DbSet<HandoverAttachment> HandoverAttachments => Set<HandoverAttachment>();
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<ChangeLogEntry> ChangeLog => Set<ChangeLogEntry>();
     public DbSet<SyncConflict> Conflicts => Set<SyncConflict>();
@@ -99,6 +104,11 @@ public sealed class RungVaultDb(DbContextOptions<RungVaultDb> options) : DbConte
             e.HasIndex(x => x.EquipmentId);
             e.HasQueryFilter(x => x.DeletedAt == null);
         });
+        b.Entity<ReviewComment>(e => { e.HasKey(x => x.Id); e.Property(x => x.Text).IsRequired(); e.HasIndex(x => x.VersionId); });
+        b.Entity<Notification>(e => { e.HasKey(x => x.Id); e.Property(x => x.Kind).IsRequired().HasMaxLength(50); e.HasIndex(x => x.UserId); });
+        b.Entity<Handover>(e => { e.HasKey(x => x.Id); e.Property(x => x.Note).IsRequired(); e.HasIndex(x => x.ToUserId); e.HasIndex(x => x.FromUserId); });
+        b.Entity<HandoverVersion>(e => e.HasKey(x => new { x.HandoverId, x.VersionId }));
+        b.Entity<HandoverAttachment>(e => e.HasKey(x => new { x.HandoverId, x.AttachmentId }));
         b.Entity<Device>(e => { e.HasKey(x => x.Id); e.Property(x => x.Name).IsRequired().HasMaxLength(200); e.Property(x => x.TokenHash).IsRequired().HasMaxLength(64); });
         b.Entity<ChangeLogEntry>(e => { e.HasKey(x => x.Seq); e.Property(x => x.Seq).ValueGeneratedOnAdd(); e.Property(x => x.EntityType).IsRequired().HasMaxLength(20); e.HasIndex(x => x.EntityId); });
         b.Entity<SyncConflict>(e => { e.HasKey(x => x.Id); e.HasIndex(x => x.ItemId); });

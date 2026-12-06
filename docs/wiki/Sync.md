@@ -40,4 +40,5 @@ Created customers, sites, zones, panels, devices, items, **versions** and **devi
 - Authors from other installations are shown by id only.
 - `.rvpack` (encrypted export/import without a server) is not built.
 - "Limited offline duration" is enforced for devices on the server only; the local app does not lock itself.
+- Review states, comments, handovers and notifications are not synchronized (see [Review, handover and comparison](Review-and-handover.md)).
 - Same-name customers are reported in the preview, not merged.

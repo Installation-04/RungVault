@@ -84,3 +84,16 @@ Header `X-RungVault-Sync: 1` on every call; `Authorization: Bearer <deviceId>.<s
 | `GET /api/sync/v1/blobs/{sha}` | Download a file (range requests; scope enforced) |
 | `GET /api/devices`, `DELETE /api/devices/{id}` | List / revoke devices (admin: all; others: own) |
 | `GET /api/conflicts`, `POST /api/conflicts/{id}/resolve` | Open conflicts / choose the current version (`versionId`) |
+
+## Review, handover, notifications, comparison
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/versions/{id}/state` | `draft`, `inreview`, `validated` (shown as Approved), `production`; `409 invalid_transition` when the step is not allowed |
+| `GET/POST /api/versions/{id}/comments` | Review comments (`text`) |
+| `GET /api/equipment/{id}/recipients` | People who can receive a handover on this device |
+| `POST /api/equipment/{id}/handovers` | `toUserId`, `note`, `versionIds`, `attachmentIds` |
+| `GET /api/handovers?box=inbox\|sent` | Own handovers |
+| `POST /api/handovers/{id}/acknowledge` | Recipient confirms |
+| `GET /api/notifications[?unread=true]`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` | Own notifications |
+| `GET /api/versions/{a}/compare/{b}` | Line diff of two versions of the same item; `422 not_text`, `413 too_large` |

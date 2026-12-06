@@ -52,6 +52,21 @@ public static class Hosting
         builder.Services.AddHostedService<BackupScheduler>();
         builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
         builder.Services.AddSingleton<ISyncHttp, DefaultSyncHttp>();
+        builder.Services.AddSingleton(sp =>
+        {
+            var cfg = sp.GetRequiredService<IConfiguration>();
+            return new SmtpOptions
+            {
+                Host = cfg["RungVault:Smtp:Host"],
+                Port = cfg.GetValue("RungVault:Smtp:Port", 587),
+                UseSsl = cfg.GetValue("RungVault:Smtp:UseSsl", true),
+                User = cfg["RungVault:Smtp:User"],
+                Password = cfg["RungVault:Smtp:Password"],
+                From = cfg["RungVault:Smtp:From"] ?? "rungvault@localhost",
+            };
+        });
+        builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        builder.Services.AddScoped<NotificationService>();
         builder.Services.AddScoped<VersionService>();
         builder.Services.AddScoped<AuditService>();
         builder.Services.AddScoped<AuthService>();
@@ -97,6 +112,7 @@ public static class Hosting
         app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
         app.MapGet("/api/version", () => Results.Ok(new { version = "0.1.0", syncApi = 1 }));
         app.MapVaultEndpoints();
+        app.MapCollabEndpoints();
         app.MapSyncEndpoints();
         app.MapConnectionEndpoints();
         app.MapFallbackToFile("index.html");

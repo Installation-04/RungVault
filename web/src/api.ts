@@ -17,6 +17,13 @@ export interface SyncPreview { toSend: Record<string, number>; bytesToSend: numb
 export interface ConflictVersion { id: string; number: number; comment: string; originalName: string; createdAt: string; sizeBytes: number }
 export interface Conflict { id: string; itemId: string; itemName: string | null; detectedAt: string; server: ConflictVersion; incoming: ConflictVersion; current: string | null }
 export interface ClientRow { id: string; name: string }
+export interface ReviewComment { id: string; text: string; createdAt: string; authorName?: string }
+export interface Notice { id: string; kind: string; data?: Record<string, string> | null; entityType?: string; entityId?: string; createdAt: string; readAt: string | null }
+export interface HandoverRow { id: string; equipmentId: string; equipmentName?: string; note: string; createdAt: string; acknowledgedAt: string | null; from?: string; to?: string; versionIds: string[]; attachmentIds: string[] }
+export interface Recipient { id: string; displayName: string; role: string }
+export interface DiffLine { op: string; text: string; a: number | null; b: number | null }
+export interface DiffHunk { aStart: number; bStart: number; lines: DiffLine[] }
+export interface Compare { a: { id: string; number: number }; b: { id: string; number: number }; added: number; removed: number; unchanged: number; identical: boolean; hunks: DiffHunk[] }
 export interface Item {
   id: string; name: string; kind?: string; currentVersionId?: string | null;
   lockedByUserId?: string | null; lockedByName?: string | null; lockedAt?: string | null; lockConfirmed?: boolean;
@@ -46,6 +53,16 @@ const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Cont
 const post = (url: string) => fetch(url, { method: 'POST' }).then(ok<void>);
 
 export const api = {
+  comments: (v: string) => fetch(`/api/versions/${v}/comments`).then(ok<ReviewComment[]>),
+  addComment: (v: string, text: string) => fetch(`/api/versions/${v}/comments`, json({ text })).then(ok<unknown>),
+  notices: () => fetch('/api/notifications').then(ok<Notice[]>),
+  readNotice: (id: string) => fetch(`/api/notifications/${id}/read`, { method: 'POST' }).then(ok<void>),
+  readAllNotices: () => fetch('/api/notifications/read-all', { method: 'POST' }).then(ok<void>),
+  handovers: (box: 'inbox' | 'sent') => fetch(`/api/handovers?box=${box}`).then(ok<HandoverRow[]>),
+  acknowledge: (id: string) => fetch(`/api/handovers/${id}/acknowledge`, { method: 'POST' }).then(ok<void>),
+  recipients: (eq: string) => fetch(`/api/equipment/${eq}/recipients`).then(ok<Recipient[]>),
+  createHandover: (eq: string, b: { toUserId: string; note: string; versionIds: string[]; attachmentIds: string[] }) => fetch(`/api/equipment/${eq}/handovers`, json(b)).then(ok<{ id: string }>),
+  compare: (a: string, b: string) => fetch(`/api/versions/${a}/compare/${b}`).then(ok<Compare>),
   clientList: () => fetch('/api/clients').then(ok<ClientRow[]>),
   connStatus: () => fetch('/api/connection/status').then(ok<ConnStatus>),
   connect: (b: { serverUrl: string; username: string; password: string; deviceName: string; allowInsecure: boolean }) => fetch('/api/connection/connect', json(b)).then(ok<ConnStatus>),

@@ -190,7 +190,9 @@ public sealed class ApiTests : IDisposable
 
         var tech = await _app.LoginAsync("tech");
         Assert.Equal(HttpStatusCode.Created, (await TestApp.UploadAsync(tech, item, "v2", "tech change")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await tech.PostAsJsonAsync($"/api/versions/{up!.Id}/state", new { state = "validated" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await tech.PostAsJsonAsync($"/api/versions/{up!.Id}/state", new { state = "validated" })).StatusCode); // must be reviewed first
+        Assert.Equal(HttpStatusCode.NoContent, (await tech.PostAsJsonAsync($"/api/versions/{up.Id}/state", new { state = "inreview" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await tech.PostAsJsonAsync($"/api/versions/{up.Id}/state", new { state = "validated" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await tech.GetAsync("/api/users")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await tech.GetAsync("/api/audit")).StatusCode);
 

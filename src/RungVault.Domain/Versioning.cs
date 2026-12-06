@@ -1,7 +1,8 @@
 namespace RungVault.Domain;
 
 public enum ItemKind { File, ProjectFolder }
-public enum VersionState { Draft, Validated, Production }
+/// <summary>Validated is shown as "Approved". InReview was added later, so it keeps the last value to leave stored data valid.</summary>
+public enum VersionState { Draft, Validated, Production, InReview }
 
 public sealed class VersionedItem
 {

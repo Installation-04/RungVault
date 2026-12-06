@@ -96,8 +96,8 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 - [ ] **0.3**: backup and restore of the database and files
 - [ ] **0.4**: Windows executable and Docker server published (pipeline written, first tagged release pending)
 - [ ] **0.5**: connected mode and offline synchronization (API, engine and screens done; metadata sync and `.rvpack` pending)
-- [ ] **0.6**: handover, engineering review and notifications
-- [ ] **0.7**: text format comparison
+- [x] **0.6**: handover, engineering review and notifications (not yet synchronized between installations)
+- [x] **0.7**: text comparison of versions (generic line diff; no format-aware parsing)
 - [ ] **1.0**: stable release and complete documentation
 - [ ] **After 1.0**: scheduled collection from devices (FTP/SFTP, SSH for switches), drift detection
 
