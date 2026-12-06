@@ -46,7 +46,12 @@ Edits to different fields of the same row never clash. A change the sender's rol
 - Lock state is not synchronized. Review notifications for state changes that arrive by sync are not sent. Moving a panel to another zone is merged like any field, but restoring a deleted parent does not restore its children automatically.
 - Large transfers are retried as whole files; byte-range resume is not done for sync (it is for normal uploads).
 - Authors from other installations are shown by id only.
-- `.rvpack` (encrypted export/import without a server) is not built.
 - "Limited offline duration" is enforced for devices on the server only; the local app does not lock itself.
 - Review states, comments, handovers and notifications are not synchronized (see [Review, handover and comparison](Review-and-handover.md)).
 - Same-name customers are reported in the preview, not merged.
+
+## Transfer package (`.rvpack`)
+
+For installations that never reach a server. **Package** in the menu exports the chosen customers (hierarchy, device sheets, items, every version and attachment, and the files) into one file protected by a password (Argon2id key, AES-256-GCM, same envelope as encrypted backups; at least 8 characters). Share the password through another channel.
+
+Importing replays the rows like a synchronization push: it **only adds**. Rows that already exist are left alone, a version that follows a branch already present on this side opens the usual version conflict, and everything is checked against the importing user's role and customer access. Importing the same package twice changes nothing. Limits: review states, deletions and edits of rows that already exist are not carried (new versions arrive as drafts), and a damaged one-chunk file reads as a wrong password.

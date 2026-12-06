@@ -114,6 +114,7 @@ public static class Hosting
         app.MapVaultEndpoints();
         app.MapCollabEndpoints();
         app.MapEditEndpoints();
+        app.MapPackEndpoints();
         app.MapSyncEndpoints();
         app.MapConnectionEndpoints();
         app.MapFallbackToFile("index.html");

@@ -276,5 +276,15 @@
   "cf.field.RequiredSoftwareVersion": "Required software version",
   "cf.field.Notes": "Notes",
   "cf.field.State": "State",
-  "cf.field.DeletedAt": "Deleted"
+  "cf.field.DeletedAt": "Deleted",
+  "pk.tool": "Package",
+  "pk.title": "Transfer package (.rvpack)",
+  "pk.explain": "Move customers, with their files and versions, to another installation through a password-protected file. Importing only adds; nothing existing is changed.",
+  "pk.password": "Password (at least 8 characters to export)",
+  "pk.export": "Export customers",
+  "pk.exportBtn": "Export…",
+  "pk.import": "Import a package",
+  "pk.importBtn": "Import",
+  "pk.exported": "Package exported. Share the password separately.",
+  "pk.imported": "{n} items added, {c} version conflicts, {s} already present."
 }

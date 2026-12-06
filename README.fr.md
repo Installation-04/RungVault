@@ -125,7 +125,7 @@ RungVault accepte **tout type de fichier**. Les formats ci-dessous seront reconn
 - [ ] **0.2** : utilisateurs, rôles, extraction et archivage, audit
 - [ ] **0.3** : sauvegarde et restauration de la base et des fichiers
 - [ ] **0.4** : exécutable Windows et serveur Docker publiés
-- [ ] **0.5** : mode connecté et synchronisation hors ligne (moteur, écrans et fusion des métadonnées faits ; `.rvpack` et reprise des transferts à venir)
+- [ ] **0.5** : mode connecté et synchronisation hors ligne (moteur, écrans et fusion des métadonnées faits ; `.rvpack` fait; reprise des transferts à venir)
 - [ ] **0.6** : passation, revue par l'ingénierie et notifications
 - [ ] **0.7** : comparaison des formats texte
 - [ ] **1.0** : version stable et documentation complète

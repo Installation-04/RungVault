@@ -98,6 +98,13 @@ Header `X-RungVault-Sync: 1` on every call; `Authorization: Bearer <deviceId>.<s
 | `GET /api/notifications[?unread=true]`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` | Own notifications |
 | `GET /api/versions/{a}/compare/{b}` | Line diff of two versions of the same item; `422 not_text`, `413 too_large` |
 
+## Transfer packages
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/rvpack/export` | `{clientIds, password}` (password of 8+ characters); returns the `.rvpack` file; customers outside the account's scope answer 404 |
+| `POST /api/rvpack/import` | Raw body = the package, password in the `X-RvPack-Password` header; needs write rights; answers `{counts}` by status; 403 wrong password, 422 invalid or too new |
+
 ## Metadata conflicts
 
 | Endpoint | Purpose |

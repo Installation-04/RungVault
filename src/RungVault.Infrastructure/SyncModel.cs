@@ -69,6 +69,18 @@ public static class SyncModel
         return r;
     }
 
+    public static async Task<List<Guid>> AllIdsAsync(RungVaultDb db, string type, CancellationToken ct) => type switch
+    {
+        "Client" => await db.Clients.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
+        "Site" => await db.Sites.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
+        "Zone" => await db.Zones.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
+        "Panel" => await db.Panels.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
+        "Equipment" => await db.Equipment.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
+        "Item" => await db.Items.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
+        "Version" => await db.Versions.IgnoreQueryFilters().OrderBy(x => x.Number).Select(x => x.Id).ToListAsync(ct),
+        _ => await db.Attachments.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
+    };
+
     /// <summary>Maps row ids to the customer they belong to (soft-deleted rows included).</summary>
     public static async Task<Dictionary<Guid, Guid>> ClientsOfAsync(RungVaultDb db, string type, IReadOnlyCollection<Guid> ids, CancellationToken ct)
     {

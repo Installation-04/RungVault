@@ -276,5 +276,15 @@
   "cf.field.RequiredSoftwareVersion": "Version du logiciel requis",
   "cf.field.Notes": "Notes",
   "cf.field.State": "État",
-  "cf.field.DeletedAt": "Suppression"
+  "cf.field.DeletedAt": "Suppression",
+  "pk.tool": "Paquet",
+  "pk.title": "Paquet de transfert (.rvpack)",
+  "pk.explain": "Déplacez des clients, avec leurs fichiers et leurs versions, vers une autre installation au moyen d'un fichier protégé par mot de passe. L'importation ajoute seulement; rien d'existant n'est modifié.",
+  "pk.password": "Mot de passe (au moins 8 caractères pour exporter)",
+  "pk.export": "Exporter des clients",
+  "pk.exportBtn": "Exporter…",
+  "pk.import": "Importer un paquet",
+  "pk.importBtn": "Importer",
+  "pk.exported": "Paquet exporté. Transmettez le mot de passe séparément.",
+  "pk.imported": "{n} éléments ajoutés, {c} conflits de version, {s} déjà présents."
 }

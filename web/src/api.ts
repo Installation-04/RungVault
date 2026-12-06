@@ -56,6 +56,16 @@ const post = (url: string) => fetch(url, { method: 'POST' }).then(ok<void>);
 const put = (url: string, body: unknown) => fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(ok<unknown>);
 const del = (url: string) => fetch(url, { method: 'DELETE' }).then(ok<void>);
 
+export const packApi = {
+  exportPack: async (clientIds: string[], password: string): Promise<Blob> => {
+    const r = await fetch('/api/rvpack/export', json({ clientIds, password }));
+    if (!r.ok) await ok<never>(r);
+    return r.blob();
+  },
+  importPack: (file: File, password: string) =>
+    fetch('/api/rvpack/import', { method: 'POST', headers: { 'X-RvPack-Password': password }, body: file }).then(ok<{ counts: Record<string, number> }>),
+};
+
 export const api = {
   editClient: (id: string, name: string) => put(`/api/clients/${id}`, { name }),
   editSite: (id: string, name: string) => put(`/api/sites/${id}`, { name }),

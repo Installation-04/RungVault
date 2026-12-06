@@ -200,7 +200,7 @@ public static partial class SyncEndpoints
         });
     }
 
-    private static async Task<PushResult> ApplyAsync(PushOp op, AppUser user, Authz z, RungVaultDb db, IBlobStore blobs, CancellationToken ct)
+    internal static async Task<PushResult> ApplyAsync(PushOp op, AppUser user, Authz z, RungVaultDb db, IBlobStore blobs, CancellationToken ct)
     {
         object? entity;
         try { entity = JsonSerializer.Deserialize(op.Data, SyncModel.TypeOf(op.Type), SyncModel.Json); }

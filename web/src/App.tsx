@@ -4,6 +4,7 @@ import { Login } from './Login';
 import { Users } from './Users';
 import { Backups } from './Backups';
 import { Connection } from './Connection';
+import { Pack } from './Pack';
 import { Conflicts } from './Conflicts';
 import { DiffView } from './DiffView';
 import { Handover } from './Handover';
@@ -40,6 +41,7 @@ export function App() {
   const [showUsers, setShowUsers] = useState(false);
   const [showBackups, setShowBackups] = useState(false);
   const [showConn, setShowConn] = useState(false);
+  const [showPack, setShowPack] = useState(false);
   const [showConflicts, setShowConflicts] = useState(false);
   const [conflictCount, setConflictCount] = useState(0);
   const [unread, setUnread] = useState(0);
@@ -205,6 +207,7 @@ export function App() {
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowUsers(true)}>{L('tb.users')}</button>}
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowBackups(true)}>{L('bk.tool')}</button>}
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowConn(true)}>{L('cx.tool')}</button>}
+        <button className="link" onClick={() => setShowPack(true)}>{L('pk.tool')}</button>
         <button className="link" onClick={() => setShowNotes(true)}>{L('nt.tool')}{unread > 0 ? ` (${unread})` : ''}</button>
         {conflictCount > 0 && <button className="link" onClick={() => setShowConflicts(true)}>{L('cf.tool')} ({conflictCount})</button>}
         <button className="link" onClick={() => run(api.logout(), () => { setMe(null); setTree([]); setSel(null); })}>{L('auth.signOut')}</button>
@@ -308,6 +311,7 @@ export function App() {
       {showHandover && sel?.kind === 'equipment' && <Handover equipmentId={sel.id} items={items} locale={locale} onClose={() => setShowHandover(false)} onDone={(m) => setStatus(m)} />}
       {commentsFor && <VersionComments versionId={commentsFor.id} number={commentsFor.number} locale={locale} canWrite={canWrite} onClose={() => setCommentsFor(null)} />}
       {diffFrom && <DiffView versions={versions} initialA={diffFrom} locale={locale} onClose={() => setDiffFrom(null)} />}
+      {showPack && <Pack locale={locale} onClose={() => setShowPack(false)} onImported={() => { void refreshAfterSync(); }} />}
       {showConn && <Connection locale={locale} onClose={() => setShowConn(false)} onSynced={() => { void refreshAfterSync(); }} />}
       {showConflicts && <Conflicts locale={locale} onClose={() => setShowConflicts(false)} onResolved={() => { void refreshAfterSync(); }} />}
       {showBackups && <Backups locale={locale} onClose={() => setShowBackups(false)} onRestored={() => { setShowBackups(false); setMe(null); setTree([]); setSel(null); }} />}
