@@ -30,6 +30,8 @@ public sealed class Peer : IDisposable
     public readonly TestApp App = new();
     public HttpClient Admin = null!;
     public FlakyHandler Net = new();
+    public int? Chunk;
+    public string PartialDir = Path.Combine(Path.GetTempPath(), "rvtest-" + Guid.NewGuid().ToString("N"));
     private readonly TestApp _server;
     private HttpClient? _http;
     public Peer(TestApp server) { _server = server; }
@@ -41,6 +43,8 @@ public sealed class Peer : IDisposable
         var sp = scope.ServiceProvider;
         var http = _http ??= _server.Factory.CreateDefaultClient(Net);
         var client = new SyncClient(sp.GetRequiredService<RungVaultDb>(), sp.GetRequiredService<IBlobStore>(), sp.GetRequiredService<ISecretProtector>(), http);
+        if (Chunk is { } ch) client.ChunkBytes = ch;
+        client.PartialDir = PartialDir;
         return await f(client, sp.GetRequiredService<RungVaultDb>());
     }
 

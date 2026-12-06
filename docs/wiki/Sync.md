@@ -41,10 +41,13 @@ Created customers, sites, zones, panels, devices, items, **versions** and **devi
 
 Edits to different fields of the same row never clash. A change the sender's role does not allow is reported as denied and reverted locally at the next pull.
 
+## Large files
+
+Files above 8 MiB travel in pieces. Uploads open a session on the server (`POST /blobs/{sha}/session`), send chunks at explicit offsets (`PATCH /blobs/uploads/{id}?offset=`) and finish with a checksum check (`POST /blobs/uploads/{id}/complete`). After a cut, the next sync asks the server how much it holds and continues from there; abandoned sessions expire after two days. Downloads keep a partial file in the temporary folder and ask only for the missing end (HTTP `Range`); a file that fails its checksum is discarded and fetched again.
+
 ## Not yet (honest list)
 
 - Lock state is not synchronized. Review notifications for state changes that arrive by sync are not sent. Moving a panel to another zone is merged like any field, but restoring a deleted parent does not restore its children automatically.
-- Large transfers are retried as whole files; byte-range resume is not done for sync (it is for normal uploads).
 - Authors from other installations are shown by id only.
 - "Limited offline duration" is enforced for devices on the server only; the local app does not lock itself.
 - Review states, comments, handovers and notifications are not synchronized (see [Review, handover and comparison](Review-and-handover.md)).

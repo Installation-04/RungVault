@@ -202,6 +202,38 @@ public sealed class SyncClient(RungVaultDb db, IBlobStore blobs, ISecretProtecto
         return (pushed, conflicts, uploaded, denied, rejected);
     }
 
+    /// <summary>Files larger than this travel in pieces that can be resumed after a cut (both ways).</summary>
+    public int ChunkBytes { get; set; } = 8 << 20;
+
+    /// <summary>Sends a large file in chunks. After a failure the next attempt asks the server how much it holds and continues from there.</summary>
+    private async Task UploadChunkedAsync(SyncState s, string sha, Stream stream, CancellationToken ct)
+    {
+        var r = await SendAsync(s, HttpMethod.Post, $"api/sync/v1/blobs/{sha}/session", JsonContent.Create(new { size = stream.Length }), ct);
+        var j = await r.Content.ReadFromJsonAsync<JsonElement>(ct);
+        var id = j.GetProperty("id").GetGuid();
+        var offset = j.GetProperty("received").GetInt64();
+        var buf = new byte[ChunkBytes];
+        while (offset < stream.Length)
+        {
+            stream.Position = offset;
+            var n = 0;
+            while (n < buf.Length && offset + n < stream.Length) { var k = await stream.ReadAsync(buf.AsMemory(n, (int)Math.Min(buf.Length - n, stream.Length - offset - n)), ct); if (k == 0) break; n += k; }
+            var content = new ByteArrayContent(buf, 0, n);
+            var resp = await SendRawAsync(HttpMethod.Patch, $"api/sync/v1/blobs/uploads/{id}?offset={offset}", content, protector.Unprotect(s.ProtectedToken), ct);
+            if (resp.StatusCode == HttpStatusCode.Conflict)
+            {
+                var c = await resp.Content.ReadFromJsonAsync<JsonElement>(ct); // the server holds a different amount: continue from its offset
+                offset = c.GetProperty("received").GetInt64();
+                continue;
+            }
+            await EnsureOkAsync(resp);
+            offset += n;
+        }
+        var done = await SendRawAsync(HttpMethod.Post, $"api/sync/v1/blobs/uploads/{id}/complete", null, protector.Unprotect(s.ProtectedToken), ct);
+        if (done.StatusCode == HttpStatusCode.UnprocessableEntity) throw new SyncException("hash_mismatch", "A file was damaged in transit; try again.");
+        await EnsureOkAsync(done);
+    }
+
     private async Task<int> UploadBlobsAsync(SyncState s, List<string> shas, CancellationToken ct)
     {
         if (shas.Count == 0) return 0;
@@ -210,11 +242,46 @@ public sealed class SyncClient(RungVaultDb db, IBlobStore blobs, ISecretProtecto
         foreach (var sha in missing)
         {
             await using var stream = await blobs.OpenReadAsync(sha, ct);
+            if (stream.Length > ChunkBytes) { await UploadChunkedAsync(s, sha, stream, ct); continue; }
             var put = await SendAsync(s, HttpMethod.Put, $"api/sync/v1/blobs/{sha}", new StreamContent(stream), ct);
             if (put.StatusCode == HttpStatusCode.UnprocessableEntity) throw new SyncException("hash_mismatch", "A file was damaged in transit; try again.");
         }
         return missing.Count;
     }
+
+    /// <summary>Downloads into a partial file that survives a cut; the next attempt asks only for the missing end.</summary>
+    private async Task DownloadAsync(SyncState s, string sha, CancellationToken ct)
+    {
+        var part = Path.Combine(PartialDir, sha + ".part");
+        Directory.CreateDirectory(PartialDir);
+        var have = File.Exists(part) ? new FileInfo(part).Length : 0;
+        using var req = new HttpRequestMessage(HttpMethod.Get, $"api/sync/v1/blobs/{sha}");
+        req.Headers.Add("X-RungVault-Sync", SyncModel.Protocol.ToString());
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", protector.Unprotect(s.ProtectedToken));
+        if (have > 0) req.Headers.Range = new RangeHeaderValue(have, null);
+        HttpResponseMessage r;
+        try { r = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct); }
+        catch (HttpRequestException e) { throw new SyncException("network", "Cannot reach the server: " + e.Message); }
+        using (r)
+        {
+            if (r.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable) { File.Delete(part); throw new SyncException("network", "The partial download was reset; try again."); }
+            await EnsureOkAsync(r);
+            var append = r.StatusCode == HttpStatusCode.PartialContent && have > 0;
+            try
+            {
+                await using var body = await r.Content.ReadAsStreamAsync(ct);
+                await using var f = new FileStream(part, append ? FileMode.Append : FileMode.Create, FileAccess.Write);
+                await body.CopyToAsync(f, ct);
+            }
+            catch (Exception e) when (e is IOException or HttpRequestException) { throw new SyncException("network", "The connection was interrupted: " + e.Message); }
+        }
+        string actual;
+        await using (var done = File.OpenRead(part)) actual = await blobs.PutAsync(done, ct);
+        File.Delete(part);
+        if (actual != sha) throw new SyncException("hash_mismatch", "A downloaded file did not match its checksum; try again.");
+    }
+
+    public string PartialDir { get; set; } = Path.Combine(Path.GetTempPath(), "rungvault-sync");
 
     private async Task<(int Pulled, int Downloaded)> PullAsync(SyncState s, CancellationToken ct)
     {
@@ -238,9 +305,7 @@ public sealed class SyncClient(RungVaultDb db, IBlobStore blobs, ISecretProtecto
             foreach (var sha in shas)
             {
                 if (await blobs.ExistsAsync(sha, ct)) continue;
-                var d = await SendAsync(s, HttpMethod.Get, $"api/sync/v1/blobs/{sha}", null, ct, HttpCompletionOption.ResponseHeadersRead);
-                await using var body = await d.Content.ReadAsStreamAsync(ct);
-                if (await blobs.PutAsync(body, ct) != sha) throw new SyncException("hash_mismatch", "A downloaded file did not match its checksum; try again.");
+                await DownloadAsync(s, sha, ct);
                 downloaded++;
             }
 

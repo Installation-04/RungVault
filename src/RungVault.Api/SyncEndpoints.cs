@@ -15,6 +15,7 @@ public sealed record PushResult(Guid Id, string Type, string Status, Guid? Confl
 public sealed record ExistsRequest(List<string>? Shas);
 public sealed record PreviewRequest(List<string>? ClientNames, List<string>? Shas);
 public sealed record ResolveDto(Guid VersionId);
+public sealed record SessionDto(long Size);
 
 /// <summary>Synchronization API, version 1. Every call needs a device token and the X-RungVault-Sync header.</summary>
 public static partial class SyncEndpoints
@@ -145,6 +146,39 @@ public static partial class SyncEndpoints
                 if (!owners.Any(z.Allowed.Contains)) return Results.NotFound();
             }
             return Results.File(await blobs.OpenReadAsync(sha, ct), "application/octet-stream", enableRangeProcessing: true);
+        });
+
+        // ---- Resumable blob upload: a session per file, chunks at explicit offsets, verified when complete ----
+        dev.MapPost("/blobs/{sha}/session", async (string sha, SessionDto d, Authz z, RungVaultDb db, UploadService uploads, CancellationToken ct) =>
+        {
+            if (await z.CheckAsync(Need.Write) is { } deny) return deny;
+            if (!Sha().IsMatch(sha) || d.Size < 0) return Results.BadRequest(new { code = "bad_request" });
+            var user = (await z.UserAsync())!;
+            var now = DateTimeOffset.UtcNow;
+            var open = (await db.UploadSessions.Where(x => x.UserId == user.Id && x.FileName == sha && x.TotalSize == d.Size).ToListAsync(ct))
+                .FirstOrDefault(x => x.ExpiresAt > now);
+            open ??= await uploads.CreateAsync(user.Id, sha, d.Size, ct);
+            return Results.Ok(new { id = open.Id, received = open.ReceivedBytes });
+        });
+        dev.MapPatch("/blobs/uploads/{id:guid}", async (Guid id, long offset, HttpRequest req, Authz z, UploadService uploads, CancellationToken ct) =>
+        {
+            if (await z.CheckAsync(Need.Write) is { } deny) return deny;
+            var user = (await z.UserAsync())!;
+            if (await uploads.GetAsync(id, user.Id, ct) is not { } s) return Results.NotFound();
+            try { return Results.Ok(new { received = await uploads.AppendAsync(s, offset, req.Body, ct) }); }
+            catch (UploadOffsetException e) { return Results.Json(new { code = "offset_mismatch", received = e.Received }, statusCode: StatusCodes.Status409Conflict); }
+            catch (ArgumentException) { return Results.BadRequest(new { code = "too_much_data" }); }
+        }).DisableAntiforgery();
+        dev.MapPost("/blobs/uploads/{id:guid}/complete", async (Guid id, Authz z, UploadService uploads, IBlobStore blobs, CancellationToken ct) =>
+        {
+            if (await z.CheckAsync(Need.Write) is { } deny) return deny;
+            var user = (await z.UserAsync())!;
+            if (await uploads.GetAsync(id, user.Id, ct) is not { } s) return Results.NotFound();
+            if (s.ReceivedBytes != s.TotalSize) return Results.Json(new { code = "incomplete", received = s.ReceivedBytes }, statusCode: StatusCodes.Status409Conflict);
+            string actual;
+            await using (var f = uploads.OpenComplete(s)) actual = await blobs.PutAsync(f, ct);
+            await uploads.DiscardAsync(s, ct);
+            return actual == s.FileName ? Results.NoContent() : Results.Json(new { code = "hash_mismatch" }, statusCode: StatusCodes.Status422UnprocessableEntity);
         });
 
         // ---- Devices and conflicts, for people signed in to the web UI ----
