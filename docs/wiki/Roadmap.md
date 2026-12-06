@@ -8,6 +8,6 @@ Backup and restore (API, encryption, schedule, retention, SQLite ↔ PostgreSQL)
 ## Next
 - 0.1: resumable uploads, ZIP project folders, photos/documents.
 - 0.2: remaining: user password change/reset, global audit viewer in the UI, HTTPS guidance.
-- 0.3: done except a scheduled-backup settings screen. 0.4: published releases. 0.5: connected mode and sync (server API, client engine, screens and tests done; metadata sync and `.rvpack` pending). 0.6: handover and review (done on one server; not synchronized). 0.7: text comparison (generic text diff done). 1.0: stable.
+- 0.3: done except a scheduled-backup settings screen. 0.4: published releases. 0.5: connected mode and sync (server API, client engine, screens, metadata merge and tests done; `.rvpack` and resumable transfers pending). 0.6: handover and review (done on one server; not synchronized). 0.7: text comparison (generic text diff done). 1.0: stable.
 
 The detailed plan is in [`docs/phase-1-design.md`](../phase-1-design.md).

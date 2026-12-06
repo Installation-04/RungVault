@@ -16,6 +16,7 @@ export interface SyncResult { pushed: number; conflicts: number; pulled: number;
 export interface SyncPreview { toSend: Record<string, number>; bytesToSend: number; duplicateClients: string[]; blobsAlreadyOnServer: number }
 export interface ConflictVersion { id: string; number: number; comment: string; originalName: string; createdAt: string; sizeBytes: number }
 export interface Conflict { id: string; itemId: string; itemName: string | null; detectedAt: string; server: ConflictVersion; incoming: ConflictVersion; current: string | null }
+export interface MetaConflict { id: string; entityType: string; entityId: string; label: string | null; field: string; serverValue: string | null; incomingValue: string | null; detectedAt: string }
 export interface ClientRow { id: string; name: string }
 export interface ReviewComment { id: string; text: string; createdAt: string; authorName?: string }
 export interface Notice { id: string; kind: string; data?: Record<string, string> | null; entityType?: string; entityId?: string; createdAt: string; readAt: string | null }
@@ -80,6 +81,8 @@ export const api = {
   connScope: (clientIds: string[]) => fetch('/api/connection/scope', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientIds }) }).then(ok<ConnStatus>),
   disconnect: () => fetch('/api/connection/disconnect', { method: 'POST' }).then(ok<void>),
   conflicts: () => fetch('/api/conflicts').then(ok<Conflict[]>),
+  metaConflicts: () => fetch('/api/metadata-conflicts').then(ok<MetaConflict[]>),
+  resolveMeta: (id: string, choice: 'server' | 'incoming') => fetch(`/api/metadata-conflicts/${id}/resolve`, json({ choice })).then(ok<void>),
   resolveConflict: (id: string, versionId: string) => fetch(`/api/conflicts/${id}/resolve`, json({ versionId })).then(ok<void>),
   backups: () => fetch('/api/backups').then(ok<BackupInfo[]>),
   createBackup: (password: string | null) => fetch('/api/backups', json({ password })).then(ok<BackupInfo>),

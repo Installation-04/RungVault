@@ -179,19 +179,22 @@ public sealed class SyncClient(RungVaultDb db, IBlobStore blobs, ISecretProtecto
             if (batch.Ops.Count > 0)
             {
                 uploaded += await UploadBlobsAsync(s, batch.Blobs.Keys.ToList(), ct);
-                var payload = new { ops = batch.Ops.Select(o => new { type = o.Type, data = o.Entity }).ToList() };
+                var bases = await LoadBasesAsync(batch.Ops, ct);
+                var payload = new { ops = batch.Ops.Select(o => new { type = o.Type, data = o.Entity, @base = bases.GetValueOrDefault((o.Type, o.Id)) }).ToList() };
                 var r = await SendAsync(s, HttpMethod.Post, "api/sync/v1/push", JsonContent.Create(payload, options: SyncModel.Json), ct);
                 var results = await r.Content.ReadFromJsonAsync<List<PushRes>>(SyncModel.Json, ct) ?? [];
                 foreach (var x in results)
                     switch (x.Status)
                     {
-                        case "created": pushed++; break;
+                        case "created": case "updated": pushed++; break;
                         case "conflict": pushed++; conflicts++; break;
                         case "exists": break;
                         case "denied": case "parent_missing": denied.Add($"{x.Type} {x.Id}"); break;
                         case "invalid": rejected.Add($"{x.Type} {x.Id}"); break;
                         default: throw new SyncException(x.Status, $"The server could not accept {x.Type} {x.Id}: {x.Status}.");
                     }
+                // What the server was just told is the new common starting point for the next edit.
+                foreach (var o in batch.Ops) await SetBaseAsync(o.Type, o.Id, SyncModel.Keys(o.Type, o.Entity), ct);
             }
             s.LastPushedSeq = batch.LastSeq;
             await db.SaveChangesAsync(ct);
@@ -258,7 +261,13 @@ public sealed class SyncClient(RungVaultDb db, IBlobStore blobs, ISecretProtecto
     {
         var incoming = c.Data.Deserialize(SyncModel.TypeOf(c.Type), SyncModel.Json)!;
         var existing = (await SyncModel.LoadAsync(db, c.Type, [c.Id], ct)).GetValueOrDefault(c.Id);
-        if (existing is null) { db.Add(incoming); return; }
+        if (existing is null) { db.Add(incoming); await SetBaseAsync(c.Type, c.Id, SyncModel.Keys(c.Type, incoming), ct); return; }
+
+        // Three-way merge of the editable fields: this side's value, the server's value, and what both last agreed on.
+        var bases = await LoadBasesAsync([new OutOp(c.Type, c.Id, 0, existing)], ct);
+        var baseKeys = bases.GetValueOrDefault((c.Type, c.Id)) ?? [];
+        var fields = SyncModel.Fields[c.Type];
+        var local = fields.ToDictionary(f => f, f => (Key: SyncModel.KeyOf(existing, f), Value: SyncModel.GetValue(existing, f)));
         var entry = db.Entry(existing);
         switch (existing)
         {
@@ -274,6 +283,40 @@ public sealed class SyncClient(RungVaultDb db, IBlobStore blobs, ISecretProtecto
                 break;
             default: entry.CurrentValues.SetValues(incoming); break;
         }
+        var newBase = new Dictionary<string, string>();
+        foreach (var f in fields)
+        {
+            var server = SyncModel.KeyOf(incoming, f);
+            baseKeys.TryGetValue(f, out var b0);
+            if (baseKeys.Count > 0 && local[f].Key != b0 && local[f].Key != server && server != b0)
+            {
+                // Both sides changed it: keep the local value and the old starting point; the next push lets the server decide.
+                SyncModel.SetValue(existing, f, local[f].Value);
+                newBase[f] = b0!;
+            }
+            else if (baseKeys.Count > 0 && local[f].Key != b0 && server == b0)
+            {
+                SyncModel.SetValue(existing, f, local[f].Value); // only changed here
+                newBase[f] = b0!;
+            }
+            else newBase[f] = server;
+        }
+        await SetBaseAsync(c.Type, c.Id, newBase, ct);
+    }
+
+    private async Task<Dictionary<(string, Guid), Dictionary<string, string>>> LoadBasesAsync(IEnumerable<OutOp> ops, CancellationToken ct)
+    {
+        var ids = ops.Select(o => o.Id).Distinct().ToList();
+        var rows = await db.SyncBases.Where(b => ids.Contains(b.EntityId)).ToListAsync(ct);
+        return rows.ToDictionary(r => (r.EntityType, r.EntityId), r => JsonSerializer.Deserialize<Dictionary<string, string>>(r.Json) ?? []);
+    }
+
+    private async Task SetBaseAsync(string type, Guid id, Dictionary<string, string> keys, CancellationToken ct)
+    {
+        var json = JsonSerializer.Serialize(keys);
+        var row = await db.SyncBases.FindAsync([type, id], ct);
+        if (row is null) db.SyncBases.Add(new SyncBase { EntityType = type, EntityId = id, Json = json });
+        else row.Json = json;
     }
 
     // ---------- HTTP ----------

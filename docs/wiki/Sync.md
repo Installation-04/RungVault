@@ -33,9 +33,17 @@ A client and server that speak different protocol versions get a clear message (
 
 Created customers, sites, zones, panels, devices, items, **versions** and **device attachments**, plus the files behind them.
 
+**Edits** (renames, device sheet fields, soft deletes, version review state) are synchronized field by field. Each installation remembers what a row looked like when it last agreed with the server (a local, non-backed-up table). When it pushes an edit it sends that starting point; the server then, for every editable field:
+
+- unchanged by the sender: ignored;
+- changed by the sender only: applied (needs the same role as the normal screen: write for names and device fields, engineering for deletes and for review transitions, and the review transition table is enforced; a checked-out item cannot be deleted);
+- changed on both sides to different values: **the server keeps its value** and a field conflict is opened. A person picks which value wins from the Conflicts screen (`GET /api/metadata-conflicts`, `POST /api/metadata-conflicts/{id}/resolve` with `{"choice":"server"|"incoming"}`). Choosing the incoming value applies the same checks again.
+
+Edits to different fields of the same row never clash. A change the sender's role does not allow is reported as denied and reverted locally at the next pull.
+
 ## Not yet (honest list)
 
-- Edits of existing metadata (renames, device fields), soft deletes, version state changes and lock state are **not** synchronized. The planned metadata resolution screen is not built.
+- Lock state is not synchronized. Review notifications for state changes that arrive by sync are not sent. Moving a panel to another zone is merged like any field, but restoring a deleted parent does not restore its children automatically.
 - Large transfers are retried as whole files; byte-range resume is not done for sync (it is for normal uploads).
 - Authors from other installations are shown by id only.
 - `.rvpack` (encrypted export/import without a server) is not built.

@@ -484,16 +484,7 @@ public static class Endpoints
             var user = (await z.UserAsync())!;
             var v = await db.Versions.SingleAsync(x => x.Id == id);
             var old = v.State;
-            var need = (old, st) switch
-            {
-                (VersionState.Draft, VersionState.InReview) => (Need?)Need.Write,
-                (VersionState.InReview, VersionState.Draft) => v.AuthorId == user.Id ? Need.Write : Need.Approve,
-                (VersionState.InReview, VersionState.Validated) => Need.Approve,
-                (VersionState.Validated, VersionState.Production) => Need.Approve,
-                (VersionState.Validated or VersionState.Production, VersionState.Draft) => Need.Approve,
-                (VersionState.Production, VersionState.Validated) => Need.Approve,
-                _ => null,
-            };
+            var need = StateRules.NeedFor(old, st, v.AuthorId == user.Id);
             if (need is null) return Results.Json(new { code = "invalid_transition", message = $"{old} -> {st} is not allowed." }, statusCode: StatusCodes.Status409Conflict);
             if (await z.CheckAsync(need.Value, cid, true) is { } deny) return deny;
             v.State = st;

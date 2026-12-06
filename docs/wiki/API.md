@@ -98,6 +98,15 @@ Header `X-RungVault-Sync: 1` on every call; `Authorization: Bearer <deviceId>.<s
 | `GET /api/notifications[?unread=true]`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` | Own notifications |
 | `GET /api/versions/{a}/compare/{b}` | Line diff of two versions of the same item; `422 not_text`, `413 too_large` |
 
+## Metadata conflicts
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/metadata-conflicts` | Open field conflicts in scope: entity, field, base/server/incoming values |
+| `POST /api/metadata-conflicts/{id}/resolve` | `{"choice":"server"\|"incoming"}`; `State` and `DeletedAt` need engineering |
+
+The push operation accepts an optional `base` (field to starting value) on edits; statuses `updated` and `conflict` are added.
+
 ## Editing and deleting
 
 | Endpoint | Purpose |

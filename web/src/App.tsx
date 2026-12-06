@@ -71,7 +71,7 @@ export function App() {
     try { await p; after?.(); } catch (e) { if (!expired(e)) setStatus(`${L('msg.error')}: ${(e as Error).message}`); }
   };
   const refreshItems = () => sel && api.items(sel.id).then(setItems);
-  const countConflicts = useCallback(() => { if (me) api.conflicts().then((c) => setConflictCount(c.length)).catch(() => setConflictCount(0)); }, [me]);
+  const countConflicts = useCallback(() => { if (me) Promise.all([api.conflicts(), api.metaConflicts()]).then(([c, m]) => setConflictCount(c.length + m.length)).catch(() => setConflictCount(0)); }, [me]);
   useEffect(() => { countConflicts(); }, [countConflicts]);
   const countUnread = useCallback(() => { if (me) api.notices().then((n) => setUnread(n.filter((x) => !x.readAt).length)).catch(() => setUnread(0)); }, [me]);
   useEffect(() => { countUnread(); const t = setInterval(countUnread, 60000); return () => clearInterval(t); }, [countUnread]);

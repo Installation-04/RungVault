@@ -9,7 +9,7 @@ using RungVault.Infrastructure;
 namespace RungVault.Api;
 
 public sealed record RegisterDeviceDto(string? Username, string? Password, string? DeviceName);
-public sealed record PushOp(string Type, JsonElement Data);
+public sealed record PushOp(string Type, JsonElement Data, Dictionary<string, string>? Base = null);
 public sealed record PushRequest(List<PushOp> Ops);
 public sealed record PushResult(Guid Id, string Type, string Status, Guid? ConflictId = null);
 public sealed record ExistsRequest(List<string>? Shas);
@@ -93,7 +93,7 @@ public static partial class SyncEndpoints
             var results = new List<PushResult>();
             foreach (var op in req.Ops.Take(500))
                 results.Add(await ApplyAsync(op, user, z, db, blobs, ct));
-            var made = results.Count(r => r.Status == "created");
+            var made = results.Count(r => r.Status is "created" or "updated");
             var conflicts = results.Count(r => r.Status == "conflict");
             if (made + conflicts > 0) await audit.LogAsync(user, "sync.push", details: $"{made} created, {conflicts} conflicts", ct: ct);
             return Results.Ok(results);
@@ -168,6 +168,7 @@ public static partial class SyncEndpoints
             await audit.LogAsync(u, "device.revoke", "device", id, details: d.Name);
             return Results.NoContent();
         });
+        MetadataMerge.Map(api);
         api.MapGet("/conflicts", async (Authz z, RungVaultDb db, CancellationToken ct) =>
         {
             if (await z.CheckAsync(Need.Read) is { } deny) return deny;
@@ -208,8 +209,9 @@ public static partial class SyncEndpoints
         var id = (Guid)entity.GetType().GetProperty("Id")!.GetValue(entity)!;
         PushResult R(string s, Guid? conflict = null) => new(id, op.Type, s, conflict);
 
-        // Exists already: replays are no-ops, and edits of existing rows are not synchronized.
-        if ((await SyncModel.LoadAsync(db, op.Type, [id], ct)).ContainsKey(id)) return R("exists");
+        // Exists already: a replay is a no-op; an edit that carries its starting point is merged field by field.
+        if ((await SyncModel.LoadAsync(db, op.Type, [id], ct)).TryGetValue(id, out var existing))
+            return op.Base is null || !SyncModel.Fields.ContainsKey(op.Type) ? R("exists") : await MetadataMerge.PushAsync(op.Type, id, existing, entity, op.Base, user, z, db, ct);
 
         async Task<string?> Gate(Guid? clientId) => await z.CheckAsync(Need.Write, clientId, true) is null ? null : "denied";
         string? bad;

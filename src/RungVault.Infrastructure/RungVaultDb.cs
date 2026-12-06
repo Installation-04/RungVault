@@ -25,6 +25,8 @@ public sealed class RungVaultDb(DbContextOptions<RungVaultDb> options) : DbConte
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<ChangeLogEntry> ChangeLog => Set<ChangeLogEntry>();
     public DbSet<SyncConflict> Conflicts => Set<SyncConflict>();
+    public DbSet<MetadataConflict> MetadataConflicts => Set<MetadataConflict>();
+    public DbSet<SyncBase> SyncBases => Set<SyncBase>();
     public DbSet<SyncState> SyncStates => Set<SyncState>();
     public DbSet<AppliedOperation> Operations => Set<AppliedOperation>();
 
@@ -112,6 +114,8 @@ public sealed class RungVaultDb(DbContextOptions<RungVaultDb> options) : DbConte
         b.Entity<Device>(e => { e.HasKey(x => x.Id); e.Property(x => x.Name).IsRequired().HasMaxLength(200); e.Property(x => x.TokenHash).IsRequired().HasMaxLength(64); });
         b.Entity<ChangeLogEntry>(e => { e.HasKey(x => x.Seq); e.Property(x => x.Seq).ValueGeneratedOnAdd(); e.Property(x => x.EntityType).IsRequired().HasMaxLength(20); e.HasIndex(x => x.EntityId); });
         b.Entity<SyncConflict>(e => { e.HasKey(x => x.Id); e.HasIndex(x => x.ItemId); });
+        b.Entity<MetadataConflict>(e => { e.HasKey(x => x.Id); e.Property(x => x.EntityType).IsRequired().HasMaxLength(20); e.Property(x => x.Field).IsRequired().HasMaxLength(50); e.HasIndex(x => x.EntityId); });
+        b.Entity<SyncBase>(e => { e.HasKey(x => new { x.EntityType, x.EntityId }); e.Property(x => x.EntityType).HasMaxLength(20); e.Property(x => x.Json).IsRequired(); });
         b.Entity<SyncState>(e => { e.HasKey(x => x.Id); e.Property(x => x.Id).ValueGeneratedNever(); e.Property(x => x.ServerUrl).IsRequired().HasMaxLength(500); });
         b.Entity<UploadSession>(e => { e.HasKey(x => x.Id); e.Property(x => x.FileName).IsRequired().HasMaxLength(500); });
         b.Entity<AppUser>(e =>

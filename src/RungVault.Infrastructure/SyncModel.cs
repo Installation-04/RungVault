@@ -11,6 +11,33 @@ public static class SyncModel
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     public const int Protocol = 1;
 
+    /// <summary>Fields that can be edited after creation and are merged field by field. Everything else is fixed at creation.</summary>
+    public static readonly Dictionary<string, string[]> Fields = new()
+    {
+        ["Client"] = ["Name", "DeletedAt"],
+        ["Site"] = ["Name", "Address", "DeletedAt"],
+        ["Zone"] = ["Name", "DeletedAt"],
+        ["Panel"] = ["Name", "ZoneId", "DeletedAt"],
+        ["Equipment"] = ["Name", "Type", "Manufacturer", "Model", "CatalogNumber", "SerialNumber", "Firmware", "IpAddress", "SubnetMask", "Gateway", "Vlan", "RequiredSoftware", "RequiredSoftwareVersion", "Notes", "DeletedAt"],
+        ["Item"] = ["Name", "DeletedAt"],
+        ["Version"] = ["State", "DeletedAt"],
+        ["Attachment"] = ["DeletedAt"],
+    };
+
+    private static System.Reflection.PropertyInfo Prop(object e, string f) => e.GetType().GetProperty(f)!;
+    public static string ValueJson(object e, string f) => JsonSerializer.Serialize(Prop(e, f).GetValue(e), Json);
+    /// <summary>Comparison key: deletion times are not compared, only whether the row is deleted.</summary>
+    public static string KeyOf(object e, string f) => f == "DeletedAt" ? (Prop(e, f).GetValue(e) is null ? "live" : "deleted") : ValueJson(e, f);
+    public static object? GetValue(object e, string f) => Prop(e, f).GetValue(e);
+    public static void SetValue(object e, string f, object? v) => Prop(e, f).SetValue(e, v);
+    public static Dictionary<string, string> Keys(string type, object e) => Fields[type].ToDictionary(f => f, f => KeyOf(e, f));
+    public static void CopyField(object from, object to, string f) => Prop(to, f).SetValue(to, Prop(from, f).GetValue(from));
+    public static void SetFromJson(object e, string f, string? json) =>
+        Prop(e, f).SetValue(e, json is null ? null : JsonSerializer.Deserialize(json, Prop(e, f).PropertyType, Json));
+
+    /// <summary>True when any mergeable field differs between the two rows.</summary>
+    public static bool DiffersInTracked(string type, object a, object b) => Fields[type].Any(f => KeyOf(a, f) != KeyOf(b, f));
+
     public static Type TypeOf(string name) => name switch
     {
         "Client" => typeof(Client),

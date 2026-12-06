@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - License changed from MIT to a proprietary, source-available license (all rights reserved). Earlier published versions remain under MIT for those who already obtained them.
 
 ### Added
+- Metadata synchronization: renames, device sheets, soft deletes and review states now travel between installations with a field-level three-way merge on the server; clashes on the same field open a conflict that a person settles in the Conflicts screen. Migration `MetadataSync`; backup schema version 5. `.rvpack` and resumable sync transfers are still not done.
 - Phase 1 design (`docs/phase-1-design.md`) and conventions (`CLAUDE.md`).
 - Skeleton: .NET 10 solution, API, content-addressed disk blob store, EF Core (SQLite/PostgreSQL), React UI with English/French i18n, WebView2 Windows shell, Dockerfile, Docker Compose and CI.
 - English primary documentation with a French README (`README.fr.md`).
