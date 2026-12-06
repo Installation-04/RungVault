@@ -81,6 +81,9 @@ Header `X-RungVault-Sync: 1` on every call; `Authorization: Bearer <deviceId>.<s
 | `POST /api/sync/v1/preview` | Existing customers by name and known files |
 | `POST /api/sync/v1/blobs/exists` | Which hashes the server lacks |
 | `PUT /api/sync/v1/blobs/{sha}` | Upload a file (hash verified) |
+| `POST /api/sync/v1/blobs/{sha}/session` | `{size}`: open or find the resumable upload session; returns `{id, received}` |
+| `PATCH /api/sync/v1/blobs/uploads/{id}?offset=N` | Append a chunk; 409 `offset_mismatch` with `received` when the offset is wrong |
+| `POST /api/sync/v1/blobs/uploads/{id}/complete` | Verify the checksum and store the file |
 | `GET /api/sync/v1/blobs/{sha}` | Download a file (range requests; scope enforced) |
 | `GET /api/devices`, `DELETE /api/devices/{id}` | List / revoke devices (admin: all; others: own) |
 | `GET /api/conflicts`, `POST /api/conflicts/{id}/resolve` | Open conflicts / choose the current version (`versionId`) |
