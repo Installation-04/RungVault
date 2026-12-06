@@ -1,6 +1,6 @@
 namespace RungVault.Domain;
 
-public sealed class Site
+public sealed class Site : ISoftDeletable
 {
     public Guid Id { get; init; } = Ids.New();
     public required Guid ClientId { get; init; }
@@ -11,7 +11,7 @@ public sealed class Site
 }
 
 /// <summary>Optional level between Site and Panel.</summary>
-public sealed class Zone
+public sealed class Zone : ISoftDeletable
 {
     public Guid Id { get; init; } = Ids.New();
     public required Guid SiteId { get; init; }
@@ -20,7 +20,7 @@ public sealed class Zone
     public DateTimeOffset? DeletedAt { get; set; }
 }
 
-public sealed class Panel
+public sealed class Panel : ISoftDeletable
 {
     public Guid Id { get; init; } = Ids.New();
     public required Guid SiteId { get; init; }
@@ -36,7 +36,7 @@ public static class EquipmentTypes
     public static readonly string[] BuiltIn = ["plc", "hmi", "drive", "managed_switch", "other"];
 }
 
-public sealed class Equipment
+public sealed class Equipment : ISoftDeletable
 {
     public Guid Id { get; init; } = Ids.New();
     public required Guid PanelId { get; init; }

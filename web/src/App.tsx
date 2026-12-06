@@ -19,7 +19,7 @@ const types = ['plc', 'hmi', 'drive', 'managed_switch', 'other'];
 const stateKey = ['draft', 'validated', 'production', 'inreview']; // order of the server's numeric values
 const stateOrder = ['draft', 'inreview', 'validated', 'production'];
 type Sel = { kind: 'client' | 'site' | 'panel' | 'equipment'; id: string; clientId?: string; siteId?: string; panelId?: string };
-type Dlg = { title: string; fields: Field[]; onSubmit: (v: Record<string, string>, f?: File) => Promise<void> } | null;
+type Dlg = { title: string; fields: Field[]; initial?: Record<string, string>; onSubmit: (v: Record<string, string>, f?: File) => Promise<void> } | null;
 
 const fmtSize = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n > 1024 ? `${(n / 1024).toFixed(1)} KB` : `${n} B`);
 const stateOf = (v: Version) => (typeof v.state === 'number' ? stateKey[v.state] : String(v.state).toLowerCase());
@@ -98,6 +98,52 @@ export function App() {
       await api.createEquipment(sel!.panelId ?? sel!.id, body); await loadTree();
     },
   });
+  const nameInTree = (s: Sel): string => {
+    for (const c of tree) {
+      if (s.kind === 'client' && c.id === s.id) return c.name;
+      for (const st of c.sites) {
+        if (s.kind === 'site' && st.id === s.id) return st.name;
+        for (const p of st.panels) {
+          if (s.kind === 'panel' && p.id === s.id) return p.name;
+          for (const e of p.equipment) if (s.kind === 'equipment' && e.id === s.id) return e.name;
+        }
+      }
+    }
+    return '';
+  };
+  const edit = () => {
+    if (item) { open({ title: L('dlg.editItem'), fields: [nameField], initial: { name: item.name }, onSubmit: async (v) => { await api.editItem(item.id, v.name); await reloadItem(); setStatus(L('msg.saved')); } }); return; }
+    if (!sel) { setStatus(L('msg.needParent')); return; }
+    const done = async (v?: unknown) => { void v; await loadTree(); setStatus(L('msg.saved')); };
+    if (sel.kind === 'client') open({ title: L('dlg.editClient'), fields: [nameField], initial: { name: nameInTree(sel) }, onSubmit: async (v) => { await api.editClient(sel.id, v.name); await done(); } });
+    else if (sel.kind === 'site') open({ title: L('dlg.editSite'), fields: [nameField], initial: { name: nameInTree(sel) }, onSubmit: async (v) => { await api.editSite(sel.id, v.name); await done(); } });
+    else if (sel.kind === 'panel') open({ title: L('dlg.editPanel'), fields: [nameField], initial: { name: nameInTree(sel) }, onSubmit: async (v) => { await api.editPanel(sel.id, v.name); await done(); } });
+    else if (eq) {
+      const keys = ['manufacturer', 'model', 'catalogNumber', 'serialNumber', 'firmware', 'ipAddress', 'subnetMask', 'gateway'] as const;
+      open({
+        title: L('dlg.editEquipment'),
+        fields: [nameField, { key: 'type', label: L('dlg.type'), type: 'select', options: types },
+          ...keys.map((k) => ({ key: k, label: L(`f.${k}`) })),
+          { key: 'vlan', label: L('f.vlan'), type: 'number' as const }, { key: 'requiredSoftware', label: L('f.requiredSoftware') },
+          { key: 'requiredSoftwareVersion', label: L('f.requiredSoftwareVersion') }, { key: 'notes', label: L('f.notes') }],
+        initial: Object.fromEntries([['name', eq.name], ['type', eq.type], ...[...keys, 'vlan', 'requiredSoftware', 'requiredSoftwareVersion', 'notes'].map((k) => [k, String((eq as unknown as Record<string, unknown>)[k] ?? '')])]),
+        onSubmit: async (v) => {
+          const body: Record<string, unknown> = { ...v };
+          body.vlan = v.vlan ? Number(v.vlan) : null;
+          for (const k of Object.keys(body)) if (body[k] === '') body[k] = null;
+          await api.editEquipment(sel.id, body); await loadTree(); setEq(await api.equipment(sel.id)); setStatus(L('msg.saved'));
+        },
+      });
+    }
+  };
+  const remove = () => {
+    const target = item ? { kind: 'item' as const, id: item.id, name: item.name } : sel ? { kind: sel.kind, id: sel.id, name: nameInTree(sel) } : null;
+    if (!target) { setStatus(L('msg.needParent')); return; }
+    if (!confirm(L('msg.confirmDelete').replace('{name}', target.name))) return;
+    run(api.deleteNode(target.kind, target.id).catch((e) => { if (e instanceof HttpError && e.code === 'locked') throw new Error(L('msg.deleteLocked')); throw e; }), async () => {
+      if (target.kind === 'item') { setItem(null); await refreshItems(); } else { setSel(null); await loadTree(); }
+    });
+  };
   const newItem = () => needSel(['equipment']) && open({
     title: L('dlg.newItem'),
     fields: [nameField, { key: 'kind', label: L('dlg.kind'), type: 'select', options: ['file', 'folder'], optionLabel: (o) => L(`kind.${o}`) }],
@@ -179,6 +225,8 @@ export function App() {
         <button onClick={undoCheckOut} disabled={!lockedByMe}>{L('tb.undoCheckOut')}</button>
         {me?.role === 'Admin' && <button onClick={forceUnlock} disabled={!item?.lockedByUserId}>{L('tb.forceUnlock')}</button>}
         <button onClick={download} disabled={!versions.length}>{L('tb.download')}</button>
+        <button onClick={edit} disabled={!canWrite || (!item && !sel)}>{L('tb.edit')}</button>
+        <button onClick={remove} disabled={!canApprove || (!item && !sel)}>{L('tb.delete')}</button>
         <button onClick={() => setShowHandover(true)} disabled={!canWrite || sel?.kind !== 'equipment'}>{L('ho.tool')}</button>
         <button onClick={() => run(Promise.all([loadTree(), sel?.kind === 'equipment' ? reloadItem() : undefined]))}>{L('tb.refresh')}</button>
       </div>
@@ -265,7 +313,7 @@ export function App() {
       {showBackups && <Backups locale={locale} onClose={() => setShowBackups(false)} onRestored={() => { setShowBackups(false); setMe(null); setTree([]); setSel(null); }} />}
       {manifestFor && <ManifestView versionId={manifestFor} locale={locale} onClose={() => setManifestFor(null)} />}
       {showUsers && <Users locale={locale} clients={tree} onClose={() => setShowUsers(false)} />}
-      {dlg && <Dialog title={dlg.title} fields={dlg.fields} locale={locale} onCancel={() => setDlg(null)} onSubmit={dlg.onSubmit} />}
+      {dlg && <Dialog title={dlg.title} fields={dlg.fields} initial={dlg.initial} locale={locale} onCancel={() => setDlg(null)} onSubmit={dlg.onSubmit} />}
     </div>
   );
 }

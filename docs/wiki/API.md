@@ -97,3 +97,13 @@ Header `X-RungVault-Sync: 1` on every call; `Authorization: Bearer <deviceId>.<s
 | `POST /api/handovers/{id}/acknowledge` | Recipient confirms |
 | `GET /api/notifications[?unread=true]`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` | Own notifications |
 | `GET /api/versions/{a}/compare/{b}` | Line diff of two versions of the same item; `422 not_text`, `413 too_large` |
+
+## Editing and deleting
+
+| Endpoint | Purpose |
+|---|---|
+| `PUT /api/clients/{id}`, `/sites/{id}` (`name`, optional `address`), `/zones/{id}`, `/panels/{id}`, `/items/{id}` | Rename |
+| `PUT /api/equipment/{id}` | Edit the whole device sheet |
+| `DELETE /api/clients/{id}`, `/sites/{id}`, `/panels/{id}`, `/equipment/{id}`, `/items/{id}` | Soft delete (engineering or administrator); a checked-out item answers `409 locked` |
+
+Deleted rows are hidden, never erased; files and history are kept. The audit trail records which device-sheet fields changed, not their values.

@@ -243,5 +243,15 @@
   "ho.err.note_required": "Une note est requise.",
   "ho.err.bad_recipient": "Choisissez une autre personne.",
   "ho.err.not_on_this_device": "Certains éléments choisis n'appartiennent pas à cet équipement.",
-  "msg.invalidTransition": "Ce changement d'état n'est pas permis."
+  "msg.invalidTransition": "Ce changement d'état n'est pas permis.",
+  "tb.edit": "Modifier…",
+  "tb.delete": "Supprimer…",
+  "dlg.editClient": "Modifier le client",
+  "dlg.editSite": "Modifier le site",
+  "dlg.editPanel": "Modifier le panneau",
+  "dlg.editEquipment": "Modifier l'équipement",
+  "dlg.editItem": "Renommer l'élément",
+  "msg.confirmDelete": "Supprimer « {name} »? Il est masqué, pas effacé : les fichiers et l'historique sont conservés.",
+  "msg.deleteLocked": "Cet élément est extrait; annulez d'abord l'extraction.",
+  "msg.saved": "Enregistré."
 }

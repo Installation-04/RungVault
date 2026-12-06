@@ -243,5 +243,15 @@
   "ho.err.note_required": "A note is required.",
   "ho.err.bad_recipient": "Choose another person.",
   "ho.err.not_on_this_device": "Some selected items do not belong to this device.",
-  "msg.invalidTransition": "That change of state is not allowed."
+  "msg.invalidTransition": "That change of state is not allowed.",
+  "tb.edit": "Edit…",
+  "tb.delete": "Delete…",
+  "dlg.editClient": "Edit customer",
+  "dlg.editSite": "Edit site",
+  "dlg.editPanel": "Edit panel",
+  "dlg.editEquipment": "Edit device",
+  "dlg.editItem": "Rename item",
+  "msg.confirmDelete": "Delete “{name}”? It is hidden, not erased: the files and history are kept.",
+  "msg.deleteLocked": "This item is checked out; undo the check-out first.",
+  "msg.saved": "Saved."
 }

@@ -4,7 +4,7 @@ public enum ItemKind { File, ProjectFolder }
 /// <summary>Validated is shown as "Approved". InReview was added later, so it keeps the last value to leave stored data valid.</summary>
 public enum VersionState { Draft, Validated, Production, InReview }
 
-public sealed class VersionedItem
+public sealed class VersionedItem : ISoftDeletable
 {
     public Guid Id { get; init; } = Ids.New();
     public required Guid EquipmentId { get; init; }
@@ -21,7 +21,7 @@ public sealed class VersionedItem
 }
 
 /// <summary>Immutable once created, except <see cref="State"/>.</summary>
-public sealed class ItemVersion
+public sealed class ItemVersion : ISoftDeletable
 {
     public Guid Id { get; init; } = Ids.New();
     public required Guid ItemId { get; init; }
@@ -47,7 +47,7 @@ public sealed class AppliedOperation
 }
 
 /// <summary>A photo or document attached to a device.</summary>
-public sealed class EquipmentAttachment
+public sealed class EquipmentAttachment : ISoftDeletable
 {
     public Guid Id { get; init; } = Ids.New();
     public required Guid EquipmentId { get; init; }

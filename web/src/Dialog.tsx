@@ -3,11 +3,11 @@ import { t, type Locale } from './i18n';
 
 export interface Field { key: string; label: string; type?: 'text' | 'select' | 'file' | 'number'; options?: string[]; optionLabel?: (o: string) => string; required?: boolean }
 
-export function Dialog({ title, fields, locale, onCancel, onSubmit }: {
-  title: string; fields: Field[]; locale: Locale; onCancel: () => void;
+export function Dialog({ title, fields, locale, initial, onCancel, onSubmit }: {
+  title: string; fields: Field[]; locale: Locale; initial?: Record<string, string>; onCancel: () => void;
   onSubmit: (v: Record<string, string>, file?: File) => Promise<void>;
 }) {
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string>>(initial ?? {});
   const [file, setFile] = useState<File>();
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);

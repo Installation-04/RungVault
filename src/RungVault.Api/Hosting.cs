@@ -113,6 +113,7 @@ public static class Hosting
         app.MapGet("/api/version", () => Results.Ok(new { version = "0.1.0", syncApi = 1 }));
         app.MapVaultEndpoints();
         app.MapCollabEndpoints();
+        app.MapEditEndpoints();
         app.MapSyncEndpoints();
         app.MapConnectionEndpoints();
         app.MapFallbackToFile("index.html");

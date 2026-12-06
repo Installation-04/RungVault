@@ -30,6 +30,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 - Review and handover (see `docs/wiki/Review-and-handover.md`): version states Draft → In review → Approved → In production with enforced transitions and roles, permanent review comments, in-app notifications and optional SMTP e-mail (off unless configured, English and French together), handovers (recipient with access, note, versions, photos and documents, acknowledgement), and a notification, handover, comments and compare screens. Text comparison of two versions of an item (line diff, line endings ignored, binary and over-2 MB files refused). Migration `ReviewAndHandover`; backup schema version 4.
 
+- Editing and deleting: rename customers, sites, panels and items, edit the whole device sheet, and soft-delete (hidden, never erased) with *Edit…* and *Delete…* in the toolbar. Writers edit, engineering deletes; a checked-out item cannot be deleted. Device-sheet values are kept out of the audit trail (field names only).
+
 ### Changed (review)
 - Setting a version to approved or production now follows the review flow; a draft can no longer jump straight to approved. The state "validated" is displayed as "Approved".
 

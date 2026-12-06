@@ -52,7 +52,16 @@ const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Cont
 
 const post = (url: string) => fetch(url, { method: 'POST' }).then(ok<void>);
 
+const put = (url: string, body: unknown) => fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(ok<unknown>);
+const del = (url: string) => fetch(url, { method: 'DELETE' }).then(ok<void>);
+
 export const api = {
+  editClient: (id: string, name: string) => put(`/api/clients/${id}`, { name }),
+  editSite: (id: string, name: string) => put(`/api/sites/${id}`, { name }),
+  editPanel: (id: string, name: string) => put(`/api/panels/${id}`, { name }),
+  editEquipment: (id: string, body: Record<string, unknown>) => put(`/api/equipment/${id}`, body),
+  editItem: (id: string, name: string) => put(`/api/items/${id}`, { name }),
+  deleteNode: (kind: 'client' | 'site' | 'panel' | 'equipment' | 'item', id: string) => del(`/api/${kind === 'equipment' ? 'equipment' : kind + 's'}/${id}`),
   comments: (v: string) => fetch(`/api/versions/${v}/comments`).then(ok<ReviewComment[]>),
   addComment: (v: string, text: string) => fetch(`/api/versions/${v}/comments`, json({ text })).then(ok<unknown>),
   notices: () => fetch('/api/notifications').then(ok<Notice[]>),
