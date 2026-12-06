@@ -14,7 +14,7 @@ Data lives in the `pgdata` (PostgreSQL) and `blobs` (files) volumes.
 
 The CI builds a self-contained `win-x64` publish folder (artifact `rungvault-win-x64`). It runs a local host on 127.0.0.1 inside a WebView2 window and stores data in `%LOCALAPPDATA%\RungVault` (SQLite + `blobs`). Requires the WebView2 runtime (included with current Windows 10/11). 
 
-Tagged releases (`vX.Y.Z`) are built by the *Release* workflow as a **draft** GitHub release containing:
+Tagged releases (`vX.Y.Z`, or a pre-release such as `vX.Y.Z-rc.1`, which is marked as a pre-release) are built by the *Release* workflow as a **draft** GitHub release containing:
 
 - `RungVault-X.Y.Z-win-x64-setup.exe`: per-user installer (no administrator rights needed), English/French. Uninstalling never deletes your data folder.
 - `RungVault-X.Y.Z-win-x64-portable.zip`: unzip anywhere and run `RungVault.exe`; nothing is written outside `%LOCALAPPDATA%\RungVault`.

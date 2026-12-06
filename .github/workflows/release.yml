@@ -1,5 +1,6 @@
 name: Release
 # Push a tag vX.Y.Z (matching <Version> in Directory.Build.props) to build a DRAFT release.
+# A pre-release tag such as vX.Y.Z-rc.1 is accepted when X.Y.Z matches; it is published as a pre-release.
 on:
   push: { tags: ["v*.*.*"] }
 permissions:
@@ -18,8 +19,8 @@ jobs:
         shell: bash
         run: |
           v=$(sed -n 's|.*<Version>\(.*\)</Version>.*|\1|p' Directory.Build.props)
-          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "Tag ${GITHUB_REF_NAME} does not match Version $v"; exit 1; }
-          echo "VERSION=$v" >> "$GITHUB_ENV"
+          case "${GITHUB_REF_NAME}" in "v$v"|"v$v"-*) ;; *) echo "Tag ${GITHUB_REF_NAME} does not match Version $v"; exit 1;; esac
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
       - run: npm ci && npm run build
         working-directory: web
       - run: dotnet publish src/RungVault.Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
@@ -61,5 +62,7 @@ jobs:
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
           v=${GITHUB_REF_NAME#v}
-          notes=$(awk -v v="$v" '$0 ~ "^## \\["v"\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md)
-          gh release create "$GITHUB_REF_NAME" dist/* --draft --title "RungVault $v" --notes "${notes:-See CHANGELOG.md}"
+          base=${v%%-*}
+          notes=$(awk -v v="$base" '$0 ~ "^## \\["v"\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md)
+          pre=""; [ "$v" != "$base" ] && pre="--prerelease"
+          gh release create "$GITHUB_REF_NAME" dist/* --draft $pre --title "RungVault $v" --notes "${notes:-See CHANGELOG.md}"
