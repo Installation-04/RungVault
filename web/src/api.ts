@@ -11,6 +11,12 @@ export interface TreeClient { id: string; name: string; sites: TreeSite[] }
 export interface Attachment { id: string; kind: 'photo' | 'document'; originalName: string; mediaType: string; sizeBytes: number; createdAt: string }
 export interface ManifestEntry { path: string; size: number; sha256: string }
 export interface Manifest { count: number; totalSize: number; entries: ManifestEntry[] }
+export interface ConnStatus { connected: boolean; serverUrl: string | null; deviceId: string | null; lastSyncAt: string | null; pendingChanges: number; scope: string[] }
+export interface SyncResult { pushed: number; conflicts: number; pulled: number; blobsUploaded: number; blobsDownloaded: number; denied: string[]; rejected: string[] }
+export interface SyncPreview { toSend: Record<string, number>; bytesToSend: number; duplicateClients: string[]; blobsAlreadyOnServer: number }
+export interface ConflictVersion { id: string; number: number; comment: string; originalName: string; createdAt: string; sizeBytes: number }
+export interface Conflict { id: string; itemId: string; itemName: string | null; detectedAt: string; server: ConflictVersion; incoming: ConflictVersion; current: string | null }
+export interface ClientRow { id: string; name: string }
 export interface Item {
   id: string; name: string; kind?: string; currentVersionId?: string | null;
   lockedByUserId?: string | null; lockedByName?: string | null; lockedAt?: string | null; lockConfirmed?: boolean;
@@ -40,6 +46,15 @@ const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Cont
 const post = (url: string) => fetch(url, { method: 'POST' }).then(ok<void>);
 
 export const api = {
+  clientList: () => fetch('/api/clients').then(ok<ClientRow[]>),
+  connStatus: () => fetch('/api/connection/status').then(ok<ConnStatus>),
+  connect: (b: { serverUrl: string; username: string; password: string; deviceName: string; allowInsecure: boolean }) => fetch('/api/connection/connect', json(b)).then(ok<ConnStatus>),
+  connPreview: () => fetch('/api/connection/preview', { method: 'POST' }).then(ok<SyncPreview>),
+  connSync: () => fetch('/api/connection/sync', { method: 'POST' }).then(ok<SyncResult>),
+  connScope: (clientIds: string[]) => fetch('/api/connection/scope', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientIds }) }).then(ok<ConnStatus>),
+  disconnect: () => fetch('/api/connection/disconnect', { method: 'POST' }).then(ok<void>),
+  conflicts: () => fetch('/api/conflicts').then(ok<Conflict[]>),
+  resolveConflict: (id: string, versionId: string) => fetch(`/api/conflicts/${id}/resolve`, json({ versionId })).then(ok<void>),
   backups: () => fetch('/api/backups').then(ok<BackupInfo[]>),
   createBackup: (password: string | null) => fetch('/api/backups', json({ password })).then(ok<BackupInfo>),
   uploadBackup: (file: File) => fetch('/api/backups/upload', { method: 'POST', body: file }).then(ok<BackupInfo>),

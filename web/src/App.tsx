@@ -3,6 +3,8 @@ import { api, HttpError, RESUMABLE_THRESHOLD, uploadResumable, type AuditRow, ty
 import { Login } from './Login';
 import { Users } from './Users';
 import { Backups } from './Backups';
+import { Connection } from './Connection';
+import { Conflicts } from './Conflicts';
 import { Documents } from './Documents';
 import { ManifestView } from './ManifestView';
 import { Dialog, type Field } from './Dialog';
@@ -32,6 +34,9 @@ export function App() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [showUsers, setShowUsers] = useState(false);
   const [showBackups, setShowBackups] = useState(false);
+  const [showConn, setShowConn] = useState(false);
+  const [showConflicts, setShowConflicts] = useState(false);
+  const [conflictCount, setConflictCount] = useState(0);
   const [manifestFor, setManifestFor] = useState<string | null>(null);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
@@ -56,6 +61,9 @@ export function App() {
     try { await p; after?.(); } catch (e) { if (!expired(e)) setStatus(`${L('msg.error')}: ${(e as Error).message}`); }
   };
   const refreshItems = () => sel && api.items(sel.id).then(setItems);
+  const countConflicts = useCallback(() => { if (me) api.conflicts().then((c) => setConflictCount(c.length)).catch(() => setConflictCount(0)); }, [me]);
+  useEffect(() => { countConflicts(); }, [countConflicts]);
+  const refreshAfterSync = async () => { await loadTree(); await refreshItems(); await reloadItem(); countConflicts(); };
   const refreshVersions = () => item && api.versions(item.id).then(setVersions);
 
   const open = (d: NonNullable<Dlg>) => setDlg({ ...d, onSubmit: async (v, f) => { await d.onSubmit(v, f); setDlg(null); } });
@@ -138,6 +146,8 @@ export function App() {
         <span className="who">{me?.displayName} · {me ? L(`role.${me.role}`) : ''}</span>
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowUsers(true)}>{L('tb.users')}</button>}
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowBackups(true)}>{L('bk.tool')}</button>}
+        {me?.role === 'Admin' && <button className="link" onClick={() => setShowConn(true)}>{L('cx.tool')}</button>}
+        {conflictCount > 0 && <button className="link" onClick={() => setShowConflicts(true)}>{L('cf.tool')} ({conflictCount})</button>}
         <button className="link" onClick={() => run(api.logout(), () => { setMe(null); setTree([]); setSel(null); })}>{L('auth.signOut')}</button>
         <button className="link" onClick={() => setDark(!dark)} aria-label="theme">{dark ? '☀' : '☾'}</button>
         <select aria-label={L('lang.label')} value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
@@ -232,6 +242,8 @@ export function App() {
         </section>
       </div>
       <footer className="status">{status || L('status.ready')} <span className="drop">{L('msg.dropHere')}</span></footer>
+      {showConn && <Connection locale={locale} onClose={() => setShowConn(false)} onSynced={() => { void refreshAfterSync(); }} />}
+      {showConflicts && <Conflicts locale={locale} onClose={() => setShowConflicts(false)} onResolved={() => { void refreshAfterSync(); }} />}
       {showBackups && <Backups locale={locale} onClose={() => setShowBackups(false)} onRestored={() => { setShowBackups(false); setMe(null); setTree([]); setSel(null); }} />}
       {manifestFor && <ManifestView versionId={manifestFor} locale={locale} onClose={() => setManifestFor(null)} />}
       {showUsers && <Users locale={locale} clients={tree} onClose={() => setShowUsers(false)} />}

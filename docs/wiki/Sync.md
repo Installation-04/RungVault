@@ -10,6 +10,11 @@ The Local edition works fully offline (**Standalone** mode). In **Connected** mo
 - **Files are verified.** Blobs travel as SHA-256 content; the receiver recomputes the hash and refuses a mismatch.
 - **Access is enforced by the server, also during sync.** Pull only returns rows of customers the account may see; push and blob download outside that scope are refused.
 
+## Screens
+
+- **Tools → Connection** (administrator): connect, preview, synchronize, offline customers, disconnect.
+- **Conflicts (n)** appears in the menu bar when conflicts are open: both versions side by side, download either, make one current.
+
 ## Connecting
 
 1. The administrator of the local installation calls `POST /api/connection/connect` (server address, user name and password of a *server* account, device name). The password is used once; the server returns a **device token** (shown once, stored on the server as a hash, stored locally encrypted with the installation's data-protection keys).
@@ -31,7 +36,6 @@ Created customers, sites, zones, panels, devices, items, **versions** and **devi
 ## Not yet (honest list)
 
 - Edits of existing metadata (renames, device fields), soft deletes, version state changes and lock state are **not** synchronized. The planned metadata resolution screen is not built.
-- No conflict resolution screen in the web UI yet (API only). No connected-mode settings screen yet (API only).
 - Large transfers are retried as whole files; byte-range resume is not done for sync (it is for normal uploads).
 - Authors from other installations are shown by id only.
 - `.rvpack` (encrypted export/import without a server) is not built.

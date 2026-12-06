@@ -44,3 +44,4 @@ a { color:var(--accent); }
 .grid { display:flex; flex-wrap:wrap; gap:10px; } .grid figure { margin:0; width:150px; } .grid img { width:150px; height:100px; object-fit:cover; border:1px solid var(--line); }
 .grid .doc { width:150px; height:100px; display:grid; place-items:center; font-size:36px; background:var(--panel); border:1px solid var(--line); }
 .grid figcaption { font-size:12px; word-break:break-all; } button.link { border:0; background:none; color:var(--accent); cursor:pointer; padding:0 4px; }
+.conflict { border-top:1px solid var(--line); padding-top:6px; } .pair { display:flex; gap:10px; } .card { flex:1; border:1px solid var(--line); padding:8px; display:flex; flex-direction:column; gap:4px; }
