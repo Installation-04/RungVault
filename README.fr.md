@@ -1,0 +1,144 @@
+<p align="center"><a href="README.md">English</a> · <strong>Français</strong></p>
+
+<p align="center">
+  <img src="docs/images/rungvault-banner.fr.svg" alt="RungVault : vos programmes, vos versions, votre serveur" width="1200">
+</p>
+
+<h1 align="center">RungVault</h1>
+
+<p align="center">
+  <strong>Le coffre-fort auto-hébergé pour les sauvegardes d'automatisation industrielle.</strong><br>
+  Automates, interfaces opérateur, variateurs et commutateurs gérés, toutes marques confondues.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/statut-en%20conception-f2a900" alt="Statut : en conception">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-propri%C3%A9taire%20(code%20visible)-c92a2a" alt="Licence propriétaire, code visible"></a>
+  <img src="https://img.shields.io/badge/Windows-exe%20local-0078d4" alt="Application Windows locale">
+  <img src="https://img.shields.io/badge/serveur-Docker-2496ed" alt="Serveur Docker">
+</p>
+
+<p align="center">
+  <a href="#fonctionnalités-visées">Fonctionnalités</a> ·
+  <a href="#deux-façons-de-lutiliser">Éditions</a> ·
+  <a href="#du-terrain-à-lentreprise">Synchronisation</a> ·
+  <a href="#compatibilité">Compatibilité</a> ·
+  <a href="#feuille-de-route">Feuille de route</a>
+</p>
+
+RungVault centralise les programmes et les configurations de vos équipements industriels. Classez-les par client, site, panneau et équipement, conservez chaque version avec son auteur et sa raison de modification, puis retrouvez le bon fichier au moment d'un dépannage.
+
+> [!NOTE]
+> **Projet en conception.** Ce document décrit le produit visé. Aucune version n'est encore publiée. Fonctionnel aujourd'hui : classer clients, sites, panneaux et équipements, téléverser et versionner des fichiers, les retélécharger (voir le [wiki](docs/wiki/Home.md), en anglais). Utilisateurs, rôles et verrous d'extraction fonctionnent; pas encore de synchronisation.
+
+## Fonctionnalités visées
+
+| Besoin | Dans RungVault |
+| --- | --- |
+| **Classer** | Arborescence Client → Site → Zone → Panneau → Équipement, étiquettes et recherche globale |
+| **Versionner** | Historique complet, commentaire obligatoire, auteur, date et empreinte SHA-256 |
+| **Travailler à plusieurs** | Extraction et archivage (check-out / check-in), verrous, rôles et permissions |
+| **Transférer** | Téléversement et téléchargement par glisser-déposer, fichiers multiples et dossiers de projet |
+| **Comparer** | Différences entre versions pour les formats texte (L5X, L5K, XML, configurations) |
+| **Documenter** | Fiche d'équipement : marque, modèle, numéro de série, firmware, adresse IP, logiciel requis, photos et PDF |
+| **Protéger la base** | Sauvegarde et restauration complètes (base et fichiers), planification et vérification d'intégrité |
+| **Tracer** | Journal d'audit de toutes les actions |
+
+## Une interface familière
+
+L'interface reprend les repères d'une application Windows classique, dans la version locale comme dans le navigateur.
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Fichier  Édition  Affichage  Outils  Aide                    │
+│ [Nouveau] [Téléverser] [Télécharger] [Extraire] [Archiver]   │
+├──────────────────┬───────────────────────────────────────────┤
+│ ▾ Client A       │ Nom            Version  Auteur    Date    │
+│   ▾ Usine 1      │ Ligne1.ACD     v12      tech1     …       │
+│     ▾ Panneau P1 │ HMI_P1.apa     v4       tech1     …       │
+│        PLC       ├───────────────────────────────────────────┤
+│        HMI       │ [Détails] [Historique] [Documents] [Audit]│
+│        Variateur │                                           │
+├──────────────────┴───────────────────────────────────────────┤
+│ Prêt                                   Utilisateur · v0.1.0  │
+└──────────────────────────────────────────────────────────────┘
+```
+
+## Deux façons de l'utiliser
+
+| | **RungVault Local** | **RungVault Serveur** |
+| --- | --- | --- |
+| Pour qui | Un technicien et son portable | Une équipe |
+| Installation | Exécutable Windows | Docker Compose |
+| Accès | Fenêtre d'application | Navigateur web |
+| Base de données | SQLite | PostgreSQL |
+| Hors ligne | Oui | Réseau local suffisant |
+
+L'exécutable Windows offre deux modes, modifiables en tout temps :
+
+- **Autonome** : toutes les données restent sur le PC.
+- **Connecté** : une copie de travail locale se synchronise avec le serveur de l'entreprise.
+
+## Du terrain à l'entreprise
+
+```text
+  Technicien A (portable) ──┐
+  Technicien B (portable) ──┼──⇄── Serveur RungVault de l'entreprise ──⇄── Ingénierie (web)
+  Technicien C (portable) ──┘
+```
+
+1. **Avant de partir**, le technicien rend disponibles hors ligne les clients ou les sites dont il a besoin.
+2. **Sur le terrain**, il consulte, ajoute et versionne ses sauvegardes sans réseau.
+3. **De retour en ligne**, il synchronise; le serveur centralise les nouvelles versions.
+4. **L'équipe prend le relais** : un autre technicien ou l'ingénierie récupère la version, la commente, l'approuve ou la retourne.
+
+| Situation | Comportement |
+| --- | --- |
+| Deux personnes modifient le même programme | Les deux versions sont conservées et le conflit est signalé; rien n'est écrasé |
+| Un technicien prend un programme en charge | L'extraction est visible par l'équipe dès la synchronisation |
+| Connexion coupée pendant un transfert | Le transfert reprend où il s'était arrêté |
+| Passation entre collègues | Note de passation, destinataire et notification |
+| Revue par l'ingénierie | États : brouillon, à réviser, approuvée, en production |
+| Portable perdu ou départ d'un employé | L'accès de l'appareil est révoqué au serveur; la copie locale est chiffrée |
+| Aucun serveur accessible | Export et import d'un paquet chiffré entre deux postes |
+
+## Compatibilité
+
+RungVault accepte **tout type de fichier**. Les formats ci-dessous seront reconnus et classés automatiquement.
+
+| Fabricant | Exemples de formats |
+| --- | --- |
+| **Allen-Bradley / Rockwell** | `.ACD` `.L5X` `.L5K` `.RSS` `.RSP` `.MER` `.APA` |
+| **Siemens** | Archives TIA Portal `.zap*`, projets STEP 7 compressés |
+| **Schneider Electric** | `.STU` `.STA` `.ZEF` `.XEF` `.smbp` `.project` |
+| **Omron** | `.cxp` `.smc2` |
+| **ABB** | Projets Automation Builder, sauvegardes de paramètres Drive Composer |
+| **Stratix / commutateurs gérés** | Configurations texte `.cfg` `.txt` |
+| **Autres** | Fichier ou dossier compressé, avec métadonnées manuelles |
+
+> [!IMPORTANT]
+> Reconnaître un format ne signifie pas lire son contenu. Les formats binaires sont conservés intacts; leur ouverture exige le logiciel du fabricant.
+
+## Feuille de route
+
+- [ ] **0.1** : classement, fiches d'équipement, téléversement, téléchargement et versions
+- [ ] **0.2** : utilisateurs, rôles, extraction et archivage, audit
+- [ ] **0.3** : sauvegarde et restauration de la base et des fichiers
+- [ ] **0.4** : exécutable Windows et serveur Docker publiés
+- [ ] **0.5** : mode connecté et synchronisation hors ligne (moteur, écrans et fusion des métadonnées faits ; `.rvpack` et reprise des transferts faits)
+- [ ] **0.6** : passation, revue par l'ingénierie et notifications
+- [ ] **0.7** : comparaison des formats texte
+- [ ] **1.0** : version stable et documentation complète
+- [ ] **Après 1.0** : collecte planifiée depuis les équipements (FTP/SFTP, SSH pour les commutateurs), détection des écarts
+
+## Principes
+
+- **Vos données restent chez vous.** Sur votre PC ou sur le serveur de votre entreprise; aucun service infonuagique requis, aucune télémétrie.
+- **Les originaux sont intouchables.** Une version archivée n'est jamais modifiée.
+- **Aucune écriture vers les équipements.** RungVault archive les fichiers; le chargement dans un équipement se fait avec les outils du fabricant.
+
+## Licence
+
+Propriétaire, code visible : le code peut être lu et évalué, mais le copier, le modifier, le redistribuer ou l'utiliser commercialement exige une permission écrite. Voir [LICENSE](LICENSE). Les versions publiées avant ce changement l'ont été sous licence MIT.
+
+<sub>RungVault est un projet indépendant, sans affiliation avec les fabricants mentionnés. Les noms de produits et marques appartiennent à leurs propriétaires respectifs.</sub>

@@ -1,0 +1,65 @@
+name: Release
+# Push a tag vX.Y.Z (matching <Version> in Directory.Build.props) to build a DRAFT release.
+on:
+  push: { tags: ["v*.*.*"] }
+permissions:
+  contents: write
+  packages: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: Version must match the tag
+        shell: bash
+        run: |
+          v=$(sed -n 's|.*<Version>\(.*\)</Version>.*|\1|p' Directory.Build.props)
+          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "Tag ${GITHUB_REF_NAME} does not match Version $v"; exit 1; }
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - run: npm ci && npm run build
+        working-directory: web
+      - run: dotnet publish src/RungVault.Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path publish\* -DestinationPath "dist\RungVault-$env:VERSION-win-x64-portable.zip"
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc "/DAppVersion=$env:VERSION" "/DSourceDir=..\publish" installer\RungVault.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-dist, path: dist/* }
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - name: Build and push
+        run: |
+          image=ghcr.io/$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          v=${GITHUB_REF_NAME#v}
+          docker build -t "$image:$v" .
+          docker push "$image:$v"
+  release:
+    needs: [windows, docker]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: windows-dist, path: dist }
+      - run: scripts/checksums.sh dist
+      - name: Draft release
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          notes=$(awk -v v="$v" '$0 ~ "^## \\["v"\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md)
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --title "RungVault $v" --notes "${notes:-See CHANGELOG.md}"

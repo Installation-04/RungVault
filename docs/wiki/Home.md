@@ -1,0 +1,22 @@
+# RungVault wiki
+
+RungVault is a self-hosted vault for industrial automation backups (PLCs, HMIs, drives, managed switches). This wiki documents what is **actually delivered** in the current version; planned features are marked as such.
+
+| Page | Content |
+| --- | --- |
+| [Installation](Installation.md) | Run the Server edition (Docker) or the Windows app, or from source |
+| [User guide](User-guide.md) | Organize, upload, version, download |
+| [Backup and restore](Backup-and-restore.md) | Archives, encryption, restore, schedule |
+| [Concepts](Concepts.md) | Hierarchy, versions, states, deduplication |
+| [Configuration](Configuration.md) | Settings and data locations |
+| [API reference](API.md) | REST endpoints |
+| [File formats](File-formats.md) | The format registry |
+| [Architecture](Architecture.md) | Code layout and design decisions |
+| [Security](Security.md) | Current protections and what is not there yet |
+| [Connected mode and synchronization](Sync.md) | Local copy kept in step with a server |
+| [Review, handover and comparison](Review-and-handover.md) | Approval flow, notifications, handovers, text diff |
+| [Roadmap and status](Roadmap.md) | What works today, what is next |
+| [Development](Development.md) | Build, test, contribute |
+| [FAQ](FAQ.md) | Common questions |
+
+The full design is in [`docs/phase-1-design.md`](../phase-1-design.md). Le [README en français](../../README.fr.md) présente le produit.

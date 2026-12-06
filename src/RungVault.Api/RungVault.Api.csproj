@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\RungVault.Infrastructure\RungVault.Infrastructure.csproj" />
+    <ProjectReference Include="..\RungVault.Migrations.Sqlite\RungVault.Migrations.Sqlite.csproj" />
+    <ProjectReference Include="..\RungVault.Migrations.Postgres\RungVault.Migrations.Postgres.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>

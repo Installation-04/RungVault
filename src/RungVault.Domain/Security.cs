@@ -1,0 +1,40 @@
+namespace RungVault.Domain;
+
+public enum Role { Admin, Engineering, Technician, ReadOnly }
+
+public sealed class AppUser
+{
+    public Guid Id { get; init; } = Ids.New();
+    public required string Username { get; init; }
+    public required string DisplayName { get; set; }
+    public string? Email { get; set; }
+    public required string PasswordHash { get; set; }
+    public Role Role { get; set; }
+    public bool IsActive { get; set; } = true;
+    public int FailedAttempts { get; set; }
+    public DateTimeOffset? LockedUntil { get; set; }
+    public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>Non-admin users only see the customers listed here.</summary>
+public sealed class UserClientAccess
+{
+    public required Guid UserId { get; init; }
+    public required Guid ClientId { get; init; }
+}
+
+/// <summary>Append-only, hash-chained: hash = SHA-256(prevHash | at | userId | action | entityType | entityId | details).</summary>
+public sealed class AuditEntry
+{
+    public long Seq { get; set; }
+    public DateTimeOffset At { get; init; }
+    public Guid? UserId { get; init; }
+    public required string Username { get; init; }
+    public required string Action { get; init; }
+    public string? EntityType { get; init; }
+    public Guid? EntityId { get; init; }
+    public Guid? ClientId { get; init; }
+    public string? Details { get; init; }
+    public required string PrevHash { get; init; }
+    public required string Hash { get; init; }
+}

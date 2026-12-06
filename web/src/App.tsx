@@ -1,0 +1,323 @@
+import { useCallback, useEffect, useState } from 'react';
+import { api, HttpError, RESUMABLE_THRESHOLD, uploadResumable, type AuditRow, type Equipment, type Item, type Me, type TreeClient, type Version } from './api';
+import { Login } from './Login';
+import { Users } from './Users';
+import { Backups } from './Backups';
+import { Connection } from './Connection';
+import { Pack } from './Pack';
+import { Conflicts } from './Conflicts';
+import { DiffView } from './DiffView';
+import { Handover } from './Handover';
+import { Notifications } from './Notifications';
+import { VersionComments } from './VersionComments';
+import { Documents } from './Documents';
+import { ManifestView } from './ManifestView';
+import { Dialog, type Field } from './Dialog';
+import { detectLocale, locales, t, type Locale } from './i18n';
+
+const tabs = ['tab.details', 'tab.history', 'tab.documents', 'tab.audit'] as const;
+const types = ['plc', 'hmi', 'drive', 'managed_switch', 'other'];
+const stateKey = ['draft', 'validated', 'production', 'inreview']; // order of the server's numeric values
+const stateOrder = ['draft', 'inreview', 'validated', 'production'];
+type Sel = { kind: 'client' | 'site' | 'panel' | 'equipment'; id: string; clientId?: string; siteId?: string; panelId?: string };
+type Dlg = { title: string; fields: Field[]; initial?: Record<string, string>; onSubmit: (v: Record<string, string>, f?: File) => Promise<void> } | null;
+
+const fmtSize = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n > 1024 ? `${(n / 1024).toFixed(1)} KB` : `${n} B`);
+const stateOf = (v: Version) => (typeof v.state === 'number' ? stateKey[v.state] : String(v.state).toLowerCase());
+
+export function App() {
+  const [locale, setLocale] = useState<Locale>(() => detectLocale(navigator.language));
+  const L = (k: string) => t(k, locale);
+  const [tree, setTree] = useState<TreeClient[]>([]);
+  const [sel, setSel] = useState<Sel | null>(null);
+  const [eq, setEq] = useState<Equipment | null>(null);
+  const [items, setItems] = useState<Item[]>([]);
+  const [item, setItem] = useState<Item | null>(null);
+  const [versions, setVersions] = useState<Version[]>([]);
+  const [tab, setTab] = useState<(typeof tabs)[number]>('tab.details');
+  const [dlg, setDlg] = useState<Dlg>(null);
+  const [status, setStatus] = useState('');
+  const [me, setMe] = useState<Me | null | undefined>(undefined);
+  const [showUsers, setShowUsers] = useState(false);
+  const [showBackups, setShowBackups] = useState(false);
+  const [showConn, setShowConn] = useState(false);
+  const [showPack, setShowPack] = useState(false);
+  const [showConflicts, setShowConflicts] = useState(false);
+  const [conflictCount, setConflictCount] = useState(0);
+  const [unread, setUnread] = useState(0);
+  const [showNotes, setShowNotes] = useState(false);
+  const [showHandover, setShowHandover] = useState(false);
+  const [commentsFor, setCommentsFor] = useState<Version | null>(null);
+  const [diffFrom, setDiffFrom] = useState<string | null>(null);
+  const [manifestFor, setManifestFor] = useState<string | null>(null);
+  const [audit, setAudit] = useState<AuditRow[]>([]);
+  const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
+
+  useEffect(() => { api.me().then(setMe).catch(() => setMe(null)); }, []);
+  const expired = (e: unknown) => { if (e instanceof HttpError && e.status === 401) { setMe(null); return true; } return false; };
+
+  const loadTree = useCallback(() => me ? api.tree().then(setTree).catch((e) => { if (!expired(e)) setStatus(`${L('msg.error')}: ${e.message}`); }) : Promise.resolve(), [me]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadTree(); }, [loadTree]);
+  useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
+
+  useEffect(() => {
+    setItem(null); setVersions([]);
+    if (sel?.kind === 'equipment') {
+      api.equipment(sel.id).then(setEq); api.items(sel.id).then(setItems);
+    } else { setEq(null); setItems([]); }
+  }, [sel]);
+  useEffect(() => { if (item) api.versions(item.id).then(setVersions); else setVersions([]); }, [item]);
+  useEffect(() => { if (item && tab === 'tab.audit') api.itemAudit(item.id).then(setAudit).catch(() => setAudit([])); }, [item, tab, versions]);
+
+  const run = async (p: Promise<unknown>, after?: () => void) => {
+    try { await p; after?.(); } catch (e) { if (!expired(e)) setStatus(`${L('msg.error')}: ${(e as Error).message}`); }
+  };
+  const refreshItems = () => sel && api.items(sel.id).then(setItems);
+  const countConflicts = useCallback(() => { if (me) Promise.all([api.conflicts(), api.metaConflicts()]).then(([c, m]) => setConflictCount(c.length + m.length)).catch(() => setConflictCount(0)); }, [me]);
+  useEffect(() => { countConflicts(); }, [countConflicts]);
+  const countUnread = useCallback(() => { if (me) api.notices().then((n) => setUnread(n.filter((x) => !x.readAt).length)).catch(() => setUnread(0)); }, [me]);
+  useEffect(() => { countUnread(); const t = setInterval(countUnread, 60000); return () => clearInterval(t); }, [countUnread]);
+  const refreshAfterSync = async () => { await loadTree(); await refreshItems(); await reloadItem(); countConflicts(); };
+  const refreshVersions = () => item && api.versions(item.id).then(setVersions);
+
+  const open = (d: NonNullable<Dlg>) => setDlg({ ...d, onSubmit: async (v, f) => { await d.onSubmit(v, f); setDlg(null); } });
+  const nameField: Field = { key: 'name', label: L('dlg.name'), required: true };
+
+  const newClient = () => open({ title: L('dlg.newClient'), fields: [nameField], onSubmit: async (v) => { await api.createClient(v.name); await loadTree(); } });
+  const needSel = (kinds: Sel['kind'][]) => { if (!sel || !kinds.includes(sel.kind)) { setStatus(L('msg.needParent')); return false; } return true; };
+  const newSite = () => needSel(['client', 'site', 'panel', 'equipment']) && open({ title: L('dlg.newSite'), fields: [nameField], onSubmit: async (v) => { await api.createSite(sel!.clientId ?? sel!.id, v.name); await loadTree(); } });
+  const newPanel = () => needSel(['site', 'panel', 'equipment']) && open({ title: L('dlg.newPanel'), fields: [nameField], onSubmit: async (v) => { await api.createPanel(sel!.siteId ?? sel!.id, v.name); await loadTree(); } });
+  const newEquipment = () => needSel(['panel', 'equipment']) && open({
+    title: L('dlg.newEquipment'),
+    fields: [nameField, { key: 'type', label: L('dlg.type'), type: 'select', options: types },
+      ...['manufacturer', 'model', 'catalogNumber', 'serialNumber', 'firmware', 'ipAddress', 'subnetMask', 'gateway'].map((k) => ({ key: k, label: L(`f.${k}`) })),
+      { key: 'vlan', label: L('f.vlan'), type: 'number' as const }, { key: 'requiredSoftware', label: L('f.requiredSoftware') },
+      { key: 'requiredSoftwareVersion', label: L('f.requiredSoftwareVersion') }, { key: 'notes', label: L('f.notes') }],
+    onSubmit: async (v) => {
+      const body: Record<string, unknown> = { ...v, type: v.type ?? 'plc' };
+      body.vlan = v.vlan ? Number(v.vlan) : null;
+      for (const k of Object.keys(body)) if (body[k] === '') body[k] = null;
+      await api.createEquipment(sel!.panelId ?? sel!.id, body); await loadTree();
+    },
+  });
+  const nameInTree = (s: Sel): string => {
+    for (const c of tree) {
+      if (s.kind === 'client' && c.id === s.id) return c.name;
+      for (const st of c.sites) {
+        if (s.kind === 'site' && st.id === s.id) return st.name;
+        for (const p of st.panels) {
+          if (s.kind === 'panel' && p.id === s.id) return p.name;
+          for (const e of p.equipment) if (s.kind === 'equipment' && e.id === s.id) return e.name;
+        }
+      }
+    }
+    return '';
+  };
+  const edit = () => {
+    if (item) { open({ title: L('dlg.editItem'), fields: [nameField], initial: { name: item.name }, onSubmit: async (v) => { await api.editItem(item.id, v.name); await reloadItem(); setStatus(L('msg.saved')); } }); return; }
+    if (!sel) { setStatus(L('msg.needParent')); return; }
+    const done = async (v?: unknown) => { void v; await loadTree(); setStatus(L('msg.saved')); };
+    if (sel.kind === 'client') open({ title: L('dlg.editClient'), fields: [nameField], initial: { name: nameInTree(sel) }, onSubmit: async (v) => { await api.editClient(sel.id, v.name); await done(); } });
+    else if (sel.kind === 'site') open({ title: L('dlg.editSite'), fields: [nameField], initial: { name: nameInTree(sel) }, onSubmit: async (v) => { await api.editSite(sel.id, v.name); await done(); } });
+    else if (sel.kind === 'panel') open({ title: L('dlg.editPanel'), fields: [nameField], initial: { name: nameInTree(sel) }, onSubmit: async (v) => { await api.editPanel(sel.id, v.name); await done(); } });
+    else if (eq) {
+      const keys = ['manufacturer', 'model', 'catalogNumber', 'serialNumber', 'firmware', 'ipAddress', 'subnetMask', 'gateway'] as const;
+      open({
+        title: L('dlg.editEquipment'),
+        fields: [nameField, { key: 'type', label: L('dlg.type'), type: 'select', options: types },
+          ...keys.map((k) => ({ key: k, label: L(`f.${k}`) })),
+          { key: 'vlan', label: L('f.vlan'), type: 'number' as const }, { key: 'requiredSoftware', label: L('f.requiredSoftware') },
+          { key: 'requiredSoftwareVersion', label: L('f.requiredSoftwareVersion') }, { key: 'notes', label: L('f.notes') }],
+        initial: Object.fromEntries([['name', eq.name], ['type', eq.type], ...[...keys, 'vlan', 'requiredSoftware', 'requiredSoftwareVersion', 'notes'].map((k) => [k, String((eq as unknown as Record<string, unknown>)[k] ?? '')])]),
+        onSubmit: async (v) => {
+          const body: Record<string, unknown> = { ...v };
+          body.vlan = v.vlan ? Number(v.vlan) : null;
+          for (const k of Object.keys(body)) if (body[k] === '') body[k] = null;
+          await api.editEquipment(sel.id, body); await loadTree(); setEq(await api.equipment(sel.id)); setStatus(L('msg.saved'));
+        },
+      });
+    }
+  };
+  const remove = () => {
+    const target = item ? { kind: 'item' as const, id: item.id, name: item.name } : sel ? { kind: sel.kind, id: sel.id, name: nameInTree(sel) } : null;
+    if (!target) { setStatus(L('msg.needParent')); return; }
+    if (!confirm(L('msg.confirmDelete').replace('{name}', target.name))) return;
+    run(api.deleteNode(target.kind, target.id).catch((e) => { if (e instanceof HttpError && e.code === 'locked') throw new Error(L('msg.deleteLocked')); throw e; }), async () => {
+      if (target.kind === 'item') { setItem(null); await refreshItems(); } else { setSel(null); await loadTree(); }
+    });
+  };
+  const newItem = () => needSel(['equipment']) && open({
+    title: L('dlg.newItem'),
+    fields: [nameField, { key: 'kind', label: L('dlg.kind'), type: 'select', options: ['file', 'folder'], optionLabel: (o) => L(`kind.${o}`) }],
+    onSubmit: async (v) => { await api.createItem(sel!.id, v.name, v.kind ?? 'file'); await refreshItems(); },
+  });
+  const doUpload = async (target: Item, file: File, comment: string) => {
+    try {
+      if (file.size >= RESUMABLE_THRESHOLD) {
+        await uploadResumable(target.id, file, comment, {
+          onProgress: (sent, total, resumedAt) => {
+            const pct = Math.floor((sent / total) * 100);
+            setStatus(L(resumedAt !== undefined && sent === resumedAt ? 'up.resumed' : 'up.progress').replace('{name}', file.name).replace('{pct}', String(pct)));
+          },
+          onRetry: () => setStatus(L('up.retry')),
+        });
+      } else await api.upload(target.id, file, comment);
+      setStatus(L('up.done'));
+    } catch (e) {
+      if (expired(e)) return;
+      const err = e as HttpError;
+      let text = err.message;
+      try { const j = JSON.parse(err.message); text = j.message ?? j.code ?? text; if (j.code === 'unsafe_archive') text = L('up.unsafe').replace('{msg}', j.message); if (j.code === 'hash_mismatch') text = L('up.hash'); } catch { /* plain text */ }
+      setStatus(`${L('msg.error')}: ${text}${file.size >= RESUMABLE_THRESHOLD && err.status === undefined ? ' ' + L('up.failed') : ''}`);
+    }
+    await refreshVersions(); await reloadItem();
+  };
+  const upload = (dropped?: File) => {
+    if (!item) { setStatus(L('msg.selectItem')); return; }
+    const target = item;
+    const fields: Field[] = [...(dropped ? [] : [{ key: 'file', label: L('dlg.file'), type: 'file' as const }]), { key: 'comment', label: L('dlg.comment'), required: true }];
+    open({ title: L('dlg.upload'), fields, onSubmit: async (v, f) => {
+      const file = dropped ?? f; if (!file) return;
+      if (!v.comment?.trim()) throw new Error(L('msg.commentRequired'));
+      void doUpload(target, file, v.comment); // runs in the background so the window stays usable
+    } });
+  };
+  const canWrite = me?.role !== 'ReadOnly';
+  const canApprove = me?.role === 'Admin' || me?.role === 'Engineering';
+  const lockedByMe = !!item && item.lockedByUserId === me?.id;
+  const lockedByOther = !!item?.lockedByUserId && !lockedByMe;
+  const reloadItem = async () => { if (!sel) return; const list = await api.items(sel.id); setItems(list); setItem(list.find((i) => i.id === item?.id) ?? null); };
+  const checkOut = () => item && run(api.checkOut(item.id), async () => { await reloadItem(); setStatus(L('msg.checkedOut')); });
+  const undoCheckOut = () => item && run(api.undoCheckOut(item.id), reloadItem);
+  const forceUnlock = () => item && confirm(L('msg.confirmForce')) && run(api.forceUnlock(item.id), reloadItem);
+  const lockText = (i: Item) => !i.lockedByUserId ? '' : `🔒 ${i.lockedByUserId === me?.id ? L('lock.you') : L('lock.by').replace('{name}', i.lockedByName ?? '')}${i.lockConfirmed === false ? ' ' + L('lock.unconfirmed') : ''}`;
+  const download = () => { const v = versions[0]; if (v) location.href = api.downloadUrl(v.id); };
+
+  const select = (s: Sel) => () => setSel(s);
+  const cls = (k: string, id: string) => (sel?.kind === k && sel.id === id ? 'sel' : '');
+
+  if (me === undefined) return null;
+  if (me === null) return <Login locale={locale} onDone={setMe} />;
+
+  return (
+    <div className="shell" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) upload(f); }}>
+      <nav className="menubar">
+        {(['menu.file', 'menu.edit', 'menu.view', 'menu.tools', 'menu.help'] as const).map((m) => <span key={m}>{L(m)}</span>)}
+        <span className="who">{me?.displayName} · {me ? L(`role.${me.role}`) : ''}</span>
+        {me?.role === 'Admin' && <button className="link" onClick={() => setShowUsers(true)}>{L('tb.users')}</button>}
+        {me?.role === 'Admin' && <button className="link" onClick={() => setShowBackups(true)}>{L('bk.tool')}</button>}
+        {me?.role === 'Admin' && <button className="link" onClick={() => setShowConn(true)}>{L('cx.tool')}</button>}
+        <button className="link" onClick={() => setShowPack(true)}>{L('pk.tool')}</button>
+        <button className="link" onClick={() => setShowNotes(true)}>{L('nt.tool')}{unread > 0 ? ` (${unread})` : ''}</button>
+        {conflictCount > 0 && <button className="link" onClick={() => setShowConflicts(true)}>{L('cf.tool')} ({conflictCount})</button>}
+        <button className="link" onClick={() => run(api.logout(), () => { setMe(null); setTree([]); setSel(null); })}>{L('auth.signOut')}</button>
+        <button className="link" onClick={() => setDark(!dark)} aria-label="theme">{dark ? '☀' : '☾'}</button>
+        <select aria-label={L('lang.label')} value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
+          {locales.map((l) => <option key={l} value={l}>{l}</option>)}
+        </select>
+      </nav>
+      <div className="toolbar">
+        <button onClick={newClient} disabled={!canWrite}>{L('tb.newClient')}</button>
+        <button onClick={newSite} disabled={!canWrite}>{L('tb.newSite')}</button>
+        <button onClick={newPanel} disabled={!canWrite}>{L('tb.newPanel')}</button>
+        <button onClick={newEquipment} disabled={!canWrite}>{L('tb.newEquipment')}</button>
+        <button onClick={newItem} disabled={!canWrite}>{L('tb.newItem')}</button>
+        <span className="sep" />
+        <button onClick={checkOut} disabled={!item || !canWrite || !!item.lockedByUserId}>{L('tb.checkOut')}</button>
+        <button onClick={() => upload()} disabled={!item || !canWrite || lockedByOther}>{lockedByMe ? L('tb.checkIn') : L('tb.upload')}</button>
+        <button onClick={undoCheckOut} disabled={!lockedByMe}>{L('tb.undoCheckOut')}</button>
+        {me?.role === 'Admin' && <button onClick={forceUnlock} disabled={!item?.lockedByUserId}>{L('tb.forceUnlock')}</button>}
+        <button onClick={download} disabled={!versions.length}>{L('tb.download')}</button>
+        <button onClick={edit} disabled={!canWrite || (!item && !sel)}>{L('tb.edit')}</button>
+        <button onClick={remove} disabled={!canApprove || (!item && !sel)}>{L('tb.delete')}</button>
+        <button onClick={() => setShowHandover(true)} disabled={!canWrite || sel?.kind !== 'equipment'}>{L('ho.tool')}</button>
+        <button onClick={() => run(Promise.all([loadTree(), sel?.kind === 'equipment' ? reloadItem() : undefined]))}>{L('tb.refresh')}</button>
+      </div>
+      <div className="main">
+        <aside className="tree">
+          <strong>{L('tree.title')}</strong>
+          <ul>
+            {tree.map((c) => (
+              <li key={c.id}>
+                <div className={cls('client', c.id)} onClick={select({ kind: 'client', id: c.id, clientId: c.id })}>▾ {c.name}</div>
+                <ul>{c.sites.map((s) => (
+                  <li key={s.id}>
+                    <div className={cls('site', s.id)} onClick={select({ kind: 'site', id: s.id, clientId: c.id, siteId: s.id })}>▾ {s.name}</div>
+                    <ul>{s.panels.map((p) => (
+                      <li key={p.id}>
+                        <div className={cls('panel', p.id)} onClick={select({ kind: 'panel', id: p.id, clientId: c.id, siteId: s.id, panelId: p.id })}>▾ {p.name}</div>
+                        <ul>{p.equipment.map((e) => (
+                          <li key={e.id}>
+                            <div className={cls('equipment', e.id)} onClick={select({ kind: 'equipment', id: e.id, clientId: c.id, siteId: s.id, panelId: p.id })} onDoubleClick={() => setTab('tab.details')}>▫ {e.name} <small>({L(`type.${e.type}`)})</small></div>
+                          </li>))}
+                        </ul>
+                      </li>))}
+                    </ul>
+                  </li>))}
+                </ul>
+              </li>))}
+          </ul>
+        </aside>
+        <section className="right">
+          <div className="list">
+            {sel?.kind !== 'equipment' ? <p className="hint">{L('msg.selectPanelOrDevice')}</p> : (
+              <table>
+                <thead><tr><th>{L('col.name')}</th><th>{L('col.version')}</th><th>{L('col.lock')}</th></tr></thead>
+                <tbody>
+                  {items.map((i) => (
+                    <tr key={i.id} className={item?.id === i.id ? 'sel' : ''} onClick={() => setItem(i)}>
+                      <td>{i.name}</td><td>{i.id === item?.id && versions[0] ? `v${versions[0].number}` : ''}</td><td>{lockText(i)}</td>
+                    </tr>))}
+                </tbody>
+              </table>
+            )}
+            {sel?.kind === 'equipment' && !items.length && <p className="hint">{L('msg.noItems')}</p>}
+          </div>
+          <div className="tabs" role="tablist">
+            {tabs.map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{L(k)}</button>)}
+          </div>
+          <div className="detail">
+            {tab === 'tab.details' && (eq ? (
+              <dl>
+                {(['type', 'manufacturer', 'model', 'catalogNumber', 'serialNumber', 'firmware', 'ipAddress', 'subnetMask', 'gateway', 'vlan', 'requiredSoftware', 'requiredSoftwareVersion', 'notes'] as const).map((k) => (
+                  <div key={k}><dt>{L(k === 'type' ? 'dlg.type' : `f.${k}`)}</dt><dd>{k === 'type' ? L(`type.${eq.type}`) : String(eq[k] ?? '')}</dd></div>))}
+              </dl>) : <p className="hint">{L('msg.selectPanelOrDevice')}</p>)}
+            {tab === 'tab.history' && (item ? (
+              <table>
+                <thead><tr><th>{L('col.version')}</th><th>{L('col.file')}</th><th>{L('col.state')}</th><th>{L('col.date')}</th><th>{L('col.size')}</th><th>{L('col.comment')}</th><th>{L('col.sha')}</th><th /></tr></thead>
+                <tbody>
+                  {versions.map((v) => (
+                    <tr key={v.id}>
+                      <td>v{v.number}</td><td>{v.originalName}</td>
+                      <td><select value={stateOf(v)} disabled={!canWrite} onChange={(e) => run(api.setState(v.id, e.target.value).catch((x) => { if (x instanceof HttpError && x.code === 'invalid_transition') throw new Error(L('msg.invalidTransition')); throw x; }), () => { refreshVersions(); countUnread(); })}>
+                        {stateOrder.map((s) => <option key={s} value={s} disabled={s !== stateOf(v) && (s === 'draft' || s === 'inreview' ? !canWrite : !canApprove)}>{L(`state.${s}`)}</option>)}</select></td>
+                      <td>{new Date(v.createdAt).toLocaleString(locale)}</td><td>{fmtSize(v.sizeBytes)}</td><td>{v.comment}</td>
+                      <td title={v.sha256}><code>{v.sha256.slice(0, 12)}…</code></td>
+                      <td><a href={api.downloadUrl(v.id)}>{L('tb.download')}</a> · <button className="link" onClick={() => setCommentsFor(v)}>{L('vs.comments')}</button>{versions.length > 1 && <> · <button className="link" onClick={() => setDiffFrom(v.id)}>{L('cmp.pick')}</button></>}{v.manifestJson && <> · <button className="link" onClick={() => setManifestFor(v.id)}>{L('mf.view')}</button></>}</td>
+                    </tr>))}
+                </tbody>
+              </table>) : <p className="hint">{L('msg.selectItem')}</p>)}
+            {tab === 'tab.documents' && <Documents equipmentId={sel?.kind === 'equipment' ? sel.id : null} locale={locale} canWrite={canWrite} onError={(m) => setStatus(`${L('msg.error')}: ${m}`)} />}
+            {tab === 'tab.audit' && (item ? (
+              <table>
+                <thead><tr><th>{L('audit.when')}</th><th>{L('audit.who')}</th><th>{L('audit.action')}</th><th>{L('audit.details')}</th></tr></thead>
+                <tbody>{audit.map((a) => <tr key={a.seq}><td>{new Date(a.at).toLocaleString(locale)}</td><td>{a.username}</td><td>{a.action}</td><td>{a.details}</td></tr>)}</tbody>
+              </table>) : <p className="hint">{L('msg.selectItem')}</p>)}
+          </div>
+        </section>
+      </div>
+      <footer className="status">{status || L('status.ready')} <span className="drop">{L('msg.dropHere')}</span></footer>
+      {showNotes && <Notifications locale={locale} onClose={() => setShowNotes(false)} onChanged={countUnread} />}
+      {showHandover && sel?.kind === 'equipment' && <Handover equipmentId={sel.id} items={items} locale={locale} onClose={() => setShowHandover(false)} onDone={(m) => setStatus(m)} />}
+      {commentsFor && <VersionComments versionId={commentsFor.id} number={commentsFor.number} locale={locale} canWrite={canWrite} onClose={() => setCommentsFor(null)} />}
+      {diffFrom && <DiffView versions={versions} initialA={diffFrom} locale={locale} onClose={() => setDiffFrom(null)} />}
+      {showPack && <Pack locale={locale} onClose={() => setShowPack(false)} onImported={() => { void refreshAfterSync(); }} />}
+      {showConn && <Connection locale={locale} onClose={() => setShowConn(false)} onSynced={() => { void refreshAfterSync(); }} />}
+      {showConflicts && <Conflicts locale={locale} onClose={() => setShowConflicts(false)} onResolved={() => { void refreshAfterSync(); }} />}
+      {showBackups && <Backups locale={locale} onClose={() => setShowBackups(false)} onRestored={() => { setShowBackups(false); setMe(null); setTree([]); setSel(null); }} />}
+      {manifestFor && <ManifestView versionId={manifestFor} locale={locale} onClose={() => setManifestFor(null)} />}
+      {showUsers && <Users locale={locale} clients={tree} onClose={() => setShowUsers(false)} />}
+      {dlg && <Dialog title={dlg.title} fields={dlg.fields} initial={dlg.initial} locale={locale} onCancel={() => setDlg(null)} onSubmit={dlg.onSubmit} />}
+    </div>
+  );
+}
