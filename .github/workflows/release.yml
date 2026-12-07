@@ -99,10 +99,19 @@ jobs:
         with: { name: windows-dist, path: dist }
       - run: scripts/checksums.sh dist
       - name: Draft release
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        # With the repository variable PUBLIC_REPO (and the secret PUBLIC_REPO_TOKEN), the release is made in the public
+        # showcase repository, so that customers can download without access to the source.
+        env:
+          GH_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN || secrets.GITHUB_TOKEN }}
+          PUBLIC_REPO: ${{ vars.PUBLIC_REPO }}
         run: |
           v=${TAG#v}
           base=${v%%-*}
           notes=$(awk -v v="$base" '$0 ~ "^## \\["v"\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md)
           pre=""; [ "$v" != "$base" ] && pre="--prerelease"
-          gh release create "$TAG" dist/* --draft $pre --target "$GITHUB_SHA" --title "RungVault $v" --notes "${notes:-See CHANGELOG.md}"
+          if [ -n "$PUBLIC_REPO" ]; then
+            where="--repo $PUBLIC_REPO"
+          else
+            where="--target $GITHUB_SHA"
+          fi
+          gh release create "$TAG" dist/* --draft $pre $where --title "RungVault $v" --notes "${notes:-See CHANGELOG.md}"
