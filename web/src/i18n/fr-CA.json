@@ -301,5 +301,20 @@
   "pw.locked": "Trop de tentatives; réessayez dans quelques minutes.",
   "pw.reset": "Réinitialiser le mot de passe",
   "pw.resetPrompt": "Mot de passe temporaire pour {user} (au moins 10 caractères). La personne devra le changer à sa prochaine connexion.",
-  "pw.resetDone": "Mot de passe réinitialisé. Transmettez le mot de passe temporaire par un canal sûr."
+  "pw.resetDone": "Mot de passe réinitialisé. Transmettez le mot de passe temporaire par un canal sûr.",
+  "au.tool": "Audit",
+  "au.title": "Journal d'audit",
+  "au.action": "Action",
+  "au.user": "Utilisateur",
+  "au.from": "Du",
+  "au.to": "Au",
+  "au.filter": "Filtrer",
+  "au.when": "Quand",
+  "au.details": "Détails",
+  "au.none": "Aucune entrée correspondante.",
+  "au.more": "Entrées plus anciennes",
+  "au.verify": "Vérifier l'intégrité",
+  "au.csv": "Télécharger en CSV",
+  "au.intact": "Le journal est intact : chaque entrée est chaînée à la précédente.",
+  "au.broken": "Le journal a été modifié : la chaîne se rompt à l'entrée {n}."
 }

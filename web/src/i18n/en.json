@@ -301,5 +301,20 @@
   "pw.locked": "Too many attempts; try again in a few minutes.",
   "pw.reset": "Reset password",
   "pw.resetPrompt": "Temporary password for {user} (at least 10 characters). They must change it at next sign-in.",
-  "pw.resetDone": "Password reset. Share the temporary password through a safe channel."
+  "pw.resetDone": "Password reset. Share the temporary password through a safe channel.",
+  "au.tool": "Audit",
+  "au.title": "Audit trail",
+  "au.action": "Action",
+  "au.user": "User",
+  "au.from": "From",
+  "au.to": "To",
+  "au.filter": "Filter",
+  "au.when": "When",
+  "au.details": "Details",
+  "au.none": "No matching entries.",
+  "au.more": "Older entries",
+  "au.verify": "Verify integrity",
+  "au.csv": "Download CSV",
+  "au.intact": "The trail is intact: every entry chains to the previous one.",
+  "au.broken": "The trail was altered: the chain breaks at entry {n}."
 }

@@ -169,10 +169,54 @@ public static class Endpoints
         });
 
         // ---------- Audit ----------
-        api.MapGet("/audit", async (Authz z, RungVaultDb db, int? take) =>
+        // Filters: action (contains), user (exact), entityType, from/to (dates), before (sequence cursor for the next page).
+        // Dates are applied after reading, in blocks from the newest entry, because SQLite cannot compare them in a query;
+        // entries are ordered by sequence, which follows time.
+        static async Task<List<AuditEntry>> AuditQuery(RungVaultDb db, string? action, string? user, string? entityType, DateTimeOffset? from, DateTimeOffset? to, long? before, int take, bool newestFirst)
+        {
+            IQueryable<AuditEntry> q = db.Audit;
+            if (!string.IsNullOrWhiteSpace(action)) { var a = action.Trim(); q = q.Where(x => x.Action.Contains(a)); }
+            if (!string.IsNullOrWhiteSpace(user)) { var u = user.Trim().ToLowerInvariant(); q = q.Where(x => x.Username == u); }
+            if (!string.IsNullOrWhiteSpace(entityType)) { var t = entityType.Trim(); q = q.Where(x => x.EntityType == t); }
+            if (before is { } b) q = q.Where(x => x.Seq < b);
+            var rows = new List<AuditEntry>();
+            if (from is null && to is null) rows = await q.OrderByDescending(x => x.Seq).Take(take).ToListAsync();
+            else
+            {
+                long? cursor = null;
+                while (rows.Count < take)
+                {
+                    var chunk = await (cursor is { } c ? q.Where(x => x.Seq < c) : q).OrderByDescending(x => x.Seq).Take(1000).ToListAsync();
+                    if (chunk.Count == 0) break;
+                    cursor = chunk[^1].Seq;
+                    rows.AddRange(chunk.Where(x => (from is null || x.At >= from) && (to is null || x.At < to)));
+                    if (from is { } f && chunk[^1].At < f) break;
+                }
+                rows = rows.Take(take).ToList();
+            }
+            if (!newestFirst) rows.Reverse();
+            return rows;
+        }
+        api.MapGet("/audit", async (Authz z, RungVaultDb db, int? take, string? action, string? user, string? entityType, DateTimeOffset? from, DateTimeOffset? to, long? before) =>
         {
             if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
-            return Results.Ok(await db.Audit.OrderByDescending(a => a.Seq).Take(Math.Clamp(take ?? 200, 1, 1000)).ToListAsync());
+            return Results.Ok(await AuditQuery(db, action, user, entityType, from, to, before, Math.Clamp(take ?? 200, 1, 1000), true));
+        });
+        // The same filters as a spreadsheet file. Cells that start like a formula are neutralized.
+        api.MapGet("/audit.csv", async (Authz z, RungVaultDb db, string? action, string? user, string? entityType, DateTimeOffset? from, DateTimeOffset? to) =>
+        {
+            if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
+            var rows = await AuditQuery(db, action, user, entityType, from, to, null, 50_000, false);
+            static string Cell(string? v)
+            {
+                v ??= "";
+                if (v.Length > 0 && "=+-@\t\r".Contains(v[0])) v = "'" + v;
+                return "\"" + v.Replace("\"", "\"\"") + "\"";
+            }
+            var sb = new System.Text.StringBuilder("seq,at,user,action,entityType,entityId,clientId,details\r\n");
+            foreach (var a in rows)
+                sb.Append(string.Join(',', a.Seq, Cell(a.At.ToString("O")), Cell(a.Username), Cell(a.Action), Cell(a.EntityType), Cell(a.EntityId?.ToString()), Cell(a.ClientId?.ToString()), Cell(a.Details))).Append("\r\n");
+            return Results.File(System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(sb.ToString())).ToArray(), "text/csv; charset=utf-8", "rungvault-audit.csv");
         });
         api.MapGet("/audit/verify", async (Authz z, AuditService audit) =>
         {

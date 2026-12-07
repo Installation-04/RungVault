@@ -17,6 +17,7 @@ export interface SyncPreview { toSend: Record<string, number>; bytesToSend: numb
 export interface ConflictVersion { id: string; number: number; comment: string; originalName: string; createdAt: string; sizeBytes: number }
 export interface Conflict { id: string; itemId: string; itemName: string | null; detectedAt: string; server: ConflictVersion; incoming: ConflictVersion; current: string | null }
 export interface MetaConflict { id: string; entityType: string; entityId: string; label: string | null; field: string; serverValue: string | null; incomingValue: string | null; detectedAt: string }
+export interface AuditFilter { action?: string; user?: string; from?: string; to?: string }
 export interface ClientRow { id: string; name: string }
 export interface ReviewComment { id: string; text: string; createdAt: string; authorName?: string }
 export interface Notice { id: string; kind: string; data?: Record<string, string> | null; entityType?: string; entityId?: string; createdAt: string; readAt: string | null }
@@ -64,6 +65,21 @@ export const packApi = {
   },
   importPack: (file: File, password: string) =>
     fetch('/api/rvpack/import', { method: 'POST', headers: { 'X-RvPack-Password': password }, body: file }).then(ok<{ counts: Record<string, number> }>),
+};
+
+const auditQuery = (f: AuditFilter, extra: Record<string, string> = {}) => {
+  const q = new URLSearchParams(extra);
+  if (f.action) q.set('action', f.action);
+  if (f.user) q.set('user', f.user);
+  if (f.from) q.set('from', new Date(f.from).toISOString());
+  if (f.to) q.set('to', new Date(new Date(f.to).getTime() + 86400000).toISOString()); // the whole last day
+  return q.toString();
+};
+
+export const auditApi = {
+  list: (f: AuditFilter, before?: number) => fetch(`/api/audit?${auditQuery(f, { take: '100', ...(before ? { before: String(before) } : {}) })}`).then(ok<AuditRow[]>),
+  csvUrl: (f: AuditFilter) => `/api/audit.csv?${auditQuery(f)}`,
+  verify: () => fetch('/api/audit/verify').then(ok<{ intact: boolean; firstBrokenSeq: number | null }>),
 };
 
 export const api = {

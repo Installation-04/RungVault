@@ -101,6 +101,14 @@ Header `X-RungVault-Sync: 1` on every call; `Authorization: Bearer <deviceId>.<s
 | `GET /api/notifications[?unread=true]`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` | Own notifications |
 | `GET /api/versions/{a}/compare/{b}` | Line diff of two versions of the same item; `422 not_text`, `413 too_large` |
 
+## Audit trail (administrators)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/audit?take&action&user&entityType&from&to&before` | Newest first; `action` matches by substring, `before` is the sequence number of the last entry already shown |
+| `GET /api/audit.csv?action&user&entityType&from&to` | Same filters, oldest first, up to 50,000 rows |
+| `GET /api/audit/verify` | Walks the hash chain; reports the first broken entry |
+
 ## Passwords
 
 | Endpoint | Purpose |
