@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Added
+- `scripts/publish-release.sh` and a manual *Publish release* workflow to publish a draft release after checking its files.
+
 ### Security
 - Test runner (vitest) updated to clear advisories in its dependencies (development only; nothing shipped was affected). `npm audit` and `dotnet list package --vulnerable` report nothing.
 

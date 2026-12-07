@@ -53,3 +53,6 @@ Open <http://127.0.0.1:5080>. For UI development run `npm run dev` in `web/` (pr
 
 ## Code signing (maintainers)
 The release workflow signs `RungVault.exe` and the installer with Authenticode when two repository secrets exist: `WINDOWS_CERT_PFX` (the certificate as a base64-encoded `.pfx`) and `WINDOWS_CERT_PASSWORD`. Signatures are timestamped and verified (`scripts/sign.ps1`). Without the secrets the build still succeeds and the files stay unsigned. No certificate is stored in the repository. This path has not been exercised yet because no certificate has been supplied.
+
+## Publishing a release (maintainers)
+Pushing the tag `vX.Y.Z` (or the branch `release/vX.Y.Z`) builds a **draft** release. To publish it, either run **Actions > Publish release** and enter the version, or `scripts/publish-release.sh X.Y.Z` with the GitHub CLI. Both check that the installer, the portable zip and `SHA256SUMS` are attached, then publish; a version with a suffix (`0.2.0-rc.1`) is published as a pre-release.
