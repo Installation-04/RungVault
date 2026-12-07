@@ -93,7 +93,7 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 
 - [x] **0.1**: organization, device sheets, upload, download and versions (including editing and soft deletion)
 - [x] **0.2**: users, roles, check-out/check-in, audit
-- [x] **0.3**: backup and restore of the database and files (the scheduled-backup settings screen is not built)
+- [x] **0.3**: backup and restore of the database and files
 - [ ] **0.4**: Windows executable and Docker server published (pipeline written; first pre-release `v0.1.0-rc.1` being exercised; binaries are not signed)
 - [x] **0.5**: connected mode and offline synchronization: change log, device tokens, field-level merge of edits, version conflicts, resumable transfers, `.rvpack` transfer packages (not synchronized: review comments, handovers, notifications, lock state)
 - [x] **0.6**: handover, engineering review and notifications (not yet synchronized between installations)

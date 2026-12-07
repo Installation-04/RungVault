@@ -42,6 +42,7 @@ public static class Hosting
                 Provider = cfg["RungVault:Provider"] ?? "sqlite",
             };
         });
+        builder.Services.AddSingleton<BackupScheduleStore>();
         builder.Services.AddSingleton(sp =>
         {
             var cfg = sp.GetRequiredService<IConfiguration>();

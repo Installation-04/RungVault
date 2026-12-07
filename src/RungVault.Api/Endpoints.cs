@@ -124,6 +124,21 @@ public static class Endpoints
         };
         api.MapGet("/backups", async (Authz z, BackupService b) =>
             await z.CheckAsync(Need.Admin) is { } deny ? deny : Results.Ok(b.List()));
+        api.MapGet("/backup-schedule", async (Authz z, BackupScheduleStore st) =>
+        {
+            if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
+            var c = st.Current();
+            return Results.Ok(new BackupScheduleDto(c.Enabled, c.TimeOfDay, c.Keep, st.PasswordConfigured));
+        });
+        api.MapPut("/backup-schedule", async (BackupScheduleDto d, Authz z, BackupScheduleStore st, AuditService audit) =>
+        {
+            if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
+            var s = new BackupScheduleSettings(d.Enabled, d.TimeOfDay, d.Keep);
+            if (!BackupScheduleStore.IsValid(s)) return Results.BadRequest(new { code = "invalid", message = "Time must be HH:mm and keep between 1 and 365." });
+            st.Save(s);
+            await audit.LogAsync(await z.UserAsync(), "backup.schedule", details: $"{(s.Enabled ? "on" : "off")} {s.TimeOfDay} keep {s.Keep}");
+            return Results.Ok(new BackupScheduleDto(s.Enabled, s.TimeOfDay, s.Keep, st.PasswordConfigured));
+        });
         api.MapPost("/backups", async (BackupCreateDto d, Authz z, BackupService b, AuditService audit) =>
         {
             if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
@@ -650,6 +665,7 @@ public sealed record NewUserDto(string Username, string DisplayName, string Pass
 public sealed record AccessDto(List<Guid> ClientIds);
 public sealed record ActiveDto(bool Active);
 public sealed record BackupCreateDto(string? Password);
+public sealed record BackupScheduleDto(bool Enabled, string TimeOfDay, int Keep, bool PasswordConfigured = false);
 public sealed record BackupPasswordDto(string? Password);
 public sealed record BackupRestoreDto(string? Password, string? Confirm);
 public sealed record EquipmentDto(string Name, string? Type, string? Manufacturer, string? Model, string? CatalogNumber,
