@@ -36,7 +36,7 @@ Tagged releases (`vX.Y.Z`, or a pre-release such as `vX.Y.Z-rc.1`, which is mark
 - `SHA256SUMS`: verify with `sha256sum -c SHA256SUMS` (Linux/macOS) or `Get-FileHash` (PowerShell).
 - Docker image `ghcr.io/<owner>/rungvault:X.Y.Z` (the Server edition).
 
-The binaries are **not code-signed** yet (the release workflow signs them as soon as a maintainer provides a certificate, see below), so Windows SmartScreen may warn on first launch; check the checksum before running. No release has been published yet: until then, use the CI artifact or build from source.
+The binaries are **not code-signed** yet (the release workflow signs them as soon as a maintainer provides a certificate, see below), so Windows SmartScreen may warn on first launch; check the checksum before running. Get the files from the **Releases** page of the repository, or build from source.
 
 ## From source
 

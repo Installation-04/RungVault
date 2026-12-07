@@ -18,6 +18,8 @@ Engineering and administrators with access to the customer are notified when a r
 
 **Comments** on a version are kept for good (no edit, no delete). History tab → *Comments*.
 
+![Comments on a version](images/06-comments.png)
+
 ## Notifications
 
 In the application (menu bar, *Notifications*, with the unread count) and, optionally, by e-mail. Messages follow the reader's language in the application; e-mails contain English and French together.
@@ -34,9 +36,13 @@ E-mail is **off unless SMTP is configured**; nothing leaves the machine otherwis
 
 ## Handover
 
+![Hand over work](images/08-handover.png)
+
 *Hand over…* (toolbar, with a device selected): choose a person who can see this customer, write a note (required), tick the current versions and the photos or documents to include. The recipient is notified and finds it under *Notifications → Handovers received*, where they acknowledge it. The sender sees *Handovers sent*. A handover can only include versions and files of the same device.
 
 ## Comparing versions
+
+![Comparison](images/07-compare.png)
 
 History tab → *Compare* on a version. Line-by-line comparison with three lines of context, additions and removals highlighted. Line endings (Windows or Unix) are ignored. Only **text** files can be compared: binary content is refused (`not_text`), and files over 2 MB (`too_large`). Very different files are shown as fully replaced rather than diffed (an upper bound on work and memory). Older single-byte encodings are read as Latin-1.
 
@@ -44,6 +50,6 @@ The comparison is generic text; it does not know any manufacturer's file structu
 
 ## Not yet
 
-- Review states, comments, handovers and notifications are **not** synchronized between installations (they work within one server, or one Local installation).
+- Review comments synchronize between installations; review states travel as a field of the version. Handovers and notifications are **not** synchronized: they address people of one installation.
 - Comparison of structured formats (rungs, tags, parameters) is not done; only text lines.
 - No e-mail digest, no per-user notification settings.

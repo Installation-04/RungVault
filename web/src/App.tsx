@@ -30,6 +30,8 @@ const stateOf = (v: Version) => (typeof v.state === 'number' ? stateKey[v.state]
 export function App() {
   const [locale, setLocale] = useState<Locale>(() => detectLocale(navigator.language));
   const L = (k: string) => t(k, locale);
+  // Built-in device types are translated; a custom type is shown as written.
+  const typeLabel = (k: string) => { const s = L(`type.${k}`); return s === `type.${k}` ? k : s; };
   const [tree, setTree] = useState<TreeClient[]>([]);
   const [sel, setSel] = useState<Sel | null>(null);
   const [eq, setEq] = useState<Equipment | null>(null);
@@ -254,7 +256,7 @@ export function App() {
                         <div className={cls('panel', p.id)} onClick={select({ kind: 'panel', id: p.id, clientId: c.id, siteId: s.id, panelId: p.id })}>▾ {p.name}</div>
                         <ul>{p.equipment.map((e) => (
                           <li key={e.id}>
-                            <div className={cls('equipment', e.id)} onClick={select({ kind: 'equipment', id: e.id, clientId: c.id, siteId: s.id, panelId: p.id })} onDoubleClick={() => setTab('tab.details')}>▫ {e.name} <small>({L(`type.${e.type}`)})</small></div>
+                            <div className={cls('equipment', e.id)} onClick={select({ kind: 'equipment', id: e.id, clientId: c.id, siteId: s.id, panelId: p.id })} onDoubleClick={() => setTab('tab.details')}>▫ {e.name} <small>({typeLabel(e.type)})</small></div>
                           </li>))}
                         </ul>
                       </li>))}
@@ -286,7 +288,7 @@ export function App() {
             {tab === 'tab.details' && (eq ? (
               <dl>
                 {(['type', 'manufacturer', 'model', 'catalogNumber', 'serialNumber', 'firmware', 'ipAddress', 'subnetMask', 'gateway', 'vlan', 'requiredSoftware', 'requiredSoftwareVersion', 'notes'] as const).map((k) => (
-                  <div key={k}><dt>{L(k === 'type' ? 'dlg.type' : `f.${k}`)}</dt><dd>{k === 'type' ? L(`type.${eq.type}`) : String(eq[k] ?? '')}</dd></div>))}
+                  <div key={k}><dt>{L(k === 'type' ? 'dlg.type' : `f.${k}`)}</dt><dd>{k === 'type' ? typeLabel(eq.type) : String(eq[k] ?? '')}</dd></div>))}
               </dl>) : <p className="hint">{L('msg.selectPanelOrDevice')}</p>)}
             {tab === 'tab.history' && (item ? (
               <table>

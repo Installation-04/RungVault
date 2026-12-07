@@ -5,7 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### Added
+- Wiki screenshots (`docs/wiki/images`), produced by `e2e/screenshots/capture.mjs` from fictitious demo data; the user guide is rewritten around them.
 - `scripts/publish-release.sh` and a manual *Publish release* workflow to publish a draft release after checking its files.
+
+### Fixed
+- A custom device type is shown as written instead of a raw translation key.
+- README and wiki no longer say that no release exists or that synchronization is missing.
 
 ### Security
 - Test runner (vitest) updated to clear advisories in its dependencies (development only; nothing shipped was affected). `npm audit` and `dotnet list package --vulnerable` report nothing.

@@ -1,11 +1,13 @@
 # RungVault wiki
 
+![RungVault main window](images/02-main-history.png)
+
 RungVault is a self-hosted vault for industrial automation backups (PLCs, HMIs, drives, managed switches). This wiki documents what is **actually delivered** in the current version; planned features are marked as such.
 
 | Page | Content |
 | --- | --- |
 | [Installation](Installation.md) | Run the Server edition (Docker, or a Linux host or LXC container with the install wizard) or the Windows app, or from source |
-| [User guide](User-guide.md) | Organize, upload, version, download |
+| [User guide](User-guide.md) | A tour of the application, with screenshots |
 | [Backup and restore](Backup-and-restore.md) | Archives, encryption, restore, schedule |
 | [Concepts](Concepts.md) | Hierarchy, versions, states, deduplication |
 | [Configuration](Configuration.md) | Settings and data locations |

@@ -4,7 +4,10 @@
 - Argon2id password hashing (salted, constant-time verification), 10-character minimum, lockout after 5 failures for 5 minutes, failed logins audited.
 - Roles (administrator, engineering, technician, read-only) and per-customer access enforced on the server for every request.
 - Session cookie: HTTP-only, SameSite=Strict, 8 hours sliding; signing keys persisted in the data folder.
-- Append-only, hash-chained audit trail with a verification endpoint; forced unlocks are always audited.
+- Append-only, hash-chained audit trail with a verification endpoint and a filtered viewer with CSV export; forced unlocks are always audited.
+
+![Audit trail](images/12-audit.png)
+
 - Content-addressed storage rejects non-hex hashes (no path traversal); uploaded names are reduced to a base file name.
 - Versions are immutable; deletion is logical.
 - No telemetry; no Internet access needed at runtime; no secrets in the repository.

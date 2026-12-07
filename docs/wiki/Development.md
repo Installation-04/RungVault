@@ -37,3 +37,13 @@ cd e2e && npm ci && npx playwright install chromium && npx playwright test
 ```
 
 Set `CHROMIUM_PATH` to use a browser you already have and `RV_E2E_URL` for another address. Do not leave `src/RungVault.Api/wwwroot` or build output in the source tree, which breaks `dotnet test`.
+
+## Screenshots for this wiki
+
+The images in `docs/wiki/images` are produced by a script, not taken by hand, so they can be redone when the interface changes. `e2e/screenshots/capture.mjs` creates generic, fictitious demo data through the API (never real customers, people or addresses), drives the real interface and saves the pictures. Start the server on an **empty** data folder exactly as for the browser tests above, then:
+
+```
+cd e2e && npm ci && npm run screenshots
+```
+
+The script replaces every picture; review the changes with `git diff --stat docs/wiki/images` before committing. A shot that no longer matches the interface fails the script rather than producing a wrong picture.

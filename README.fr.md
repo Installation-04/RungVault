@@ -29,7 +29,9 @@
 RungVault centralise les programmes et les configurations de vos équipements industriels. Classez-les par client, site, panneau et équipement, conservez chaque version avec son auteur et sa raison de modification, puis retrouvez le bon fichier au moment d'un dépannage.
 
 > [!NOTE]
-> **Projet en conception.** Ce document décrit le produit visé. Aucune version n'est encore publiée. Fonctionnel aujourd'hui : classer clients, sites, panneaux et équipements, téléverser et versionner des fichiers, les retélécharger (voir le [wiki](docs/wiki/Home.md), en anglais). Utilisateurs, rôles et verrous d'extraction fonctionnent; pas encore de synchronisation.
+> **Version 0.1.0.** Première version : l'application Windows et l'édition Serveur (Docker, ou hôte Linux ou conteneur LXC avec un assistant d'installation) fonctionnent, avec la synchronisation entre installations. Les binaires Windows ne sont pas encore signés et la version a peu servi en conditions réelles : considérez-la comme un logiciel jeune. Ce qui est livré et ce qui ne l'est pas figure dans le [wiki](docs/wiki/Home.md) (en anglais) et la [feuille de route](#feuille-de-route).
+
+![Fenêtre principale de RungVault en français](docs/wiki/images/17-main-fr.png)
 
 ## Fonctionnalités visées
 
@@ -124,7 +126,7 @@ RungVault accepte **tout type de fichier**. Les formats ci-dessous seront reconn
 - [x] **0.1** : classement, fiches d'équipement, téléversement, téléchargement et versions (y compris modification et suppression logique)
 - [x] **0.2** : utilisateurs, rôles, extraction et archivage, audit
 - [x] **0.3** : sauvegarde et restauration de la base et des fichiers (l'écran de réglage des sauvegardes planifiées n'est pas fait)
-- [ ] **0.4** : exécutable Windows et serveur Docker publiés (pipeline écrit; première préversion `v0.1.0-rc.1` en cours d'essai; binaires non signés)
+- [x] **0.4** : exécutable Windows et serveur Docker publiés en `v0.1.0` (binaires pas encore signés)
 - [x] **0.5** : mode connecté et synchronisation hors ligne : journal des changements, jetons d'appareil, fusion des modifications champ par champ, conflits de version, transferts reprenables, paquets `.rvpack` (les commentaires de revue se synchronisent; passations, notifications et verrous restent sur une seule installation, par conception)
 - [x] **0.6** : passation, revue par l'ingénierie et notifications (les commentaires se synchronisent; passations et notifications restent sur l'installation où elles sont faites)
 - [x] **0.7** : comparaison des formats texte (comparaison de lignes générique; aucune analyse propre à un format)
