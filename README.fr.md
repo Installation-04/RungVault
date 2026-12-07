@@ -128,7 +128,7 @@ RungVault accepte **tout type de fichier**. Les formats ci-dessous seront reconn
 - [x] **0.5** : mode connecté et synchronisation hors ligne : journal des changements, jetons d'appareil, fusion des modifications champ par champ, conflits de version, transferts reprenables, paquets `.rvpack` (non synchronisés : commentaires de revue, passations, notifications, verrous)
 - [x] **0.6** : passation, revue par l'ingénierie et notifications (pas encore synchronisées entre installations)
 - [x] **0.7** : comparaison des formats texte (comparaison de lignes générique; aucune analyse propre à un format)
-- [ ] **1.0** : version stable et documentation complète (à faire : binaires signés, registre de formats vérifié avec la documentation des fabricants, tests de bout en bout dans le navigateur en CI)
+- [ ] **1.0** : version stable et documentation complète (à faire : binaires signés, registre de formats vérifié avec la documentation des fabricants)
 - [ ] **Après 1.0** : collecte planifiée depuis les équipements (FTP/SFTP, SSH pour les commutateurs), détection des écarts
 
 ## Principes

@@ -22,3 +22,18 @@ cd src/RungVault.Migrations.Postgres && dotnet ef migrations add <Name>
 A test fails if the model and the migrations diverge.
 
 Conventions are in [`CLAUDE.md`](../../CLAUDE.md) and [CONTRIBUTING](../../CONTRIBUTING.md): English text, Conventional Commits, fictitious demo data only, clean-room rule. CI (`.github/workflows/ci.yml`) runs tests, lint, the Docker build on Linux and the Windows publish.
+
+## Browser tests (end to end)
+
+`e2e/` holds Playwright tests that drive the real interface against a running server: first-run setup, building the hierarchy, upload and download, switching to French, the audit viewer and changing a password. CI runs them in the `e2e` job.
+
+To run them locally, publish the server with the web build next to it, start it on an **empty** data folder (the first test creates the administrator), then:
+
+```
+cd web && npm ci && npm run build && cd ..
+dotnet publish src/RungVault.Api -c Release -o /tmp/rv-app && cp -r web/dist /tmp/rv-app/wwwroot
+cd /tmp/rv-app && ASPNETCORE_URLS=http://127.0.0.1:5080 RungVault__DataDir=/tmp/rv-data dotnet RungVault.Api.dll &
+cd e2e && npm ci && npx playwright install chromium && npx playwright test
+```
+
+Set `CHROMIUM_PATH` to use a browser you already have and `RV_E2E_URL` for another address. Do not leave `src/RungVault.Api/wwwroot` or build output in the source tree, which breaks `dotnet test`.

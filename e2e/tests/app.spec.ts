@@ -1,0 +1,88 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const PASSWORD = 'correct-horse-battery';
+const CHANGED = 'a-different-long-password';
+
+const fill = (p: Page, label: string, v: string) => p.getByLabel(label, { exact: false }).first().fill(v);
+const ok = (p: Page) => p.getByRole('button', { name: 'OK' }).click();
+
+test.describe.configure({ mode: 'serial' });
+
+test('first run: create the administrator, build the hierarchy, upload and download a file', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+
+  await expect(page.getByText('Create the administrator account')).toBeVisible();
+  await fill(page, 'Username', 'admin');
+  await fill(page, 'Display name', 'Site Admin');
+  await fill(page, 'Password', PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+
+  await page.getByRole('button', { name: 'New customer' }).click(); await fill(page, 'Name', 'Customer A'); await ok(page);
+  await page.getByText('Customer A').click();
+  await page.getByRole('button', { name: 'New site' }).click(); await fill(page, 'Name', 'Plant 1'); await ok(page);
+  await page.getByText('Plant 1').click();
+  await page.getByRole('button', { name: 'New panel' }).click(); await fill(page, 'Name', 'Panel P1'); await ok(page);
+  await page.getByText('Panel P1').click();
+  await page.getByRole('button', { name: 'New device' }).click(); await fill(page, 'Name', 'PLC-01'); await fill(page, 'Manufacturer', 'Acme'); await ok(page);
+  await page.getByText('PLC-01').click();
+  await page.getByRole('button', { name: 'New item' }).click(); await fill(page, 'Name', 'Line1.ACD'); await ok(page);
+  await page.getByRole('cell', { name: 'Line1.ACD' }).click();
+
+  await page.getByRole('button', { name: 'Upload' }).click();
+  await page.setInputFiles('input[type=file]', { name: 'Line1.ACD', mimeType: 'application/octet-stream', buffer: Buffer.from('hello vault') });
+  await fill(page, 'Comment', 'Initial backup'); await ok(page);
+  await page.getByRole('tab', { name: 'History' }).click();
+  await expect(page.getByText('Initial backup')).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download' }).click()]);
+  expect(download.suggestedFilename()).toBe('Line1.ACD');
+  expect(readFileSync((await download.path())!, 'utf8')).toBe('hello vault');
+  expect(errors).toEqual([]);
+});
+
+test('the interface switches to French and back', async ({ page }) => {
+  await page.goto('/');
+  await fill(page, 'Username', 'admin'); await fill(page, 'Password', PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByLabel('Language').selectOption('fr-CA');
+  await expect(page.getByRole('button', { name: 'Nouveau client' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fermer la session' })).toBeVisible();
+  await page.getByLabel('Langue').selectOption('en');
+  await expect(page.getByRole('button', { name: 'New customer' })).toBeVisible();
+});
+
+test('an administrator reads the audit trail and its integrity check passes', async ({ page }) => {
+  await page.goto('/');
+  await fill(page, 'Username', 'admin'); await fill(page, 'Password', PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Audit', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Audit trail' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'login', exact: true }).first()).toBeVisible();
+  await page.getByPlaceholder('Action').fill('login');
+  await page.getByRole('button', { name: 'Filter' }).click();
+  await page.getByRole('button', { name: 'Verify integrity' }).click();
+  await expect(page.getByText('The trail is intact')).toBeVisible();
+});
+
+test('changing the password: the old one stops working, the new one signs in', async ({ page }) => {
+  await page.goto('/');
+  await fill(page, 'Username', 'admin'); await fill(page, 'Password', PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Password', exact: true }).click();
+  await fill(page, 'Current password', PASSWORD);
+  await page.getByLabel('New password (at least', { exact: false }).fill(CHANGED);
+  await page.getByLabel('New password again').fill(CHANGED);
+  await ok(page);
+  await expect(page.getByRole('dialog', { name: 'Change password' })).toBeHidden();
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await fill(page, 'Username', 'admin'); await fill(page, 'Password', PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('Invalid username or password.')).toBeVisible();
+  await fill(page, 'Password', CHANGED);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+});
