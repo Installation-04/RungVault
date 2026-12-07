@@ -58,6 +58,8 @@ Send `revoked.rvrev` to the customers concerned (the lists are cumulative). Onli
 
 ## Online activation (optional)
 
+A ready-made service implementing this contract is in `tools/RungVault.ActivationService` (codes, plans, activation limits, logs, revocation list, purchase webhook, Dockerfile): see its README. You can use it as is or adapt it to your site.
+
 Offline files always work. If you also want the **Activate online** button, run an HTTPS endpoint and set its address in `ProductInfo.ActivationUrl` (or per installation with the setting `RungVault:License:ActivationUrl`). Contract:
 
 ```
