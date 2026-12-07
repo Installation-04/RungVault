@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\tools\RungVault.ActivationService\RungVault.ActivationService.csproj" />
     <ProjectReference Include="..\..\tools\RungVault.LicenseTool\RungVault.LicenseTool.csproj" />
     <ProjectReference Include="..\..\src\RungVault.Infrastructure\RungVault.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\RungVault.Api\RungVault.Api.csproj" />
