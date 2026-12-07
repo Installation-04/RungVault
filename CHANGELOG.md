@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - License changed from MIT to a proprietary, source-available license (all rights reserved). Earlier published versions remain under MIT for those who already obtained them.
 
 ### Added
+- Review comments now synchronize between installations (sync protocol 2: builds from before this change must be updated on both sides).
 - Automatic daily backup schedule editable in the Backups dialog (`GET/PUT /api/backup-schedule`); applies without a restart and is audited. The encryption password stays in the server configuration.
 - `scripts/install-linux.sh`: bilingual installation wizard for a Debian/Ubuntu host or LXC container (SQLite or PostgreSQL, systemd service, upgrade, uninstall); checked by `shellcheck` in CI.
 - Optional Authenticode signing in the release workflow (secrets `WINDOWS_CERT_PFX`, `WINDOWS_CERT_PASSWORD`); unsigned builds are unchanged. Not exercised yet: no certificate available.

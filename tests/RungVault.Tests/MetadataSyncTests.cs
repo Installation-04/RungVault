@@ -31,6 +31,40 @@ public sealed class MetadataSyncTests : IDisposable
         new { name = "PLC-01", type = "plc", firmware, ipAddress = ip, notes };
 
     [Fact]
+    public async Task Review_comments_travel_both_ways_once_and_in_order()
+    {
+        var (a, b, server, _, _, _, version) = await SharedAsync();
+        (await a.Admin.PostAsJsonAsync($"/api/versions/{version}/comments", new { text = "Check the timer preset" })).EnsureSuccessStatusCode();
+        await a.SyncAsync(); await b.SyncAsync();
+        (await b.Admin.PostAsJsonAsync($"/api/versions/{version}/comments", new { text = "Fixed in rev B" })).EnsureSuccessStatusCode();
+        await b.SyncAsync(); await a.SyncAsync();
+        // A second round changes nothing: no bounce, no duplicate.
+        await a.SyncAsync(); await b.SyncAsync();
+
+        foreach (var http in new[] { server, a.Admin, b.Admin })
+        {
+            var rows = await http.GetFromJsonAsync<JsonElement>($"/api/versions/{version}/comments");
+            Assert.Equal("Check the timer preset|Fixed in rev B", string.Join("|", rows.EnumerateArray().Select(r => r.GetProperty("text").GetString())));
+        }
+        Assert.Equal(2, await a.CountAsync<RungVault.Domain.ReviewComment>());
+    }
+
+    [Fact]
+    public async Task A_comment_on_a_local_only_customer_stays_on_the_machine()
+    {
+        var server = await _server.AdminAsync();
+        var a = await PeerAsync();
+        var (client, item) = await TestApp.BuildAsync(a.Admin);
+        (await TestApp.UploadAsync(a.Admin, item, "secret program")).EnsureSuccessStatusCode();
+        var version = (await a.Admin.GetFromJsonAsync<JsonElement>($"/api/items/{item}/versions"))[0].GetProperty("id").GetGuid();
+        await a.WithClientAsync(async (_, db) => { (await db.Clients.SingleAsync(c => c.Id == client)).LocalOnly = true; await db.SaveChangesAsync(); return 0; });
+        (await a.Admin.PostAsJsonAsync($"/api/versions/{version}/comments", new { text = "private note" })).EnsureSuccessStatusCode();
+        await a.ConnectAsync(); await a.SyncAsync();
+        Assert.DoesNotContain("private note", await server.GetStringAsync("/api/clients"));
+        Assert.Equal(HttpStatusCode.NotFound, (await server.GetAsync($"/api/versions/{version}/comments")).StatusCode);
+    }
+
+    [Fact]
     public async Task Edits_to_different_fields_of_the_same_row_are_both_kept()
     {
         var (a, b, server, _, eq, _, _) = await SharedAsync();
