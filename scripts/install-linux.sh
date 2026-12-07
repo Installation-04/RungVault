@@ -321,7 +321,14 @@ setup_postgres() {
   step step_db
   apt_install postgresql
   [ "$DRY" = 1 ] && { PG_CONN="Host=127.0.0.1;Database=rungvault;Username=rungvault;Password=<generated>"; return; }
-  if have_systemd; then systemctl enable --now postgresql >/dev/null 2>&1 || true; fi
+  if have_systemd; then
+    systemctl enable --now postgresql >/dev/null 2>&1 || true
+  elif command -v pg_lsclusters >/dev/null; then
+    # No systemd (a minimal container): start the clusters Debian created.
+    pg_lsclusters -h | while read -r ver name _; do pg_ctlcluster "$ver" "$name" start 2>/dev/null || true; done
+  fi
+  # The cluster may need a moment before it accepts connections.
+  for _ in $(seq 1 20); do runuser -u postgres -- psql -tAc 'SELECT 1' >/dev/null 2>&1 && break; sleep 1; done
   # Reuse the password of an earlier run so that a reconfiguration does not lock the service out.
   local pw=""
   if [ -f "$ENV_FILE" ]; then

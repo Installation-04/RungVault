@@ -23,7 +23,7 @@ It asks, in English or French, for the install and data folders, the database (S
 
 Run it again to upgrade (the previous program is kept in `app.prev`), or `--help` for every option for unattended use (`--yes --db sqlite --port 8080 ...`, `--dry-run`). `uninstall` keeps the data folder and the database; `uninstall --purge` also deletes the data folder after a typed confirmation. Back up the data folder (or use the encrypted backup in the application) before an upgrade.
 
-Tested: build, install, start, upgrade and uninstall with SQLite, on Debian-family Linux without `systemd` (the service file and the local PostgreSQL provisioning are written but have not been run end to end). It is not run in CI beyond `shellcheck`.
+Tested: build, install, start, upgrade and uninstall with SQLite, and the local PostgreSQL path (role and database created, migrations applied, service answering), on Debian-family Linux without `systemd`. The `systemd` unit is written but has not been run end to end. It is not run in CI beyond `shellcheck`.
 
 ## Windows app (Local edition)
 
