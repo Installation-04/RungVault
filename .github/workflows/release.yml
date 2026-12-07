@@ -1,8 +1,14 @@
 name: Release
 # Push a tag vX.Y.Z (matching <Version> in Directory.Build.props) to build a DRAFT release.
 # A pre-release tag such as vX.Y.Z-rc.1 is accepted when X.Y.Z matches; it is published as a pre-release.
+# Where tags cannot be pushed, a branch named release/vX.Y.Z (or release/vX.Y.Z-rc.N) does the same: the release is
+# created as a draft for that tag name.
 on:
-  push: { tags: ["v*.*.*"] }
+  push:
+    tags: ["v*.*.*"]
+    branches: ["release/v*.*.*"]
+env:
+  TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || replace(github.ref_name, 'release/', '') }}
 permissions:
   contents: write
   packages: write
@@ -19,8 +25,8 @@ jobs:
         shell: bash
         run: |
           v=$(sed -n 's|.*<Version>\(.*\)</Version>.*|\1|p' Directory.Build.props)
-          case "${GITHUB_REF_NAME}" in "v$v"|"v$v"-*) ;; *) echo "Tag ${GITHUB_REF_NAME} does not match Version $v"; exit 1;; esac
-          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          case "${TAG}" in "v$v"|"v$v"-*) ;; *) echo "Tag ${TAG} does not match Version $v"; exit 1;; esac
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
       - run: npm ci && npm run build
         working-directory: web
       - run: dotnet publish src/RungVault.Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
@@ -47,7 +53,7 @@ jobs:
       - name: Build and push
         run: |
           image=ghcr.io/$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
-          v=${GITHUB_REF_NAME#v}
+          v=${TAG#v}
           docker build -t "$image:$v" .
           docker push "$image:$v"
   release:
@@ -61,8 +67,8 @@ jobs:
       - name: Draft release
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
-          v=${GITHUB_REF_NAME#v}
+          v=${TAG#v}
           base=${v%%-*}
           notes=$(awk -v v="$base" '$0 ~ "^## \\["v"\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md)
           pre=""; [ "$v" != "$base" ] && pre="--prerelease"
-          gh release create "$GITHUB_REF_NAME" dist/* --draft $pre --title "RungVault $v" --notes "${notes:-See CHANGELOG.md}"
+          gh release create "$TAG" dist/* --draft $pre --target "$GITHUB_SHA" --title "RungVault $v" --notes "${notes:-See CHANGELOG.md}"
