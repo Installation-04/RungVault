@@ -24,11 +24,12 @@ public sealed class TestApp : IDisposable
     private readonly string? _pgAdmin = Environment.GetEnvironmentVariable("RV_TEST_POSTGRES");
     private readonly string _pgDb = "rvtest_" + Guid.NewGuid().ToString("N");
 
-    public TestApp(bool? postgres = null)
+    public TestApp(bool? postgres = null, IReadOnlyDictionary<string, string?>? extraSettings = null)
     {
         UsePostgres = postgres ?? DefaultPostgres;
         Directory.CreateDirectory(Dir);
         var settings = new Dictionary<string, string?> { ["RungVault:DataDir"] = Dir };
+        foreach (var (k, v) in extraSettings ?? new Dictionary<string, string?>()) settings[k] = v;
         if (UsePostgres)
         {
             var admin = new NpgsqlConnectionStringBuilder(_pgAdmin ?? throw new InvalidOperationException("RV_TEST_POSTGRES is not set"));

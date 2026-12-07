@@ -8,6 +8,7 @@ Settings use ASP.NET Core configuration (environment variables with `__`, or `ap
 | `RungVault:DataDir` | `.` (Windows app: `%LOCALAPPDATA%\RungVault`) | Folder for the SQLite file and blobs |
 | `RungVault:ConnectionString` | `Data Source=<DataDir>/rungvault.db` | Database connection |
 | `RungVault:BlobRoot` | `<DataDir>/blobs` | File storage folder |
+| `RungVault:License:Dir` | `<DataDir>/license` | License file, installation identifier, evaluation start, revocations (see [Licensing](Licensing.md)) |
 | `RungVault:Sync:DeviceIdleDays` | 90 | Server: a device unseen for longer is refused (`device_expired`) |
 | `RungVault:Sync:MaxOfflineDays` | 90 | Connected installation: locks itself when offline for longer; `0` disables (see [Sync](Sync.md)) |
 | `ForwardedHeaders_Enabled` / `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | off | Trust the reverse proxy's `X-Forwarded-*` headers so the session cookie is `Secure` (see [HTTPS](HTTPS.md)) |

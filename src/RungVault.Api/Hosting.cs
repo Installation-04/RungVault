@@ -1,16 +1,20 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using RungVault.Application;
 using RungVault.Infrastructure;
+using RungVault.Domain.Licensing;
 using RungVault.Infrastructure.Backup;
+using RungVault.Infrastructure.Licensing;
 
 namespace RungVault.Api;
 
 /// <summary>Shared composition used by the Server edition and the Windows desktop host.</summary>
 public static class Hosting
 {
-    public static void AddRungVault(this WebApplicationBuilder builder, string? defaultDataDir = null)
+    /// <param name="edition">"server" or "local" (the Windows app). Licenses can be limited to one edition.</param>
+    public static void AddRungVault(this WebApplicationBuilder builder, string? defaultDataDir = null, string edition = Editions.Server)
     {
         // Settings are read lazily (at service resolution) so host configuration overrides, e.g. in tests, apply.
         builder.Services.AddDbContext<RungVaultDb>((sp, o) =>
@@ -43,6 +47,24 @@ public static class Hosting
             };
         });
         builder.Services.AddSingleton<BackupScheduleStore>();
+        builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton(sp =>
+        {
+            var cfg = sp.GetRequiredService<IConfiguration>();
+            var keys = ProductInfo.TrustedPublicKeys.ToDictionary(k => k.Key, k => Convert.FromBase64String(k.Value));
+            // Extra trusted keys (for tests and development only): in production the keys inside the application are the only ones.
+            if (sp.GetRequiredService<IHostEnvironment>().IsDevelopment())
+                foreach (var k in cfg.GetSection("RungVault:License:PublicKeys").GetChildren().Where(c => !string.IsNullOrEmpty(c.Value)))
+                    keys[k.Key] = Convert.FromBase64String(k.Value!);
+            return new LicenseOptions
+            {
+                Dir = cfg["RungVault:License:Dir"] ?? Path.Combine(DataDir(cfg, defaultDataDir), "license"),
+                Edition = cfg["RungVault:Edition"] ?? edition,
+                Keys = keys,
+            };
+        });
+        builder.Services.AddSingleton<LicenseService>();
+        builder.Services.AddScoped<LicenseGate>();
         builder.Services.AddSingleton(sp =>
         {
             var cfg = sp.GetRequiredService<IConfiguration>();
@@ -112,13 +134,14 @@ public static class Hosting
         app.UseDefaultFiles();
         app.UseStaticFiles();
         app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
-        app.MapGet("/api/version", () => Results.Ok(new { version = "0.1.0", syncApi = SyncModel.Protocol }));
+        app.MapGet("/api/version", () => Results.Ok(new { version = ProductInfo.Version, syncApi = SyncModel.Protocol }));
         app.MapVaultEndpoints();
         app.MapCollabEndpoints();
         app.MapEditEndpoints();
         app.MapPackEndpoints();
         app.MapSyncEndpoints();
         app.MapConnectionEndpoints();
+        app.MapLicenseEndpoints();
         app.MapFallbackToFile("index.html");
     }
 }

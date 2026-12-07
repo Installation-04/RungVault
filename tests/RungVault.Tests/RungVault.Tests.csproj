@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\tools\RungVault.LicenseTool\RungVault.LicenseTool.csproj" />
     <ProjectReference Include="..\..\src\RungVault.Infrastructure\RungVault.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\RungVault.Api\RungVault.Api.csproj" />
     <ProjectReference Include="..\..\src\RungVault.Migrations.Sqlite\RungVault.Migrations.Sqlite.csproj" />

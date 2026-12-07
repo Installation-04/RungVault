@@ -10,3 +10,5 @@ publish/
 secrets/
 .env
 src/RungVault.Api/wwwroot/
+*.private.key
+*.rvkey

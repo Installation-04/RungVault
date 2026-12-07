@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using RungVault.Application;
 using RungVault.Domain;
+using RungVault.Domain.Licensing;
 using RungVault.Infrastructure;
 using RungVault.Infrastructure.Backup;
 
@@ -71,9 +72,10 @@ public static class Endpoints
                 ClientIds = access.Where(a => a.UserId == u.Id).Select(a => a.ClientId),
             }));
         });
-        api.MapPost("/users", async (NewUserDto d, Authz z, AuthService auth) =>
+        api.MapPost("/users", async (NewUserDto d, Authz z, AuthService auth, LicenseGate gate) =>
         {
             if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
+            if (await gate.CheckAsync(LimitKind.Users) is { } over) return over;
             if (!Enum.TryParse<Role>(d.Role, true, out var role)) return Results.BadRequest("invalid role");
             try
             {
@@ -101,13 +103,14 @@ public static class Endpoints
             catch (ArgumentException) { return Results.BadRequest(new { code = "password_too_short", min = AuthService.MinPasswordLength }); }
             return Results.NoContent();
         });
-        api.MapPost("/users/{id:guid}/active", async (Guid id, ActiveDto d, Authz z, RungVaultDb db, AuditService audit) =>
+        api.MapPost("/users/{id:guid}/active", async (Guid id, ActiveDto d, Authz z, RungVaultDb db, AuditService audit, LicenseGate gate) =>
         {
             if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
             var admin = await z.UserAsync();
             if (admin!.Id == id && !d.Active) return Results.BadRequest("You cannot deactivate yourself.");
             var u = await db.Users.FindAsync(id);
             if (u is null) return Results.NotFound();
+            if (d.Active && !u.IsActive && await gate.CheckAsync(LimitKind.Users) is { } over) return over;
             u.IsActive = d.Active; await db.SaveChangesAsync();
             await audit.LogAsync(admin, d.Active ? "user.activate" : "user.deactivate", "user", id, details: u.Username);
             return Results.NoContent();
@@ -281,9 +284,10 @@ public static class Endpoints
             var allowed = z.Allowed;
             return Results.Ok(await db.Clients.Where(c => allowed == null || allowed.Contains(c.Id)).OrderBy(c => c.Name).ToListAsync());
         });
-        api.MapPost("/clients", async (NameDto d, Authz z, RungVaultDb db, AuditService audit) =>
+        api.MapPost("/clients", async (NameDto d, Authz z, RungVaultDb db, AuditService audit, LicenseGate gate) =>
         {
             if (await z.CheckAsync(Need.Write) is { } deny) return deny;
+            if (await gate.CheckAsync(LimitKind.Clients) is { } over) return over;
             if (string.IsNullOrWhiteSpace(d.Name)) return Results.BadRequest("name required");
             var u = (await z.UserAsync())!;
             var c = new Client { Name = d.Name.Trim() };
@@ -342,10 +346,11 @@ public static class Endpoints
             if (await z.CheckAsync(Need.Read, await z.ClientOfPanel(id), true) is { } deny) return deny;
             return Results.Ok(await db.Equipment.Where(e => e.PanelId == id).OrderBy(e => e.Name).ToListAsync());
         });
-        api.MapPost("/panels/{id:guid}/equipment", async (Guid id, EquipmentDto d, Authz z, RungVaultDb db, AuditService audit) =>
+        api.MapPost("/panels/{id:guid}/equipment", async (Guid id, EquipmentDto d, Authz z, RungVaultDb db, AuditService audit, LicenseGate gate) =>
         {
             var cid = await z.ClientOfPanel(id);
             if (await z.CheckAsync(Need.Write, cid, true) is { } deny) return deny;
+            if (await gate.CheckAsync(LimitKind.Devices) is { } over) return over;
             if (string.IsNullOrWhiteSpace(d.Name)) return Results.BadRequest("name required");
             var e = new Equipment
             {

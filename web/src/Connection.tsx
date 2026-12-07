@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, HttpError, type ClientRow, type ConnStatus, type SyncPreview } from './api';
+import { errorText } from './errors';
 import { t, type Locale } from './i18n';
 
 const fmtSize = (n: number) => (n > 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n > 1024 ? `${(n / 1024).toFixed(1)} KB` : `${n} B`);
@@ -24,7 +25,7 @@ export function Connection({ locale, onClose, onSynced }: { locale: Locale; onCl
 
   const explain = (e: unknown) => {
     if (e instanceof HttpError && e.code) { const k = `cx.err.${e.code}`; const m = L(k); if (m !== k) return m; }
-    return (e as Error).message;
+    return errorText(e, locale);
   };
   const guard = async (p: () => Promise<void>) => {
     setErr(''); setMsg(''); setBusy(true);

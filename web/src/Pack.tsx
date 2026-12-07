@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, packApi, type ClientRow } from './api';
+import { errorText } from './errors';
 import { t, type Locale } from './i18n';
 
 export function Pack({ locale, onClose, onImported }: { locale: Locale; onClose: () => void; onImported: () => void }) {
@@ -16,7 +17,7 @@ export function Pack({ locale, onClose, onImported }: { locale: Locale; onClose:
   const toggle = (id: string) => setChosen((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const run = async (f: () => Promise<void>) => {
     setErr(''); setMsg(''); setBusy(true);
-    try { await f(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    try { await f(); } catch (e) { setErr(errorText(e, locale)); } finally { setBusy(false); }
   };
   const doExport = () => run(async () => {
     const blob = await packApi.exportPack([...chosen], pw);
