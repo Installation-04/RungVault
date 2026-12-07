@@ -47,3 +47,7 @@ cd e2e && npm ci && npm run screenshots
 ```
 
 The script replaces every picture; review the changes with `git diff --stat docs/wiki/images` before committing. A shot that no longer matches the interface fails the script rather than producing a wrong picture.
+
+## Publishing the wiki
+
+`docs/wiki` is the source of truth. The `wiki` workflow (on every change to `docs/wiki` on `main`, or by hand) runs `scripts/build_wiki.py`, which rewrites page links for GitHub's wiki, generates the sidebar from the table in Home, and pushes to the `<repo>.wiki` repository. Do not edit the Wiki tab directly: the next sync overwrites it. The wiki repository exists once its first page has been created in the Wiki tab.
