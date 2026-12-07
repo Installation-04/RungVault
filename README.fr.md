@@ -121,14 +121,14 @@ RungVault accepte **tout type de fichier**. Les formats ci-dessous seront reconn
 
 ## Feuille de route
 
-- [ ] **0.1** : classement, fiches d'équipement, téléversement, téléchargement et versions
-- [ ] **0.2** : utilisateurs, rôles, extraction et archivage, audit
-- [ ] **0.3** : sauvegarde et restauration de la base et des fichiers
-- [ ] **0.4** : exécutable Windows et serveur Docker publiés
-- [ ] **0.5** : mode connecté et synchronisation hors ligne (moteur, écrans et fusion des métadonnées faits ; `.rvpack` et reprise des transferts faits)
-- [ ] **0.6** : passation, revue par l'ingénierie et notifications
-- [ ] **0.7** : comparaison des formats texte
-- [ ] **1.0** : version stable et documentation complète
+- [x] **0.1** : classement, fiches d'équipement, téléversement, téléchargement et versions (y compris modification et suppression logique)
+- [x] **0.2** : utilisateurs, rôles, extraction et archivage, audit
+- [x] **0.3** : sauvegarde et restauration de la base et des fichiers (l'écran de réglage des sauvegardes planifiées n'est pas fait)
+- [ ] **0.4** : exécutable Windows et serveur Docker publiés (pipeline écrit; première préversion `v0.1.0-rc.1` en cours d'essai; binaires non signés)
+- [x] **0.5** : mode connecté et synchronisation hors ligne : journal des changements, jetons d'appareil, fusion des modifications champ par champ, conflits de version, transferts reprenables, paquets `.rvpack` (non synchronisés : commentaires de revue, passations, notifications, verrous; l'application locale ne se verrouille pas seule après une longue période hors ligne)
+- [x] **0.6** : passation, revue par l'ingénierie et notifications (pas encore synchronisées entre installations)
+- [x] **0.7** : comparaison des formats texte (comparaison de lignes générique; aucune analyse propre à un format)
+- [ ] **1.0** : version stable et documentation complète (à faire : binaires signés, registre de formats vérifié avec la documentation des fabricants, changement et réinitialisation de mot de passe, visionneuse d'audit globale, guide HTTPS, tests de bout en bout dans le navigateur en CI)
 - [ ] **Après 1.0** : collecte planifiée depuis les équipements (FTP/SFTP, SSH pour les commutateurs), détection des écarts
 
 ## Principes

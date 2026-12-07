@@ -91,14 +91,14 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 
 ## Roadmap
 
-- [ ] **0.1**: organization, device sheets, upload, download and versions
-- [ ] **0.2**: users, roles, check-out/check-in, audit
-- [ ] **0.3**: backup and restore of the database and files
-- [ ] **0.4**: Windows executable and Docker server published (pipeline written, first tagged release pending)
-- [ ] **0.5**: connected mode and offline synchronization (API, engine, screens and metadata merge done; remaining: signed binaries, first release)
+- [x] **0.1**: organization, device sheets, upload, download and versions (including editing and soft deletion)
+- [x] **0.2**: users, roles, check-out/check-in, audit
+- [x] **0.3**: backup and restore of the database and files (the scheduled-backup settings screen is not built)
+- [ ] **0.4**: Windows executable and Docker server published (pipeline written; first pre-release `v0.1.0-rc.1` being exercised; binaries are not signed)
+- [x] **0.5**: connected mode and offline synchronization: change log, device tokens, field-level merge of edits, version conflicts, resumable transfers, `.rvpack` transfer packages (not synchronized: review comments, handovers, notifications, lock state; the local app does not lock itself after a long offline period)
 - [x] **0.6**: handover, engineering review and notifications (not yet synchronized between installations)
 - [x] **0.7**: text comparison of versions (generic line diff; no format-aware parsing)
-- [ ] **1.0**: stable release and complete documentation
+- [ ] **1.0**: stable release and complete documentation (open: signed binaries, format registry checked against vendor documentation, password change/reset, global audit viewer, HTTPS guidance, browser end-to-end tests in CI)
 - [ ] **After 1.0**: scheduled collection from devices (FTP/SFTP, SSH for switches), drift detection
 
 ## Principles
