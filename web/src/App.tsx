@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, HttpError, RESUMABLE_THRESHOLD, uploadResumable, type AuditRow, type Equipment, type Item, type Me, type TreeClient, type Version } from './api';
+import { api, HttpError, RESUMABLE_THRESHOLD, uploadResumable, type AuditRow, type Equipment, type Item, type LicenseView, type Me, type TreeClient, type Version } from './api';
 import { Login } from './Login';
 import { Users } from './Users';
 import { Backups } from './Backups';
+import { License, licenseNotice } from './License';
+import { errorText } from './errors';
 import { Connection } from './Connection';
 import { Pack } from './Pack';
 import { Audit } from './Audit';
@@ -44,6 +46,8 @@ export function App() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [showUsers, setShowUsers] = useState(false);
   const [showBackups, setShowBackups] = useState(false);
+  const [showLicense, setShowLicense] = useState(false);
+  const [lic, setLic] = useState<LicenseView | null>(null);
   const [showConn, setShowConn] = useState(false);
   const [showPack, setShowPack] = useState(false);
   const [showAudit, setShowAudit] = useState(false);
@@ -60,6 +64,7 @@ export function App() {
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
 
   useEffect(() => { api.me().then(setMe).catch(() => setMe(null)); }, []);
+  useEffect(() => { if (me) api.license().then(setLic).catch(() => setLic(null)); }, [me]);
   const expired = (e: unknown) => { if (e instanceof HttpError && e.status === 401) { setMe(null); return true; } return false; };
 
   const loadTree = useCallback(() => me ? api.tree().then(setTree).catch((e) => { if (!expired(e)) setStatus(`${L('msg.error')}: ${e.message}`); }) : Promise.resolve(), [me]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -76,7 +81,7 @@ export function App() {
   useEffect(() => { if (item && tab === 'tab.audit') api.itemAudit(item.id).then(setAudit).catch(() => setAudit([])); }, [item, tab, versions]);
 
   const run = async (p: Promise<unknown>, after?: () => void) => {
-    try { await p; after?.(); } catch (e) { if (e instanceof HttpError && e.code === 'offline_expired') setStatus(L('msg.offlineExpired')); else if (!expired(e)) setStatus(`${L('msg.error')}: ${(e as Error).message}`); }
+    try { await p; after?.(); } catch (e) { if (e instanceof HttpError && e.code === 'offline_expired') setStatus(L('msg.offlineExpired')); else if (!expired(e)) { setStatus(`${L('msg.error')}: ${errorText(e, locale)}`); if (e instanceof HttpError && e.status === 402) api.license().then(setLic).catch(() => undefined); } }
   };
   const refreshItems = () => sel && api.items(sel.id).then(setItems);
   const countConflicts = useCallback(() => { if (me) Promise.all([api.conflicts(), api.metaConflicts()]).then(([c, m]) => setConflictCount(c.length + m.length)).catch(() => setConflictCount(0)); }, [me]);
@@ -213,6 +218,7 @@ export function App() {
         <button className="link" onClick={() => setShowAccount(true)}>{L('pw.tool')}</button>
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowUsers(true)}>{L('tb.users')}</button>}
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowBackups(true)}>{L('bk.tool')}</button>}
+        {me?.role === 'Admin' && <button className="link" onClick={() => setShowLicense(true)}>{L('lic.tool')}</button>}
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowAudit(true)}>{L('au.tool')}</button>}
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowConn(true)}>{L('cx.tool')}</button>}
         <button className="link" onClick={() => setShowPack(true)}>{L('pk.tool')}</button>
@@ -224,6 +230,7 @@ export function App() {
           {locales.map((l) => <option key={l} value={l}>{l}</option>)}
         </select>
       </nav>
+      {licenseNotice(lic, L) && <div className="banner" role="status">{licenseNotice(lic, L)}{me?.role === 'Admin' && <> <button className="link" onClick={() => setShowLicense(true)}>{L('lic.tool')}</button></>}</div>}
       <div className="toolbar">
         <button onClick={newClient} disabled={!canWrite}>{L('tb.newClient')}</button>
         <button onClick={newSite} disabled={!canWrite}>{L('tb.newSite')}</button>
@@ -324,6 +331,7 @@ export function App() {
       {showPack && <Pack locale={locale} onClose={() => setShowPack(false)} onImported={() => { void refreshAfterSync(); }} />}
       {showConn && <Connection locale={locale} onClose={() => setShowConn(false)} onSynced={() => { void refreshAfterSync(); }} />}
       {showConflicts && <Conflicts locale={locale} onClose={() => setShowConflicts(false)} onResolved={() => { void refreshAfterSync(); }} />}
+      {showLicense && <License locale={locale} onClose={() => setShowLicense(false)} onChanged={setLic} />}
       {showBackups && <Backups locale={locale} onClose={() => setShowBackups(false)} onRestored={() => { setShowBackups(false); setMe(null); setTree([]); setSel(null); }} />}
       {manifestFor && <ManifestView versionId={manifestFor} locale={locale} onClose={() => setManifestFor(null)} />}
       {showUsers && <Users locale={locale} clients={tree} onClose={() => setShowUsers(false)} />}

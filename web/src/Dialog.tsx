@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { errorText } from './errors';
 import { t, type Locale } from './i18n';
 
 export interface Field { key: string; label: string; type?: 'text' | 'select' | 'file' | 'number'; options?: string[]; optionLabel?: (o: string) => string; required?: boolean }
@@ -14,7 +15,7 @@ export function Dialog({ title, fields, locale, initial, onCancel, onSubmit }: {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setErr('');
-    try { await onSubmit(values, file); } catch (x) { setErr((x as Error).message); setBusy(false); }
+    try { await onSubmit(values, file); } catch (x) { setErr(errorText(x, locale)); setBusy(false); }
   };
   const input = (f: Field): ReactNode => {
     if (f.type === 'file') return <input type="file" required onChange={(e) => setFile(e.target.files?.[0])} />;

@@ -1,0 +1,62 @@
+# Licensing
+
+RungVault is commercial software. This page explains what a license does, what happens without one, and how to activate one, including on a computer without Internet.
+
+## What you can always do
+
+Whatever the license state, **nothing is hidden or deleted**. You can always read, download, export, back up and restore your data, and sign in. A missing, expired or refused license only limits what you can **create**.
+
+## States
+
+| State | When | What applies |
+| --- | --- | --- |
+| Evaluation | The first 30 days after the first start, without a license | Everything is unlocked, with no limits |
+| Licensed | A valid license is installed | The limits and modules of the license |
+| Grace period | The license ended less than 30 days ago | Same as Licensed; the application asks you to renew |
+| Community | No license after the evaluation, or the license ended more than 30 days ago | 2 users, 1 customer, 10 devices, no connected mode |
+
+The banner under the menu bar tells you where you are, and when the license is about to end (from 60 days before).
+
+## What a license sets
+
+- **Edition**: Windows app, Server, or both.
+- **Limits**: active users, customers and devices. Reaching a limit stops creating more of that kind; existing data is untouched, and removing or deactivating one frees a place.
+- **Modules**: *Connected mode and packages* (connecting to a company server, the synchronization API of a server, and importing a transfer package). Exporting a package is never restricted.
+- **Validity**: perpetual, or a subscription with an end date.
+- **Maintenance**: a perpetual license can include updates until a date. A version released after that date needs a renewed maintenance; the earlier versions keep working.
+
+Limits apply to what people create in the application. Data that arrives through synchronization or a package is not refused.
+
+## Activate a license
+
+1. Open **License** (administrators, top right of the window).
+2. Choose **Import a license file…** and pick the `.rvlic` file you received. The application checks it on the spot, with no Internet connection.
+
+The file is checked against public keys inside the application: only the vendor can issue a valid one, and a file that was altered is refused with a clear message.
+
+### Bound to one installation, or on a computer without Internet
+
+Some licenses are bound to one installation. To get one:
+
+1. In **License**, click **Download an activation request** and send the file to your vendor, from any computer. The file holds the installation identifier, the edition and the version; it holds no user name or customer data.
+2. Import the license file you receive in return.
+
+A license bound to an installation does not work on another one. After a reinstall or a move to another server, ask your vendor for a replacement.
+
+### Revoked licenses
+
+On installations without Internet, a vendor can send a signed **revocation list**. Import it in **License**: the listed licenses stop applying, and cannot be imported again.
+
+## Where the files are
+
+The license, the installation identifier and the evaluation start live in the `license` folder of the data directory (`RungVault:License:Dir` to change it). They are not part of backups and a restore does not change them.
+
+## Privacy
+
+RungVault never contacts the vendor to check a license, and sends no telemetry. All checks are local.
+
+## Not delivered yet
+
+- Floating licenses (a number of people signed in at the same time).
+- An online activation button. Activation is by file, as above.
+- Per-feature modules beyond *Connected mode and packages*.

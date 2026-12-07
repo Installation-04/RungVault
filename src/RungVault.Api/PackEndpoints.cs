@@ -34,7 +34,8 @@ public static partial class PackEndpoints
         });
 
         // Raw body = the package; the password travels in a header so it never lands in a URL or a log line.
-        api.MapPost("/import", async (HttpRequest req, Authz z, RungVaultDb db, IBlobStore blobs, AuditService audit, CancellationToken ct) =>
+        // Importing a package creates data and needs the "connected" module; exporting never does.
+        api.MapGroup("").RequireModule(RungVault.Domain.Licensing.LicenseModules.Connected).MapPost("/import", async (HttpRequest req, Authz z, RungVaultDb db, IBlobStore blobs, AuditService audit, CancellationToken ct) =>
         {
             if (await z.CheckAsync(Need.Write) is { } deny) return deny;
             var password = req.Headers["X-RvPack-Password"].ToString();

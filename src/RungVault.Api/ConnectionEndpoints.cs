@@ -28,6 +28,8 @@ public static class ConnectionEndpoints
     public static void MapConnectionEndpoints(this WebApplication app)
     {
         var g = app.MapGroup("/api/connection");
+        // Starting or running a synchronization needs the "connected" module; looking at the status and disconnecting never do.
+        var gm = g.MapGroup("").RequireModule(RungVault.Domain.Licensing.LicenseModules.Connected);
 
         async Task<(IResult? Deny, SyncClient? Client)> Open(Authz z, RungVaultDb db, IBlobStore blobs, ISecretProtector prot, ISyncHttp factory, string? url = null)
         {
@@ -50,7 +52,7 @@ public static class ConnectionEndpoints
             var (deny, c) = await Open(z, db, blobs, prot, f);
             return deny ?? Results.Ok(await c!.StatusAsync());
         });
-        g.MapPost("/connect", async (ConnectDto d, Authz z, RungVaultDb db, IBlobStore blobs, ISecretProtector prot, ISyncHttp f, AuditService audit) =>
+        gm.MapPost("/connect", async (ConnectDto d, Authz z, RungVaultDb db, IBlobStore blobs, ISecretProtector prot, ISyncHttp f, AuditService audit) =>
         {
             var (deny, c) = await Open(z, db, blobs, prot, f, d.ServerUrl ?? "");
             if (deny is not null) return deny;
@@ -59,13 +61,13 @@ public static class ConnectionEndpoints
             await audit.LogAsync(await z.UserAsync(), "connection.connect", details: d.ServerUrl);
             return Results.Ok(await c.StatusAsync());
         });
-        g.MapPost("/preview", async (Authz z, RungVaultDb db, IBlobStore blobs, ISecretProtector prot, ISyncHttp f) =>
+        gm.MapPost("/preview", async (Authz z, RungVaultDb db, IBlobStore blobs, ISecretProtector prot, ISyncHttp f) =>
         {
             var (deny, c) = await Open(z, db, blobs, prot, f);
             if (deny is not null) return deny;
             try { return Results.Ok(await c!.PreviewAsync()); } catch (SyncException e) { return Fail(e); }
         });
-        g.MapPost("/sync", async (Authz z, RungVaultDb db, IBlobStore blobs, ISecretProtector prot, ISyncHttp f, AuditService audit) =>
+        gm.MapPost("/sync", async (Authz z, RungVaultDb db, IBlobStore blobs, ISecretProtector prot, ISyncHttp f, AuditService audit) =>
         {
             var (deny, c) = await Open(z, db, blobs, prot, f);
             if (deny is not null) return deny;

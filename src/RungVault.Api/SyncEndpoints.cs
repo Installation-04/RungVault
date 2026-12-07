@@ -39,8 +39,10 @@ public static partial class SyncEndpoints
                 }, statusCode: StatusCodes.Status426UpgradeRequired);
             return await next(ctx);
         });
+        // Registering a device and every device call needs the "connected" module of the server's license.
+        var licensed = sync.MapGroup("").RequireModule(RungVault.Domain.Licensing.LicenseModules.Connected);
         sync.MapGet("/info", () => Results.Ok(new { protocol = SyncModel.Protocol, minProtocol = SyncModel.Protocol }));
-        sync.MapPost("/devices", async (RegisterDeviceDto d, AuthService auth, RungVaultDb db, AuditService audit) =>
+        licensed.MapPost("/devices", async (RegisterDeviceDto d, AuthService auth, RungVaultDb db, AuditService audit) =>
         {
             if (string.IsNullOrWhiteSpace(d.DeviceName)) return Results.BadRequest(new { code = "name_required" });
             var (res, u) = await auth.LoginAsync(d.Username ?? "", d.Password ?? "");
@@ -54,7 +56,7 @@ public static partial class SyncEndpoints
             return Results.Ok(new { deviceId = dev.Id, token = $"{dev.Id}.{secret}", userId = u.Id, role = u.Role.ToString() });
         });
 
-        var dev = sync.MapGroup("").RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = DeviceAuthHandler.SchemeName });
+        var dev = licensed.MapGroup("").RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = DeviceAuthHandler.SchemeName });
 
         // ---- Pull: changes since a cursor, limited to the customers this user may see ----
         dev.MapGet("/changes", async (long? since, int? limit, string? clients, Authz z, RungVaultDb db, CancellationToken ct) =>
