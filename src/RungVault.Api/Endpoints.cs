@@ -40,6 +40,20 @@ public static class Endpoints
         pub.MapPost("/logout", async (HttpContext ctx) => { await ctx.SignOutAsync(); return Results.NoContent(); });
         pub.MapGet("/me", async (Authz z) => await z.UserAsync() is { } u ? Results.Ok(Me(u)) : Results.Unauthorized());
 
+        pub.MapPost("/me/password", async (ChangePasswordDto d, Authz z, AuthService auth, HttpContext ctx) =>
+        {
+            if (await z.UserAsync() is not { } u) return Results.Unauthorized();
+            switch (await auth.ChangePasswordAsync(u, d.Current ?? "", d.NewPassword ?? ""))
+            {
+                case AuthService.ChangeResult.LockedOut: return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+                case AuthService.ChangeResult.WrongCurrent: return Results.Json(new { code = "wrong_password" }, statusCode: StatusCodes.Status403Forbidden);
+                case AuthService.ChangeResult.TooShort: return Results.BadRequest(new { code = "password_too_short", min = AuthService.MinPasswordLength });
+                case AuthService.ChangeResult.Same: return Results.BadRequest(new { code = "password_unchanged" });
+            }
+            await SignIn(ctx, u); // this session continues; every other one ends
+            return Results.Ok(Me(u));
+        });
+
         // ---------- Users (administrator) ----------
         api.MapGet("/users", async (Authz z, RungVaultDb db) =>
         {
@@ -76,6 +90,15 @@ public static class Endpoints
             foreach (var c in d.ClientIds.Distinct()) db.UserAccess.Add(new UserClientAccess { UserId = id, ClientId = c });
             await db.SaveChangesAsync();
             await audit.LogAsync(await z.UserAsync(), "user.access", "user", id, details: $"{d.ClientIds.Count} customers");
+            return Results.NoContent();
+        });
+        api.MapPost("/users/{id:guid}/password", async (Guid id, ResetPasswordDto d, Authz z, RungVaultDb db, AuthService auth) =>
+        {
+            if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
+            var target = await db.Users.FindAsync(id);
+            if (target is null) return Results.NotFound();
+            try { await auth.ResetPasswordAsync(target, d.Password ?? "", (await z.UserAsync())!); }
+            catch (ArgumentException) { return Results.BadRequest(new { code = "password_too_short", min = AuthService.MinPasswordLength }); }
             return Results.NoContent();
         });
         api.MapPost("/users/{id:guid}/active", async (Guid id, ActiveDto d, Authz z, RungVaultDb db, AuditService audit) =>
@@ -562,11 +585,11 @@ public static class Endpoints
         return Results.Created($"/api/versions/{v.Id}", v);
     }
 
-    private static object Me(AppUser u) => new { u.Id, u.Username, u.DisplayName, Role = u.Role.ToString() };
+    private static object Me(AppUser u) => new { u.Id, u.Username, u.DisplayName, Role = u.Role.ToString(), u.MustChangePassword };
 
     private static Task SignIn(HttpContext ctx, AppUser u) =>
         ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, u.Id.ToString())], CookieAuthenticationDefaults.AuthenticationScheme)));
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, u.Id.ToString()), new Claim("pwd", AuthService.Stamp(u).ToString())], CookieAuthenticationDefaults.AuthenticationScheme)));
 }
 
 public sealed record NameDto(string Name);
@@ -576,6 +599,8 @@ public sealed record UploadCompleteDto(Guid ItemId, string? Comment, string? Sha
 public sealed record PanelDto(string Name, Guid? ZoneId);
 public sealed record StateDto(string State);
 public sealed record SetupDto(string Username, string DisplayName, string Password);
+public sealed record ChangePasswordDto(string? Current, string? NewPassword);
+public sealed record ResetPasswordDto(string? Password);
 public sealed record LoginDto(string? Username, string? Password);
 public sealed record NewUserDto(string Username, string DisplayName, string Password, string Role, List<Guid>? ClientIds);
 public sealed record AccessDto(List<Guid> ClientIds);

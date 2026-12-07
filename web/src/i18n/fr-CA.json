@@ -287,5 +287,19 @@
   "pk.importBtn": "Importer",
   "pk.exported": "Paquet exporté. Transmettez le mot de passe séparément.",
   "pk.imported": "{n} éléments ajoutés, {c} conflits de version, {s} déjà présents.",
-  "msg.offlineExpired": "Cette installation est hors ligne depuis trop longtemps et est verrouillée. Ouvrez Connexion et synchronisez avec le serveur pour la déverrouiller."
+  "msg.offlineExpired": "Cette installation est hors ligne depuis trop longtemps et est verrouillée. Ouvrez Connexion et synchronisez avec le serveur pour la déverrouiller.",
+  "pw.tool": "Mot de passe",
+  "pw.title": "Changer le mot de passe",
+  "pw.forced": "Un administrateur a réinitialisé votre mot de passe. Choisissez-en un nouveau pour continuer.",
+  "pw.current": "Mot de passe actuel",
+  "pw.new": "Nouveau mot de passe (au moins 10 caractères)",
+  "pw.again": "Nouveau mot de passe, une seconde fois",
+  "pw.mismatch": "Les deux nouveaux mots de passe ne correspondent pas.",
+  "pw.wrong": "Le mot de passe actuel est incorrect.",
+  "pw.short": "Le nouveau mot de passe est trop court.",
+  "pw.same": "Le nouveau mot de passe doit différer de l'actuel.",
+  "pw.locked": "Trop de tentatives; réessayez dans quelques minutes.",
+  "pw.reset": "Réinitialiser le mot de passe",
+  "pw.resetPrompt": "Mot de passe temporaire pour {user} (au moins 10 caractères). La personne devra le changer à sa prochaine connexion.",
+  "pw.resetDone": "Mot de passe réinitialisé. Transmettez le mot de passe temporaire par un canal sûr."
 }

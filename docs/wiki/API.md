@@ -101,6 +101,13 @@ Header `X-RungVault-Sync: 1` on every call; `Authorization: Bearer <deviceId>.<s
 | `GET /api/notifications[?unread=true]`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` | Own notifications |
 | `GET /api/versions/{a}/compare/{b}` | Line diff of two versions of the same item; `422 not_text`, `413 too_large` |
 
+## Passwords
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/me/password` | `{current, newPassword}` (10+ characters, different from the current one); 403 `wrong_password`, 429 when locked out; the calling session stays signed in, others end |
+| `POST /api/users/{id}/password` | Administrator: `{password}` temporary; the person must change it (`password_change_required` 403 on every other call until they do, `mustChangePassword` in `/api/me`) |
+
 ## Transfer packages
 
 | Endpoint | Purpose |

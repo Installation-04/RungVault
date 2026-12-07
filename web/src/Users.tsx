@@ -29,7 +29,7 @@ export function Users({ locale, clients, onClose }: { locale: Locale; clients: T
                 <td>{L(`role.${u.role}`)}</td>
                 <td>{u.role === 'Admin' ? '—' : clients.map((c) => (
                   <label key={c.id} className="inline"><input type="checkbox" checked={u.clientIds.includes(c.id)} onChange={() => toggle(u, c.id)} /> {c.name}</label>))}</td>
-                <td><button onClick={() => guard(api.setActive(u.id, !u.isActive))}>{u.isActive ? L('users.deactivate') : L('users.activate')}</button></td>
+                <td><button onClick={() => guard(api.setActive(u.id, !u.isActive))}>{u.isActive ? L('users.deactivate') : L('users.activate')}</button>{' '}<button onClick={() => { const pw = window.prompt(L('pw.resetPrompt').replace('{user}', u.username)); if (pw) guard(api.resetPassword(u.id, pw).then(() => window.alert(L('pw.resetDone')))); }}>{L('pw.reset')}</button></td>
               </tr>))}
           </tbody>
         </table>

@@ -58,6 +58,44 @@ public sealed class AuthService(RungVaultDb db, AuditService audit)
         return (LoginResult.Ok, u);
     }
 
+    public enum ChangeResult { Ok, WrongCurrent, TooShort, Same, LockedOut }
+
+    /// <summary>A person changes their own password. A wrong current password counts toward the same lockout as sign-in.</summary>
+    public async Task<ChangeResult> ChangePasswordAsync(AppUser u, string current, string next, CancellationToken ct = default)
+    {
+        if (u.LockedUntil is { } until && until > DateTimeOffset.UtcNow) return ChangeResult.LockedOut;
+        if (!PasswordHasher.Verify(current, u.PasswordHash))
+        {
+            u.FailedAttempts++;
+            if (u.FailedAttempts >= MaxAttempts) { u.LockedUntil = DateTimeOffset.UtcNow + LockDuration; u.FailedAttempts = 0; }
+            await db.SaveChangesAsync(ct);
+            await audit.LogAsync(u, "password.change.failed", "user", u.Id, ct: ct);
+            return ChangeResult.WrongCurrent;
+        }
+        if (next.Length < MinPasswordLength) return ChangeResult.TooShort;
+        if (next == current) return ChangeResult.Same;
+        u.PasswordHash = PasswordHasher.Hash(next);
+        u.MustChangePassword = false; u.FailedAttempts = 0; u.LockedUntil = null;
+        u.PasswordChangedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(ct);
+        await audit.LogAsync(u, "password.change", "user", u.Id, ct: ct);
+        return ChangeResult.Ok;
+    }
+
+    /// <summary>An administrator sets a temporary password: the person must replace it at next sign-in, the account is unlocked and old sessions end.</summary>
+    public async Task ResetPasswordAsync(AppUser target, string temporary, AppUser admin, CancellationToken ct = default)
+    {
+        if (temporary.Length < MinPasswordLength) throw new ArgumentException($"Password must be at least {MinPasswordLength} characters.");
+        target.PasswordHash = PasswordHasher.Hash(temporary);
+        target.MustChangePassword = true; target.FailedAttempts = 0; target.LockedUntil = null;
+        target.PasswordChangedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(ct);
+        await audit.LogAsync(admin, "password.reset", "user", target.Id, details: target.Username, ct: ct);
+    }
+
+    /// <summary>The value stored in a session cookie to tie it to the current password.</summary>
+    public static long Stamp(AppUser u) => (u.PasswordChangedAt?.UtcTicks ?? 0) / 10; // microseconds: PostgreSQL does not keep finer
+
     /// <summary>Customers the user may see; null means all (administrators).</summary>
     public async Task<HashSet<Guid>?> AllowedClientsAsync(AppUser u, CancellationToken ct = default) =>
         u.Role == Role.Admin ? null : (await db.UserAccess.Where(a => a.UserId == u.Id).Select(a => a.ClientId).ToListAsync(ct)).ToHashSet();

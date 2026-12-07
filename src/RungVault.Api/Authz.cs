@@ -22,6 +22,9 @@ public sealed class Authz(IHttpContextAccessor http, RungVaultDb db, AuthService
         if (Guid.TryParse(id, out var g))
         {
             _user = await db.Users.SingleOrDefaultAsync(u => u.Id == g && u.IsActive);
+            // A browser session ends when the password changes; device tokens have no such claim and are unaffected.
+            var principal = http.HttpContext!.User;
+            if (_user is not null && principal.FindFirstValue("device") is null && (principal.FindFirstValue("pwd") ?? "0") != AuthService.Stamp(_user).ToString()) _user = null;
             if (_user is not null) _allowed = await auth.AllowedClientsAsync(_user);
         }
         return _user;
@@ -34,6 +37,7 @@ public sealed class Authz(IHttpContextAccessor http, RungVaultDb db, AuthService
     {
         var u = await UserAsync();
         if (u is null) return Results.Unauthorized();
+        if (u.MustChangePassword) return Results.Json(new { code = "password_change_required", message = "Choose a new password before continuing." }, statusCode: StatusCodes.Status403Forbidden);
         var ok = need switch
         {
             Need.Read => true,

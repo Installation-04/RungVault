@@ -287,5 +287,19 @@
   "pk.importBtn": "Import",
   "pk.exported": "Package exported. Share the password separately.",
   "pk.imported": "{n} items added, {c} version conflicts, {s} already present.",
-  "msg.offlineExpired": "This installation has been offline too long and is locked. Open Connection and synchronize with the server to unlock it."
+  "msg.offlineExpired": "This installation has been offline too long and is locked. Open Connection and synchronize with the server to unlock it.",
+  "pw.tool": "Password",
+  "pw.title": "Change password",
+  "pw.forced": "An administrator reset your password. Choose a new one to continue.",
+  "pw.current": "Current password",
+  "pw.new": "New password (at least 10 characters)",
+  "pw.again": "New password again",
+  "pw.mismatch": "The two new passwords do not match.",
+  "pw.wrong": "The current password is wrong.",
+  "pw.short": "The new password is too short.",
+  "pw.same": "The new password must differ from the current one.",
+  "pw.locked": "Too many attempts; try again in a few minutes.",
+  "pw.reset": "Reset password",
+  "pw.resetPrompt": "Temporary password for {user} (at least 10 characters). They must change it at next sign-in.",
+  "pw.resetDone": "Password reset. Share the temporary password through a safe channel."
 }

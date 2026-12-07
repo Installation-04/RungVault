@@ -29,7 +29,7 @@ export interface Item {
   id: string; name: string; kind?: string; currentVersionId?: string | null;
   lockedByUserId?: string | null; lockedByName?: string | null; lockedAt?: string | null; lockConfirmed?: boolean;
 }
-export interface Me { id: string; username: string; displayName: string; role: 'Admin' | 'Engineering' | 'Technician' | 'ReadOnly' }
+export interface Me { id: string; username: string; displayName: string; role: 'Admin' | 'Engineering' | 'Technician' | 'ReadOnly'; mustChangePassword?: boolean }
 export interface UserRow extends Me { isActive: boolean; clientIds: string[]; email?: string }
 export interface AuditRow { seq: number; at: string; username: string; action: string; details?: string }
 export interface BackupInfo { name: string; size: number; createdAt: string; encrypted: boolean }
@@ -109,6 +109,8 @@ export const api = {
   users: () => fetch('/api/users').then(ok<UserRow[]>),
   createUser: (b: Record<string, unknown>) => fetch('/api/users', json(b)).then(ok<Me>),
   setAccess: (id: string, clientIds: string[]) => fetch(`/api/users/${id}/access`, json({ clientIds })).then(ok<void>),
+  changePassword: (current: string, newPassword: string) => fetch('/api/me/password', json({ current, newPassword })).then(ok<Me>),
+  resetPassword: (id: string, password: string) => fetch(`/api/users/${id}/password`, json({ password })).then(ok<void>),
   setActive: (id: string, active: boolean) => fetch(`/api/users/${id}/active`, json({ active })).then(ok<void>),
   itemAudit: (item: string) => fetch(`/api/items/${item}/audit`).then(ok<AuditRow[]>),
   checkOut: (item: string) => post(`/api/items/${item}/checkout`),

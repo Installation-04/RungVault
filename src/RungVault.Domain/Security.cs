@@ -13,6 +13,10 @@ public sealed class AppUser
     public bool IsActive { get; set; } = true;
     public int FailedAttempts { get; set; }
     public DateTimeOffset? LockedUntil { get; set; }
+    /// <summary>Set by an administrator's reset: the person must choose their own password before doing anything else.</summary>
+    public bool MustChangePassword { get; set; }
+    /// <summary>Sessions opened before this moment are no longer valid.</summary>
+    public DateTimeOffset? PasswordChangedAt { get; set; }
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
 }
 

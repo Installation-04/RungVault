@@ -5,6 +5,7 @@ import { Users } from './Users';
 import { Backups } from './Backups';
 import { Connection } from './Connection';
 import { Pack } from './Pack';
+import { Account } from './Account';
 import { Conflicts } from './Conflicts';
 import { DiffView } from './DiffView';
 import { Handover } from './Handover';
@@ -42,6 +43,7 @@ export function App() {
   const [showBackups, setShowBackups] = useState(false);
   const [showConn, setShowConn] = useState(false);
   const [showPack, setShowPack] = useState(false);
+  const [showAccount, setShowAccount] = useState(false);
   const [showConflicts, setShowConflicts] = useState(false);
   const [conflictCount, setConflictCount] = useState(0);
   const [unread, setUnread] = useState(0);
@@ -204,6 +206,7 @@ export function App() {
       <nav className="menubar">
         {(['menu.file', 'menu.edit', 'menu.view', 'menu.tools', 'menu.help'] as const).map((m) => <span key={m}>{L(m)}</span>)}
         <span className="who">{me?.displayName} · {me ? L(`role.${me.role}`) : ''}</span>
+        <button className="link" onClick={() => setShowAccount(true)}>{L('pw.tool')}</button>
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowUsers(true)}>{L('tb.users')}</button>}
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowBackups(true)}>{L('bk.tool')}</button>}
         {me?.role === 'Admin' && <button className="link" onClick={() => setShowConn(true)}>{L('cx.tool')}</button>}
@@ -311,6 +314,7 @@ export function App() {
       {showHandover && sel?.kind === 'equipment' && <Handover equipmentId={sel.id} items={items} locale={locale} onClose={() => setShowHandover(false)} onDone={(m) => setStatus(m)} />}
       {commentsFor && <VersionComments versionId={commentsFor.id} number={commentsFor.number} locale={locale} canWrite={canWrite} onClose={() => setCommentsFor(null)} />}
       {diffFrom && <DiffView versions={versions} initialA={diffFrom} locale={locale} onClose={() => setDiffFrom(null)} />}
+      {(showAccount || me?.mustChangePassword) && me && <Account locale={locale} forced={!!me.mustChangePassword} onDone={(m) => { setMe(m); setShowAccount(false); void loadTree(); }} onClose={() => setShowAccount(false)} />}
       {showPack && <Pack locale={locale} onClose={() => setShowPack(false)} onImported={() => { void refreshAfterSync(); }} />}
       {showConn && <Connection locale={locale} onClose={() => setShowConn(false)} onSynced={() => { void refreshAfterSync(); }} />}
       {showConflicts && <Conflicts locale={locale} onClose={() => setShowConflicts(false)} onResolved={() => { void refreshAfterSync(); }} />}
