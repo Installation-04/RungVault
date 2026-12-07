@@ -1,0 +1,19 @@
+# Adds a TLS proxy in front of the server. Use it together with the base file:
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+# Needs Docker Compose 2.24 or newer (for "!reset"). See docs/wiki/HTTPS.md.
+services:
+  app:
+    ports: !reset []        # no longer reachable directly, only through the proxy
+    environment:
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"   # trust the proxy's X-Forwarded-* headers (marks the session cookie Secure)
+  proxy:
+    image: caddy:2
+    depends_on: [app]
+    ports: ["80:80", "443:443"]
+    environment:
+      RUNGVAULT_HOST: ${RUNGVAULT_HOST:?set RUNGVAULT_HOST in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+volumes:
+  caddy_data:

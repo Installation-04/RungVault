@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320">
+  <rect width="1200" height="320" rx="16" fill="#0f1b2d"/>
+  <g stroke="#f2a900" stroke-width="5" fill="none">
+    <path d="M90 70V250M330 70V250"/>
+    <path d="M90 115H150M174 115H240M264 115H330M150 95V135M174 95V135"/>
+    <path d="M90 205H150M174 205H240M264 205H330M150 185V225M174 185V225M150 225L174 185"/>
+    <path d="M246 95q-16 20 0 40M258 95q16 20 0 40M246 185q-16 20 0 40M258 185q16 20 0 40"/>
+  </g>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="390" y="165" font-size="88" font-weight="700" fill="#ffffff">Rung<tspan fill="#f2a900">Vault</tspan></text>
+    <text x="394" y="215" font-size="27" fill="#b8c4d6">Vos programmes. Vos versions. Votre serveur.</text>
+  </g>
+</svg>

@@ -1,0 +1,49 @@
+import { useEffect, useState } from 'react';
+import { api, type TreeClient, type UserRow } from './api';
+import { t, type Locale } from './i18n';
+
+const roles = ['Admin', 'Engineering', 'Technician', 'ReadOnly'] as const;
+
+export function Users({ locale, clients, onClose }: { locale: Locale; clients: TreeClient[]; onClose: () => void }) {
+  const L = (k: string) => t(k, locale);
+  const [rows, setRows] = useState<UserRow[]>([]);
+  const [err, setErr] = useState('');
+  const [f, setF] = useState({ username: '', displayName: '', password: '', role: 'Technician' });
+  const load = () => api.users().then(setRows).catch((e) => setErr(e.message));
+  useEffect(() => { load(); }, []);
+  const guard = async (p: Promise<unknown>) => { setErr(''); try { await p; await load(); } catch (e) { setErr((e as Error).message); } };
+
+  const toggle = (u: UserRow, id: string) =>
+    guard(api.setAccess(u.id, u.clientIds.includes(id) ? u.clientIds.filter((x) => x !== id) : [...u.clientIds, id]));
+
+  return (
+    <div className="overlay" role="dialog" aria-label={L('users.title')}>
+      <div className="dialog wide">
+        <h3>{L('users.title')}</h3>
+        <table>
+          <thead><tr><th>{L('auth.username')}</th><th>{L('users.role')}</th><th>{L('users.customers')}</th><th>{L('users.active')}</th></tr></thead>
+          <tbody>
+            {rows.map((u) => (
+              <tr key={u.id}>
+                <td>{u.displayName} <small>({u.username})</small></td>
+                <td>{L(`role.${u.role}`)}</td>
+                <td>{u.role === 'Admin' ? '—' : clients.map((c) => (
+                  <label key={c.id} className="inline"><input type="checkbox" checked={u.clientIds.includes(c.id)} onChange={() => toggle(u, c.id)} /> {c.name}</label>))}</td>
+                <td><button onClick={() => guard(api.setActive(u.id, !u.isActive))}>{u.isActive ? L('users.deactivate') : L('users.activate')}</button>{' '}<button onClick={() => { const pw = window.prompt(L('pw.resetPrompt').replace('{user}', u.username)); if (pw) guard(api.resetPassword(u.id, pw).then(() => window.alert(L('pw.resetDone')))); }}>{L('pw.reset')}</button></td>
+              </tr>))}
+          </tbody>
+        </table>
+        <form className="newuser" onSubmit={(e) => { e.preventDefault(); guard(api.createUser({ ...f, clientIds: [] }).then(() => setF({ ...f, username: '', displayName: '', password: '' }))); }}>
+          <strong>{L('users.new')}</strong>
+          <input placeholder={L('auth.username')} required value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} />
+          <input placeholder={L('auth.displayName')} required value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} />
+          <input type="password" placeholder={L('auth.password')} required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete="new-password" />
+          <select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{roles.map((r) => <option key={r} value={r}>{L(`role.${r}`)}</option>)}</select>
+          <button type="submit">{L('dlg.ok')}</button>
+        </form>
+        {err && <div className="error">{err}</div>}
+        <div className="buttons"><button onClick={onClose}>{L('users.close')}</button></div>
+      </div>
+    </div>
+  );
+}

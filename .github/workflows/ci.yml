@@ -1,0 +1,82 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: ci-only-password }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: dotnet format --verify-no-changes RungVault.slnx
+      - run: dotnet test RungVault.slnx -c Release
+      - name: Tests on PostgreSQL
+        run: dotnet test RungVault.slnx -c Release
+        env:
+          RV_TEST_PROVIDER: postgres
+          RV_TEST_POSTGRES: Host=localhost;Port=5432;Username=postgres;Password=ci-only-password
+      - run: npm ci && npm run lint && npm test && npm run build
+        working-directory: web
+      - run: docker build -t rungvault:ci .
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "web/package-lock.json\ne2e/package-lock.json" }
+      - run: npm ci && npm run build
+        working-directory: web
+      - name: Publish the server with the web interface
+        run: |
+          dotnet publish src/RungVault.Api -c Release -o "$RUNNER_TEMP/app"
+          cp -r web/dist "$RUNNER_TEMP/app/wwwroot"
+      - name: Start the server on a fresh data folder
+        working-directory: ${{ runner.temp }}/app
+        env:
+          ASPNETCORE_URLS: http://127.0.0.1:5080
+          RungVault__DataDir: ${{ runner.temp }}/e2e-data
+        run: |
+          nohup dotnet RungVault.Api.dll > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5080/api/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:5080/api/health
+      - run: npm ci && npx playwright install --with-deps chromium && npx playwright test
+        working-directory: e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-failures
+          path: |
+            e2e/test-results
+            ${{ runner.temp }}/server.log
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci && npm run build
+        working-directory: web
+      - run: dotnet publish src/RungVault.Desktop -c Release -r win-x64 --self-contained -o publish
+      - name: Check that the installer script compiles
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVersion=0.0.0-ci" "/DSourceDir=..\publish" installer\RungVault.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with: { name: rungvault-win-x64, path: publish }

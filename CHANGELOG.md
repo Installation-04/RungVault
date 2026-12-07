@@ -1,0 +1,51 @@
+# Changelog
+
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [SemVer](https://semver.org/).
+
+## [Unreleased]
+
+### Changed
+- File format registry: 10 extensions (`.acd .l5x .l5k .zap<NN> .stu .sta .zef .xef .cxp .smc2`) verified against public vendor documentation; family labels corrected. `.rss .rsp .mer .apa .smbp .project` remain unverified.
+- License changed from MIT to a proprietary, source-available license (all rights reserved). Earlier published versions remain under MIT for those who already obtained them.
+
+### Added
+- Browser end-to-end tests (`e2e/`, Playwright) and an `e2e` CI job: first-run setup, hierarchy, upload and download, French switch, audit viewer, password change.
+- HTTPS guidance: a wiki page, a Caddy override for Docker Compose (`docker-compose.https.yml`, `deploy/Caddyfile`; not yet run end to end) and a test that the session cookie becomes `Secure` behind a TLS proxy only when forwarded headers are enabled.
+- Audit viewer for administrators: filter by action, user and dates, page back through older entries, verify the hash chain and download the filtered trail as CSV (`GET /api/audit` filters, `GET /api/audit.csv`; formula-like cells are neutralized).
+- Password management: everyone can change their own password (`POST /api/me/password`; the current password is required and wrong guesses count toward the sign-in lockout); an administrator can reset one (`POST /api/users/{id}/password`), which unlocks the account, forces a new password at next sign-in and ends the person's other sessions. Changing a password ends every other browser session. Migration `PasswordManagement`; backup schema version 6.
+- Offline limit for connected installations: after `RungVault:Sync:MaxOfflineDays` (default 90) without contact with the server, the local app answers `423 offline_expired` until it synchronizes; a message explains how to unlock.
+- Resumable sync transfers: files above 8 MiB upload in chunks that continue after a network cut and download with byte ranges into a partial file; checksums verified at the end.
+- `.rvpack` transfer packages: password-protected export of selected customers and additive, idempotent import (`/api/rvpack/export`, `/api/rvpack/import`), with a Package screen. Resumable sync transfers are still not done.
+- Metadata synchronization: renames, device sheets, soft deletes and review states now travel between installations with a field-level three-way merge on the server; clashes on the same field open a conflict that a person settles in the Conflicts screen. Migration `MetadataSync`; backup schema version 5. `.rvpack` and resumable sync transfers are still not done.
+- Phase 1 design (`docs/phase-1-design.md`) and conventions (`CLAUDE.md`).
+- Skeleton: .NET 10 solution, API, content-addressed disk blob store, EF Core (SQLite/PostgreSQL), React UI with English/French i18n, WebView2 Windows shell, Dockerfile, Docker Compose and CI.
+- English primary documentation with a French README (`README.fr.md`).
+- Hierarchy (customer, site, zone, panel, device), versioned items with immutable versions (mandatory comment, SHA-256, original name restored on download, idempotent writes), format registry (entries not yet verified against vendor documentation), and the REST endpoints for them.
+
+- Working web UI wired to the API: tree, device sheet, items, upload (dialog and drag and drop), version history with state, download. Desktop host now serves the same API and UI.
+- Wiki in `docs/wiki/`.
+
+- Users and roles (administrator, engineering, technician, read-only), Argon2id passwords, lockout, per-customer access, check-out/check-in with forced unlock, append-only hash-chained audit trail, and the sign-in, users and audit screens.
+
+- EF Core migrations for SQLite and PostgreSQL (applied at startup); the whole API test suite also runs on PostgreSQL (CI service container).
+
+- Backup and restore: `.rvbackup` archive (manifest with hashes, neutral JSONL tables, content-addressed files), optional AES-256-GCM encryption, validation before restore, safety copy, transactional replace, portable between SQLite and PostgreSQL, scheduled backups with retention. Backups screen for administrators (create, download, upload, verify, restore with confirmation).
+
+- Resumable chunked uploads (`/api/uploads`) with hash check and automatic resume in the UI; project folders (ZIP) with a safe, never-extracted manifest (traversal, symlink, bomb and duplicate-name protections) and a contents viewer; photos and documents on devices (inline display for raster images only, everything else forced download). Migration `AttachmentsAndUploads`; backup schema version 2 includes attachments.
+
+- Publication pipeline: Inno Setup installer (per-user, English/French), portable zip, `SHA256SUMS`, Docker image on GHCR, and a tag-triggered *Release* workflow that creates a draft GitHub release (version must match the tag). The installer script is compiled in CI. Binaries are not code-signed.
+
+- Connected mode, first slice (see `docs/wiki/Sync.md`): change log, device tokens (revocable, hashed on the server, encrypted locally), synchronization API v1 with per-customer scope enforcement, push/pull with idempotent operations and verified file transfer, both-branches conflict handling with API resolution, offline scope per customer, preview before the first sync, HTTPS-only server address with optional internal CA, protocol version negotiation. Migration `SyncFoundation`; backup schema version 3. Connection and conflict screens added. Metadata edits, `.rvpack` and resumable sync transfers are not done yet.
+
+- Review and handover (see `docs/wiki/Review-and-handover.md`): version states Draft → In review → Approved → In production with enforced transitions and roles, permanent review comments, in-app notifications and optional SMTP e-mail (off unless configured, English and French together), handovers (recipient with access, note, versions, photos and documents, acknowledgement), and a notification, handover, comments and compare screens. Text comparison of two versions of an item (line diff, line endings ignored, binary and over-2 MB files refused). Migration `ReviewAndHandover`; backup schema version 4.
+
+- Editing and deleting: rename customers, sites, panels and items, edit the whole device sheet, and soft-delete (hidden, never erased) with *Edit…* and *Delete…* in the toolbar. Writers edit, engineering deletes; a checked-out item cannot be deleted. Device-sheet values are kept out of the audit trail (field names only).
+
+### Changed (review)
+- Setting a version to approved or production now follows the review flow; a draft can no longer jump straight to approved. The state "validated" is displayed as "Approved".
+
+### Fixed
+- Audit hash chain verification failed on PostgreSQL because timestamps were hashed at a finer precision than the database stores; timestamps are now truncated to microseconds.
+
+### Known gaps
+- No password change/reset or global audit viewer in the UI yet.

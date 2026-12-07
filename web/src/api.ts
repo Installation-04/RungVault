@@ -1,0 +1,207 @@
+export interface Equipment {
+  id: string; name: string; type: string;
+  manufacturer?: string; model?: string; catalogNumber?: string; serialNumber?: string; firmware?: string;
+  ipAddress?: string; subnetMask?: string; gateway?: string; vlan?: number | null;
+  requiredSoftware?: string; requiredSoftwareVersion?: string; notes?: string;
+}
+export interface TreeEquipment { id: string; name: string; type: string }
+export interface TreePanel { id: string; name: string; equipment: TreeEquipment[] }
+export interface TreeSite { id: string; name: string; panels: TreePanel[] }
+export interface TreeClient { id: string; name: string; sites: TreeSite[] }
+export interface Attachment { id: string; kind: 'photo' | 'document'; originalName: string; mediaType: string; sizeBytes: number; createdAt: string }
+export interface ManifestEntry { path: string; size: number; sha256: string }
+export interface Manifest { count: number; totalSize: number; entries: ManifestEntry[] }
+export interface ConnStatus { connected: boolean; serverUrl: string | null; deviceId: string | null; lastSyncAt: string | null; pendingChanges: number; scope: string[] }
+export interface SyncResult { pushed: number; conflicts: number; pulled: number; blobsUploaded: number; blobsDownloaded: number; denied: string[]; rejected: string[] }
+export interface SyncPreview { toSend: Record<string, number>; bytesToSend: number; duplicateClients: string[]; blobsAlreadyOnServer: number }
+export interface ConflictVersion { id: string; number: number; comment: string; originalName: string; createdAt: string; sizeBytes: number }
+export interface Conflict { id: string; itemId: string; itemName: string | null; detectedAt: string; server: ConflictVersion; incoming: ConflictVersion; current: string | null }
+export interface MetaConflict { id: string; entityType: string; entityId: string; label: string | null; field: string; serverValue: string | null; incomingValue: string | null; detectedAt: string }
+export interface AuditFilter { action?: string; user?: string; from?: string; to?: string }
+export interface ClientRow { id: string; name: string }
+export interface ReviewComment { id: string; text: string; createdAt: string; authorName?: string }
+export interface Notice { id: string; kind: string; data?: Record<string, string> | null; entityType?: string; entityId?: string; createdAt: string; readAt: string | null }
+export interface HandoverRow { id: string; equipmentId: string; equipmentName?: string; note: string; createdAt: string; acknowledgedAt: string | null; from?: string; to?: string; versionIds: string[]; attachmentIds: string[] }
+export interface Recipient { id: string; displayName: string; role: string }
+export interface DiffLine { op: string; text: string; a: number | null; b: number | null }
+export interface DiffHunk { aStart: number; bStart: number; lines: DiffLine[] }
+export interface Compare { a: { id: string; number: number }; b: { id: string; number: number }; added: number; removed: number; unchanged: number; identical: boolean; hunks: DiffHunk[] }
+export interface Item {
+  id: string; name: string; kind?: string; currentVersionId?: string | null;
+  lockedByUserId?: string | null; lockedByName?: string | null; lockedAt?: string | null; lockConfirmed?: boolean;
+}
+export interface Me { id: string; username: string; displayName: string; role: 'Admin' | 'Engineering' | 'Technician' | 'ReadOnly'; mustChangePassword?: boolean }
+export interface UserRow extends Me { isActive: boolean; clientIds: string[]; email?: string }
+export interface AuditRow { seq: number; at: string; username: string; action: string; details?: string }
+export interface BackupInfo { name: string; size: number; createdAt: string; encrypted: boolean }
+export interface BackupSummary { createdAt: string; sourceProvider: string; totalRows: number; blobCount: number; blobBytes: number }
+export class HttpError extends Error { constructor(public status: number, msg: string, public code?: string) { super(msg); } }
+export interface Version {
+  id: string; number: number; comment: string; sha256: string; sizeBytes: number;
+  originalName: string; state: number | string; createdAt: string; manifestJson?: string | null;
+}
+
+async function ok<T>(r: Response): Promise<T> {
+  if (!r.ok) {
+    const text = (await r.text()) || r.statusText;
+    let code: string | undefined;
+    try { code = JSON.parse(text).code; } catch { /* plain text error */ }
+    throw new HttpError(r.status, text, code);
+  }
+  return r.status === 204 ? (undefined as T) : r.json();
+}
+const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+const post = (url: string) => fetch(url, { method: 'POST' }).then(ok<void>);
+
+const put = (url: string, body: unknown) => fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(ok<unknown>);
+const del = (url: string) => fetch(url, { method: 'DELETE' }).then(ok<void>);
+
+export const packApi = {
+  exportPack: async (clientIds: string[], password: string): Promise<Blob> => {
+    const r = await fetch('/api/rvpack/export', json({ clientIds, password }));
+    if (!r.ok) await ok<never>(r);
+    return r.blob();
+  },
+  importPack: (file: File, password: string) =>
+    fetch('/api/rvpack/import', { method: 'POST', headers: { 'X-RvPack-Password': password }, body: file }).then(ok<{ counts: Record<string, number> }>),
+};
+
+const auditQuery = (f: AuditFilter, extra: Record<string, string> = {}) => {
+  const q = new URLSearchParams(extra);
+  if (f.action) q.set('action', f.action);
+  if (f.user) q.set('user', f.user);
+  if (f.from) q.set('from', new Date(f.from).toISOString());
+  if (f.to) q.set('to', new Date(new Date(f.to).getTime() + 86400000).toISOString()); // the whole last day
+  return q.toString();
+};
+
+export const auditApi = {
+  list: (f: AuditFilter, before?: number) => fetch(`/api/audit?${auditQuery(f, { take: '100', ...(before ? { before: String(before) } : {}) })}`).then(ok<AuditRow[]>),
+  csvUrl: (f: AuditFilter) => `/api/audit.csv?${auditQuery(f)}`,
+  verify: () => fetch('/api/audit/verify').then(ok<{ intact: boolean; firstBrokenSeq: number | null }>),
+};
+
+export const api = {
+  editClient: (id: string, name: string) => put(`/api/clients/${id}`, { name }),
+  editSite: (id: string, name: string) => put(`/api/sites/${id}`, { name }),
+  editPanel: (id: string, name: string) => put(`/api/panels/${id}`, { name }),
+  editEquipment: (id: string, body: Record<string, unknown>) => put(`/api/equipment/${id}`, body),
+  editItem: (id: string, name: string) => put(`/api/items/${id}`, { name }),
+  deleteNode: (kind: 'client' | 'site' | 'panel' | 'equipment' | 'item', id: string) => del(`/api/${kind === 'equipment' ? 'equipment' : kind + 's'}/${id}`),
+  comments: (v: string) => fetch(`/api/versions/${v}/comments`).then(ok<ReviewComment[]>),
+  addComment: (v: string, text: string) => fetch(`/api/versions/${v}/comments`, json({ text })).then(ok<unknown>),
+  notices: () => fetch('/api/notifications').then(ok<Notice[]>),
+  readNotice: (id: string) => fetch(`/api/notifications/${id}/read`, { method: 'POST' }).then(ok<void>),
+  readAllNotices: () => fetch('/api/notifications/read-all', { method: 'POST' }).then(ok<void>),
+  handovers: (box: 'inbox' | 'sent') => fetch(`/api/handovers?box=${box}`).then(ok<HandoverRow[]>),
+  acknowledge: (id: string) => fetch(`/api/handovers/${id}/acknowledge`, { method: 'POST' }).then(ok<void>),
+  recipients: (eq: string) => fetch(`/api/equipment/${eq}/recipients`).then(ok<Recipient[]>),
+  createHandover: (eq: string, b: { toUserId: string; note: string; versionIds: string[]; attachmentIds: string[] }) => fetch(`/api/equipment/${eq}/handovers`, json(b)).then(ok<{ id: string }>),
+  compare: (a: string, b: string) => fetch(`/api/versions/${a}/compare/${b}`).then(ok<Compare>),
+  clientList: () => fetch('/api/clients').then(ok<ClientRow[]>),
+  connStatus: () => fetch('/api/connection/status').then(ok<ConnStatus>),
+  connect: (b: { serverUrl: string; username: string; password: string; deviceName: string; allowInsecure: boolean }) => fetch('/api/connection/connect', json(b)).then(ok<ConnStatus>),
+  connPreview: () => fetch('/api/connection/preview', { method: 'POST' }).then(ok<SyncPreview>),
+  connSync: () => fetch('/api/connection/sync', { method: 'POST' }).then(ok<SyncResult>),
+  connScope: (clientIds: string[]) => fetch('/api/connection/scope', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientIds }) }).then(ok<ConnStatus>),
+  disconnect: () => fetch('/api/connection/disconnect', { method: 'POST' }).then(ok<void>),
+  conflicts: () => fetch('/api/conflicts').then(ok<Conflict[]>),
+  metaConflicts: () => fetch('/api/metadata-conflicts').then(ok<MetaConflict[]>),
+  resolveMeta: (id: string, choice: 'server' | 'incoming') => fetch(`/api/metadata-conflicts/${id}/resolve`, json({ choice })).then(ok<void>),
+  resolveConflict: (id: string, versionId: string) => fetch(`/api/conflicts/${id}/resolve`, json({ versionId })).then(ok<void>),
+  backups: () => fetch('/api/backups').then(ok<BackupInfo[]>),
+  createBackup: (password: string | null) => fetch('/api/backups', json({ password })).then(ok<BackupInfo>),
+  uploadBackup: (file: File) => fetch('/api/backups/upload', { method: 'POST', body: file }).then(ok<BackupInfo>),
+  inspectBackup: (name: string, password: string | null) => fetch(`/api/backups/${name}/inspect`, json({ password })).then(ok<BackupSummary>),
+  restoreBackup: (name: string, password: string | null, confirm: string) =>
+    fetch(`/api/backups/${name}/restore`, json({ password, confirm })).then(ok<{ safetyCopy: BackupInfo }>),
+  backupDownloadUrl: (name: string) => `/api/backups/${name}/download`,
+  me: () => fetch('/api/me').then(ok<Me>),
+  needsSetup: () => fetch('/api/setup').then(ok<{ needsSetup: boolean }>),
+  setup: (username: string, displayName: string, password: string) => fetch('/api/setup', json({ username, displayName, password })).then(ok<Me>),
+  login: (username: string, password: string) => fetch('/api/login', json({ username, password })).then(ok<Me>),
+  logout: () => post('/api/logout'),
+  users: () => fetch('/api/users').then(ok<UserRow[]>),
+  createUser: (b: Record<string, unknown>) => fetch('/api/users', json(b)).then(ok<Me>),
+  setAccess: (id: string, clientIds: string[]) => fetch(`/api/users/${id}/access`, json({ clientIds })).then(ok<void>),
+  changePassword: (current: string, newPassword: string) => fetch('/api/me/password', json({ current, newPassword })).then(ok<Me>),
+  resetPassword: (id: string, password: string) => fetch(`/api/users/${id}/password`, json({ password })).then(ok<void>),
+  setActive: (id: string, active: boolean) => fetch(`/api/users/${id}/active`, json({ active })).then(ok<void>),
+  itemAudit: (item: string) => fetch(`/api/items/${item}/audit`).then(ok<AuditRow[]>),
+  checkOut: (item: string) => post(`/api/items/${item}/checkout`),
+  undoCheckOut: (item: string) => post(`/api/items/${item}/undo-checkout`),
+  forceUnlock: (item: string) => post(`/api/items/${item}/force-unlock`),
+  tree: () => fetch('/api/tree').then(ok<TreeClient[]>),
+  equipment: (id: string) => fetch(`/api/equipment/${id}`).then(ok<Equipment>),
+  items: (eq: string) => fetch(`/api/equipment/${eq}/items`).then(ok<Item[]>),
+  versions: (item: string) => fetch(`/api/items/${item}/versions`).then(ok<Version[]>),
+  createClient: (name: string) => fetch('/api/clients', json({ name })).then(ok<{ id: string }>),
+  createSite: (client: string, name: string) => fetch(`/api/clients/${client}/sites`, json({ name })).then(ok<{ id: string }>),
+  createPanel: (site: string, name: string) => fetch(`/api/sites/${site}/panels`, json({ name })).then(ok<{ id: string }>),
+  createEquipment: (panel: string, body: Record<string, unknown>) => fetch(`/api/panels/${panel}/equipment`, json(body)).then(ok<{ id: string }>),
+  createItem: (eq: string, name: string, kind: string) => fetch(`/api/equipment/${eq}/items`, json({ name, kind })).then(ok<{ id: string }>),
+  attachments: (eq: string) => fetch(`/api/equipment/${eq}/attachments`).then(ok<Attachment[]>),
+  addAttachment: (eq: string, file: File) => fetch(`/api/equipment/${eq}/attachments`, { method: 'POST', headers: { 'X-File-Name': encodeURIComponent(file.name) }, body: file }).then(ok<Attachment>),
+  deleteAttachment: (id: string) => fetch(`/api/attachments/${id}`, { method: 'DELETE' }).then(ok<void>),
+  attachmentUrl: (id: string, inline = false) => `/api/attachments/${id}/download${inline ? '?inline=true' : ''}`,
+  manifest: (version: string) => fetch(`/api/versions/${version}/manifest`).then(ok<Manifest>),
+  upload: (item: string, file: File, comment: string) =>
+    fetch(`/api/items/${item}/versions`, {
+      method: 'POST',
+      headers: { 'X-File-Name': encodeURIComponent(file.name), 'X-Comment': encodeURIComponent(comment), 'X-Operation-Id': crypto.randomUUID() },
+      body: file,
+    }).then(ok<Version>),
+  setState: (version: string, state: string) => fetch(`/api/versions/${version}/state`, json({ state })).then(ok<void>),
+  downloadUrl: (version: string) => `/api/versions/${version}/download`,
+};
+
+// ---- Resumable upload ------------------------------------------------------
+
+export const RESUMABLE_THRESHOLD = 8 * 1024 * 1024;
+const CHUNK = 8 * 1024 * 1024;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+export interface UploadHooks { onProgress: (sent: number, total: number, resumedAt?: number) => void; onRetry: () => void }
+
+/**
+ * Sends a file in chunks. The session id is remembered in localStorage, so choosing the same file again after a
+ * crash or a closed tab continues where the server stopped. Network errors are retried with backoff.
+ */
+export async function uploadResumable(item: string, file: File, comment: string, hooks: UploadHooks): Promise<Version> {
+  const key = `rv.upload.${item}.${file.name}.${file.size}.${file.lastModified}`;
+  let id = localStorage.getItem(key);
+  let sent = 0;
+  let resumedAt: number | undefined;
+  if (id) {
+    const r = await fetch(`/api/uploads/${id}`).catch(() => null);
+    if (r?.ok) { sent = (await r.json()).receivedBytes; resumedAt = sent; } else { id = null; localStorage.removeItem(key); }
+  }
+  if (!id) {
+    const s = await fetch('/api/uploads', json({ fileName: file.name, totalSize: file.size, itemId: item })).then(ok<{ id: string }>);
+    id = s.id; localStorage.setItem(key, id);
+  }
+  hooks.onProgress(sent, file.size, resumedAt);
+  let failures = 0;
+  while (sent < file.size) {
+    const end = Math.min(sent + CHUNK, file.size);
+    try {
+      const r = await fetch(`/api/uploads/${id}?offset=${sent}`, { method: 'PUT', body: file.slice(sent, end) });
+      if (r.status === 409) { sent = (await r.json()).receivedBytes; continue; } // server is at a different offset: follow it
+      if (!r.ok) throw new HttpError(r.status, await r.text());
+      sent = end; failures = 0; hooks.onProgress(sent, file.size);
+    } catch (e) {
+      if (e instanceof HttpError && e.status < 500) throw e; // not a network problem
+      if (++failures > 5) throw e;
+      hooks.onRetry();
+      await sleep(Math.min(1000 * 2 ** failures, 15000));
+      const st = await fetch(`/api/uploads/${id}`).catch(() => null);
+      if (st?.ok) sent = (await st.json()).receivedBytes;
+    }
+  }
+  const sha256 = file.size <= 256 * 1024 * 1024 ? hex(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())) : undefined;
+  const v = await fetch(`/api/uploads/${id}/complete`, json({ itemId: item, comment, sha256, operationId: crypto.randomUUID() })).then(ok<Version>);
+  localStorage.removeItem(key);
+  return v;
+}

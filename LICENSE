@@ -1,21 +1,47 @@
-MIT License
+RungVault Proprietary License (source-available, all rights reserved)
 
-Copyright (c) 2026 Marc-Olivier Millette
+Copyright (c) 2026 Marc-Olivier Millette. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This repository is published so that it can be read and evaluated. It is NOT
+open-source software. No license is granted except the limited permission
+below.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Permitted, without asking:
+  - Viewing and reading the source code and documentation.
+  - Running an unmodified build on your own computer for a personal,
+    non-commercial evaluation.
+
+Not permitted without prior written permission from the copyright holder:
+  - Copying, reproducing or redistributing the source code, in whole or in part.
+  - Modifying the software or creating derivative works, including
+    re-implementations that reuse its code, structure, schema, documentation,
+    text, interface design or other expressive content.
+  - Using the software, or anything derived from it, commercially, in
+    production, as a service, or for the benefit of an organization.
+  - Sublicensing, selling, renting or hosting the software for others.
+  - Removing or altering this notice or any copyright notice.
+  - Using the name "RungVault" or its logo for other products.
+
+Contributions: unless a separate written agreement says otherwise, anything you
+submit to this repository (code, documents, issues, pull requests) is
+contributed under the terms of this license and you grant the copyright holder
+a perpetual, worldwide, irrevocable, royalty-free right to use, modify,
+sublicense and relicense it, and confirm you have the right to do so.
+
+Third-party components are distributed under their own licenses (for example
+.NET, ASP.NET Core, Entity Framework Core, React, Npgsql, Konscious.Security
+Cryptography), which this license does not change.
+
+Versions of this project published before this license was adopted (commits
+and releases up to and including the one that introduced this file) were
+published under the MIT License. Copies already obtained under that license
+remain governed by it; everything published from this point on is covered by
+this license only.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
+FROM THE USE OF THE SOFTWARE.
+
+For permission requests, contact the copyright holder through the repository.
