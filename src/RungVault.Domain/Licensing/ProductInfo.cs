@@ -13,12 +13,20 @@ public static class ProductInfo
     public static readonly DateOnly ReleaseDate = new(2026, 12, 7);
 
     /// <summary>
-    /// Public keys that license files must be signed with (key id → SubjectPublicKeyInfo, base64). Fill it in once, with the
-    /// output of <c>rungvault-license keygen</c>, before the first license is sold. The private key is never kept in the repository.
+    /// Public keys that license files must be signed with (key id → SubjectPublicKeyInfo, base64). Created with
+    /// <c>rungvault-license keygen</c> (key id k1). The private key is never kept in the repository.
     /// More keys can be added without a new build through the setting <c>RungVault:License:PublicKeys:&lt;kid&gt;</c>.
     /// Keeping several keys allows rotation: sign new licenses with the new one, keep the old one until its licenses expire.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> TrustedPublicKeys = new Dictionary<string, string>
     {
+        ["k1"] = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAElkH3hzXg9GMR4c7xZdUZ4irrv0eZ1Z1l3FXq2EzMwqW3YxJnSm1ws5ktysVvEGp6VR9713If41WIM94OrvEJEg==",
     };
+
+    /// <summary>
+    /// Address of the vendor's activation service (see docs/licensing-vendor.md). Empty: the "Activate online" option is not
+    /// offered and activation is by file only. Can be overridden with <c>RungVault:License:ActivationUrl</c> (for example by a
+    /// reseller). Contacted only when an administrator clicks the button, never in the background.
+    /// </summary>
+    public const string ActivationUrl = "";
 }

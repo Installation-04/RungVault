@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using RungVault.Domain.Licensing;
 using RungVault.LicenseTool;
 
@@ -405,5 +406,119 @@ public sealed class LicenseApiTests : IDisposable
         var audit = await admin.GetStringAsync("/api/audit?take=100");
         Assert.Contains("license.import", audit);
         Assert.Contains("license.remove", audit);
+    }
+
+    private sealed class FakeVendor(Func<JsonElement, HttpResponseMessage> answer) : HttpMessageHandler
+    {
+        public JsonElement? LastRequest;
+        public int Calls;
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Calls++;
+            LastRequest = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct)).RootElement.Clone();
+            return answer(LastRequest.Value);
+        }
+    }
+
+    private sealed class FakeHttp(HttpMessageHandler h) : RungVault.Api.ISyncHttp
+    {
+        public HttpClient Create(string serverUrl) => new(h, disposeHandler: false);
+    }
+
+    private TestApp OnlineApp(FakeVendor vendor, bool configured = true)
+    {
+        var settings = new Dictionary<string, string?> { ["RungVault:License:PublicKeys:test"] = Keys.Public };
+        if (configured) settings["RungVault:License:ActivationUrl"] = "https://license.example.test/activate";
+        var a = new TestApp(extraSettings: settings, services: sv => sv.AddSingleton<RungVault.Api.ISyncHttp>(new FakeHttp(vendor)));
+        _apps.Add(a);
+        return a;
+    }
+
+    private static HttpResponseMessage Json(System.Net.HttpStatusCode code, object body) =>
+        new(code) { Content = JsonContent.Create(body) };
+
+    [Fact]
+    public async Task Online_activation_sends_only_the_code_and_the_installation_facts_and_imports_the_answer()
+    {
+        var vendor = new FakeVendor(req => Json(HttpStatusCode.OK, new
+        {
+            license = Sign(Lic(users: 4) with { InstallationId = req.GetProperty("installationId").GetString() }),
+        }));
+        var app = OnlineApp(vendor);
+        var admin = await app.AdminAsync();
+        var before = await StatusAsync(admin);
+        Assert.True(before.GetProperty("onlineActivation").GetBoolean());
+        Assert.Equal("license.example.test", before.GetProperty("activationHost").GetString());
+
+        var r = await admin.PostAsJsonAsync("/api/license/activate", new { code = "  ABCD-1234  " });
+        r.EnsureSuccessStatusCode();
+        var s = await r.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("licensed", s.GetProperty("state").GetString());
+        Assert.True(s.GetProperty("boundToInstallation").GetBoolean());
+        Assert.Equal(4, s.GetProperty("limits").GetProperty("users").GetInt32());
+
+        var sent = vendor.LastRequest!.Value;
+        Assert.Equal(["code", "edition", "installationId", "product", "version"], sent.EnumerateObject().Select(p => p.Name).Order().ToArray());
+        Assert.Equal("ABCD-1234", sent.GetProperty("code").GetString());
+        Assert.Equal(before.GetProperty("installationId").GetString(), sent.GetProperty("installationId").GetString());
+        Assert.Contains("license.activate", await admin.GetStringAsync("/api/audit?take=100"));
+    }
+
+    [Fact]
+    public async Task Online_activation_reports_refusals_network_failures_and_licenses_that_do_not_apply()
+    {
+        var mode = "reject";
+        var vendor = new FakeVendor(req => mode switch
+        {
+            "reject" => Json(HttpStatusCode.NotFound, new { message = "Unknown code." }),
+            "garbage" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("<html>") },
+            "down" => throw new HttpRequestException("no route"),
+            _ => Json(HttpStatusCode.OK, new { license = Sign(Lic() with { Edition = Editions.Local }) }),
+        });
+        var app = OnlineApp(vendor);
+        var admin = await app.AdminAsync();
+        async Task<(HttpStatusCode, JsonElement)> Go()
+        {
+            var r = await admin.PostAsJsonAsync("/api/license/activate", new { code = "ABCD-1234" });
+            return (r.StatusCode, await r.Content.ReadFromJsonAsync<JsonElement>());
+        }
+
+        var (c1, b1) = await Go();
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, c1);
+        Assert.Equal("license_online_rejected", b1.GetProperty("code").GetString());
+        Assert.Equal("Unknown code.", b1.GetProperty("message").GetString());
+        mode = "garbage";
+        var (c2, b2) = await Go();
+        Assert.Equal(HttpStatusCode.BadGateway, c2);
+        Assert.Equal("license_online_network", b2.GetProperty("code").GetString());
+        mode = "down";
+        Assert.Equal(HttpStatusCode.BadGateway, (await Go()).Item1);
+        mode = "wrong";
+        var (c4, b4) = await Go();
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, c4);
+        Assert.Equal("license_wrongedition", b4.GetProperty("code").GetString());
+        Assert.Equal("trial", (await StatusAsync(admin)).GetProperty("state").GetString()); // nothing was installed
+
+        Assert.Equal("license_online_code", await CodeAsync(await admin.PostAsJsonAsync("/api/license/activate", new { code = "x" })));
+    }
+
+    [Fact]
+    public async Task Online_activation_is_off_without_an_address_and_reserved_to_administrators()
+    {
+        var vendor = new FakeVendor(_ => Json(HttpStatusCode.OK, new { license = "" }));
+        var off = OnlineApp(vendor, configured: false);
+        var admin = await off.AdminAsync();
+        Assert.False((await StatusAsync(admin)).GetProperty("onlineActivation").GetBoolean());
+        var r = await admin.PostAsJsonAsync("/api/license/activate", new { code = "ABCD-1234" });
+        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+        Assert.Equal(0, vendor.Calls);
+
+        var on = OnlineApp(vendor);
+        var admin2 = await on.AdminAsync();
+        var (client, _) = await TestApp.BuildAsync(admin2);
+        await on.NewUserAsync(admin2, "tech", "Technician", client);
+        var tech = await on.LoginAsync("tech");
+        Assert.Equal(HttpStatusCode.Forbidden, (await tech.PostAsJsonAsync("/api/license/activate", new { code = "ABCD-1234" })).StatusCode);
+        Assert.Equal(0, vendor.Calls);
     }
 }

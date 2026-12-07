@@ -8,17 +8,17 @@ A license is a JSON file (`.rvlic`) holding a payload and an ECDSA P-256 signatu
 
 Rules in code: `src/RungVault.Domain/Licensing/LicensePolicy.cs` (states, grace, Community ceilings, trial), `LicenseFile.cs` (format and signature), `src/RungVault.Api/LicenseGate.cs` (enforcement). Constants to adjust for your business: `LicensePolicy.TrialDays`, `GraceDays`, `RenewalNoticeDays`, `Community` (ceilings).
 
-## Before the first sale
+## The signing key
 
-1. Create the signing key on a trusted computer:
+A first key pair (`k1`) was created during development: its public half is already in `ProductInfo.TrustedPublicKeys`. The private half, `k1.private.key`, was generated inside an AI-assisted development session, so **treat it as a draft key**: before the first sale, create your own key on your own computer with
 
-   ```
-   dotnet run --project tools/RungVault.LicenseTool -- keygen --kid k1 --out ~/rungvault-keys
-   ```
+```
+dotnet run --project tools/RungVault.LicenseTool -- keygen --kid k2 --out ~/rungvault-keys
+```
 
-   Back up `k1.private.key` in a password manager or a vault, at least twice. If it is lost, no new license can be issued for builds that trust only this key.
-2. Paste the printed line in `ProductInfo.TrustedPublicKeys` and release a version. Until a key is there, **every license file is refused**.
-3. Set `ProductInfo.ReleaseDate` (and `ProductInfo.Version`) at every release.
+add the printed line next to `k1`, release, sign every license with `k2`, then delete `k1` from `ProductInfo.TrustedPublicKeys` in the following release (see "Rotate the key"). Back the private key up at least twice (password manager, offline copy). If it is lost, no new license can be issued for builds that trust only that key.
+
+Also set `ProductInfo.ReleaseDate` (and `ProductInfo.Version`) at every release.
 
 ## Issue a license
 
@@ -55,6 +55,23 @@ Send `revoked.rvrev` to the customers concerned (the lists are cumulative). Onli
 ### Check a file
 
 `rungvault-license inspect file.rvlic` prints the payload (it does not verify the signature; the application does).
+
+## Online activation (optional)
+
+Offline files always work. If you also want the **Activate online** button, run an HTTPS endpoint and set its address in `ProductInfo.ActivationUrl` (or per installation with the setting `RungVault:License:ActivationUrl`). Contract:
+
+```
+POST <ActivationUrl>
+Content-Type: application/json
+
+{ "code": "ABCD-1234", "installationId": "<32 hex>", "edition": "server|local", "product": "RungVault", "version": "0.1.0" }
+```
+
+- Success: HTTP 200 with `{ "license": "<the full text of a .rvlic file>" }`. Sign it with `LicenseCodec.Sign`, with `InstallationId` set to the received identifier so that it is bound.
+- Refusal: any non-2xx status, optionally with `{ "message": "..." }`.
+- The application sends nothing else: no user names, no customer data. It calls the service only when an administrator clicks the button, and refuses a non-HTTPS address outside development.
+- Your service decides what a code is worth: one code, one installation (re-activation after a reinstall can be allowed a few times), expiry, seats. It can issue a replacement license for the same code.
+- Log the code, the installation identifier, the IP and the time. That is also how you notice a leaked code.
 
 ## The sales site (outside this repository)
 

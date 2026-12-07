@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### Added
+- Online license activation (optional): an activation code typed in the License window is sent, with the installation identifier, edition and version only, to the vendor's HTTPS service (`ProductInfo.ActivationUrl` or `RungVault:License:ActivationUrl`), and the returned license is installed. File activation keeps working. The first signing key (k1) is in `ProductInfo.TrustedPublicKeys`.
 - Licensing: signed license files verified offline (ECDSA P-256), 30-day evaluation, Community ceilings, grace period, limits on users, customers and devices, a "connected" module (connection, sync API, package import), installation-bound licenses with offline activation requests, signed revocation lists, a License window and banner (en and fr-CA), audit entries, and the `rungvault-license` tool to create keys and sign licenses. A missing or expired license never hides or deletes data. See `docs/wiki/Licensing.md` and `docs/licensing-vendor.md`.
 - Private source with a public showcase repository: the `wiki`, `release` and `publish-release` workflows act on the repository named by the variable `PUBLIC_REPO` when it is set (README, LICENSE, SECURITY, CHANGELOG and screenshots are synced too). See `docs/public-repo.md`.
 - Wiki publication: `scripts/build_wiki.py` and the `wiki` workflow sync `docs/wiki` to the GitHub Wiki (links rewritten, sidebar generated). New About page.

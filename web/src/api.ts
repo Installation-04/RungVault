@@ -42,7 +42,7 @@ export interface LicenseView {
   expires: string | null; maintenanceUntil: string | null; boundToInstallation: boolean; daysLeft: number | null; expiringSoon: boolean;
   limits: { users: number | null; clients: number | null; devices: number | null };
   usage: { users: number; clients: number; devices: number };
-  modules: string[]; keysConfigured: boolean; releaseDate: string;
+  modules: string[]; keysConfigured: boolean; onlineActivation: boolean; activationHost: string | null; releaseDate: string;
 }
 export class HttpError extends Error { constructor(public status: number, msg: string, public code?: string) { super(msg); } }
 export interface Version {
@@ -127,6 +127,7 @@ export const api = {
     fetch(`/api/backups/${name}/restore`, json({ password, confirm })).then(ok<{ safetyCopy: BackupInfo }>),
   license: () => fetch('/api/license').then(ok<LicenseView>),
   importLicense: (text: string) => fetch('/api/license', json({ text })).then(ok<LicenseView>),
+  activateLicense: (code: string) => fetch('/api/license/activate', json({ code })).then(ok<LicenseView>),
   removeLicense: () => del('/api/license'),
   importRevocations: (text: string) => fetch('/api/license/revocations', json({ text })).then(ok<{ count: number }>),
   licenseRequestUrl: () => '/api/license/request',

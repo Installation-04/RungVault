@@ -389,5 +389,13 @@
   "lic.err.wronginstallation": "This license was issued for another installation.",
   "lic.err.wrongedition": "This license is for another edition (Windows app or Server).",
   "lic.err.maintenanceended": "The maintenance of this license ended before the release of this version. Renew it to use this version.",
-  "lic.err.revocations_invalid": "This is not a valid revocation list."
+  "lic.err.revocations_invalid": "This is not a valid revocation list.",
+  "lic.code": "Activation code",
+  "lic.activate": "Activate online",
+  "lic.activated": "License activated.",
+  "lic.activateHelp": "Sends the code, the installation identifier, the edition and the version to {host}, and nothing else. Only when you click.",
+  "lic.err.online_unavailable": "Online activation is not available here. Import a license file instead.",
+  "lic.err.online_code": "Enter the activation code.",
+  "lic.err.online_rejected": "The activation code was refused.",
+  "lic.err.online_network": "The activation service could not be reached. Check the connection, or import a license file instead."
 }
