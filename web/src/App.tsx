@@ -70,7 +70,7 @@ export function App() {
   useEffect(() => { if (item && tab === 'tab.audit') api.itemAudit(item.id).then(setAudit).catch(() => setAudit([])); }, [item, tab, versions]);
 
   const run = async (p: Promise<unknown>, after?: () => void) => {
-    try { await p; after?.(); } catch (e) { if (!expired(e)) setStatus(`${L('msg.error')}: ${(e as Error).message}`); }
+    try { await p; after?.(); } catch (e) { if (e instanceof HttpError && e.code === 'offline_expired') setStatus(L('msg.offlineExpired')); else if (!expired(e)) setStatus(`${L('msg.error')}: ${(e as Error).message}`); }
   };
   const refreshItems = () => sel && api.items(sel.id).then(setItems);
   const countConflicts = useCallback(() => { if (me) Promise.all([api.conflicts(), api.metaConflicts()]).then(([c, m]) => setConflictCount(c.length + m.length)).catch(() => setConflictCount(0)); }, [me]);

@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - License changed from MIT to a proprietary, source-available license (all rights reserved). Earlier published versions remain under MIT for those who already obtained them.
 
 ### Added
+- Offline limit for connected installations: after `RungVault:Sync:MaxOfflineDays` (default 90) without contact with the server, the local app answers `423 offline_expired` until it synchronizes; a message explains how to unlock.
 - Resumable sync transfers: files above 8 MiB upload in chunks that continue after a network cut and download with byte ranges into a partial file; checksums verified at the end.
 - `.rvpack` transfer packages: password-protected export of selected customers and additive, idempotent import (`/api/rvpack/export`, `/api/rvpack/import`), with a Package screen. Resumable sync transfers are still not done.
 - Metadata synchronization: renames, device sheets, soft deletes and review states now travel between installations with a field-level three-way merge on the server; clashes on the same field open a conflict that a person settles in the Conflicts screen. Migration `MetadataSync`; backup schema version 5. `.rvpack` and resumable sync transfers are still not done.

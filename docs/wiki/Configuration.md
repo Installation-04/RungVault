@@ -8,6 +8,8 @@ Settings use ASP.NET Core configuration (environment variables with `__`, or `ap
 | `RungVault:DataDir` | `.` (Windows app: `%LOCALAPPDATA%\RungVault`) | Folder for the SQLite file and blobs |
 | `RungVault:ConnectionString` | `Data Source=<DataDir>/rungvault.db` | Database connection |
 | `RungVault:BlobRoot` | `<DataDir>/blobs` | File storage folder |
+| `RungVault:Sync:DeviceIdleDays` | 90 | Server: a device unseen for longer is refused (`device_expired`) |
+| `RungVault:Sync:MaxOfflineDays` | 90 | Connected installation: locks itself when offline for longer; `0` disables (see [Sync](Sync.md)) |
 | `RungVault:Smtp:*` | off | Optional e-mail notifications (see [Review, handover and comparison](Review-and-handover.md)) |
 | `ASPNETCORE_URLS` | — | Listening address (Docker image: `http://+:8080`) |
 

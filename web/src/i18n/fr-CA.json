@@ -286,5 +286,6 @@
   "pk.import": "Importer un paquet",
   "pk.importBtn": "Importer",
   "pk.exported": "Paquet exporté. Transmettez le mot de passe séparément.",
-  "pk.imported": "{n} éléments ajoutés, {c} conflits de version, {s} déjà présents."
+  "pk.imported": "{n} éléments ajoutés, {c} conflits de version, {s} déjà présents.",
+  "msg.offlineExpired": "Cette installation est hors ligne depuis trop longtemps et est verrouillée. Ouvrez Connexion et synchronisez avec le serveur pour la déverrouiller."
 }

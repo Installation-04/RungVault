@@ -45,11 +45,14 @@ Edits to different fields of the same row never clash. A change the sender's rol
 
 Files above 8 MiB travel in pieces. Uploads open a session on the server (`POST /blobs/{sha}/session`), send chunks at explicit offsets (`PATCH /blobs/uploads/{id}?offset=`) and finish with a checksum check (`POST /blobs/uploads/{id}/complete`). After a cut, the next sync asks the server how much it holds and continues from there; abandoned sessions expire after two days. Downloads keep a partial file in the temporary folder and ask only for the missing end (HTTP `Range`); a file that fails its checksum is discarded and fetched again.
 
+## Offline limit
+
+The server refuses a device idle for more than `RungVault:Sync:DeviceIdleDays` (default 90). The connected installation applies the same limit to itself (`RungVault:Sync:MaxOfflineDays`, default 90, `0` turns it off): when its last contact with the server is older, every call except sign-in, the connection screen and health checks answers `423 offline_expired` until a synchronization succeeds or an administrator disconnects. Local data is kept. Connecting counts as contact. An installation that is not connected is never locked. The check relies on the computer's clock, so it is a policy guard and not protection against someone who sets the clock back.
+
 ## Not yet (honest list)
 
 - Lock state is not synchronized. Review notifications for state changes that arrive by sync are not sent. Moving a panel to another zone is merged like any field, but restoring a deleted parent does not restore its children automatically.
 - Authors from other installations are shown by id only.
-- "Limited offline duration" is enforced for devices on the server only; the local app does not lock itself.
 - Review states, comments, handovers and notifications are not synchronized (see [Review, handover and comparison](Review-and-handover.md)).
 - Same-name customers are reported in the preview, not merged.
 

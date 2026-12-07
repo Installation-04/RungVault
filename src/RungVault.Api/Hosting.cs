@@ -107,6 +107,7 @@ public static class Hosting
             scope.ServiceProvider.GetRequiredService<RungVaultDb>().Database.Migrate();
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseOfflineLock();
         app.UseDefaultFiles();
         app.UseStaticFiles();
         app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));

@@ -286,5 +286,6 @@
   "pk.import": "Import a package",
   "pk.importBtn": "Import",
   "pk.exported": "Package exported. Share the password separately.",
-  "pk.imported": "{n} items added, {c} version conflicts, {s} already present."
+  "pk.imported": "{n} items added, {c} version conflicts, {s} already present.",
+  "msg.offlineExpired": "This installation has been offline too long and is locked. Open Connection and synchronize with the server to unlock it."
 }

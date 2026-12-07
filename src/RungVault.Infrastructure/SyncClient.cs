@@ -56,6 +56,7 @@ public sealed class SyncClient(RungVaultDb db, IBlobStore blobs, ISecretProtecto
             DeviceId = body.GetProperty("deviceId").GetGuid(),
             ProtectedToken = protector.Protect(body.GetProperty("token").GetString()!),
             AllowInsecure = allowInsecure,
+            LastSyncAt = DateTimeOffset.UtcNow, // contact with the server starts the offline clock
         });
         await db.SaveChangesAsync(ct);
         await BackfillAsync(ct);
