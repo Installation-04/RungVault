@@ -26,7 +26,7 @@ Version **0.1.0** is the first release. The Windows binaries are not code-signed
 
 ## License
 
-Proprietary and **source-available**: the code can be read and a build can be run for personal, non-commercial evaluation, and everything else needs written permission. See the [LICENSE](../../LICENSE) file for the exact terms. Vulnerabilities are reported as described in [SECURITY.md](../../SECURITY.md).
+Proprietary and **source-available**: the code can be read and a build can be run for personal, non-commercial evaluation, and everything else needs written permission. See the [LICENSE](../../LICENSE) file for the exact terms. The product also runs under a license key system (30-day evaluation, then Community ceilings, then a license you buy): see [Licensing](Licensing.md). Vulnerabilities are reported as described in [SECURITY.md](../../SECURITY.md).
 
 ## Where to go next
 

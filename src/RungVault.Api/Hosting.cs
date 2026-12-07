@@ -65,6 +65,7 @@ public static class Hosting
             };
         });
         builder.Services.AddSingleton<LicenseService>();
+        builder.Services.AddSingleton<SeatTracker>();
         builder.Services.AddScoped<LicenseGate>();
         builder.Services.AddSingleton(sp =>
         {
@@ -131,6 +132,7 @@ public static class Hosting
             scope.ServiceProvider.GetRequiredService<RungVaultDb>().Database.Migrate();
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseSeats();
         app.UseOfflineLock();
         app.UseDefaultFiles();
         app.UseStaticFiles();

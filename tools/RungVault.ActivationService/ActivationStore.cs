@@ -7,7 +7,7 @@ namespace RungVault.ActivationService;
 public sealed record CodeRow(
     long Id, string CustomerRef, string Plan, string Tier, string Edition, string Kind, string Modules,
     int? Users, int? Clients, int? Devices, string? ExpiresOn, string? MaintenanceUntil, int MaxActivations,
-    bool Revoked, string CreatedAt, string? OrderId, int Activations);
+    bool Revoked, string CreatedAt, string? OrderId, int Activations, int? Concurrent = null);
 
 public sealed record ActivationRow(long Id, long CodeId, string InstallationId, string LicenseId, string Edition, string Version, string Ip, string At);
 
@@ -40,6 +40,10 @@ public sealed class ActivationStore
               license_id TEXT NOT NULL, edition TEXT NOT NULL, version TEXT NOT NULL, ip TEXT NOT NULL, at TEXT NOT NULL);
             CREATE INDEX IF NOT EXISTS ix_act_code ON activations(code_id, installation_id);
             """);
+        // Databases created before floating licenses have no "concurrent" column.
+        using var info = c.CreateCommand();
+        info.CommandText = "SELECT COUNT(*) FROM pragma_table_info('codes') WHERE name='concurrent'";
+        if (Convert.ToInt64(info.ExecuteScalar()) == 0) Exec(c, "ALTER TABLE codes ADD COLUMN concurrent INTEGER");
     }
 
     private SqliteConnection Open() { var c = new SqliteConnection(_cs); c.Open(); return c; }
@@ -88,12 +92,12 @@ public sealed class ActivationStore
             string? expires = t.Kind == "subscription" && t.TermMonths is { } m ? s.Today.AddMonths(m).ToString("yyyy-MM-dd") : null;
             string? maint = t.Kind != "subscription" && t.MaintenanceMonths is { } mm ? s.Today.AddMonths(mm).ToString("yyyy-MM-dd") : null;
             Exec(c, """
-                INSERT INTO codes(code_hash,customer_ref,plan,tier,edition,kind,modules,users,clients,devices,expires_on,maintenance_until,max_activations,created_at,order_id)
-                VALUES($h,$cr,$pl,$ti,$ed,$ki,$mo,$us,$cl,$de,$ex,$ma,$mx,$ca,$or)
+                INSERT INTO codes(code_hash,customer_ref,plan,tier,edition,kind,modules,users,clients,devices,expires_on,maintenance_until,max_activations,created_at,order_id,concurrent)
+                VALUES($h,$cr,$pl,$ti,$ed,$ki,$mo,$us,$cl,$de,$ex,$ma,$mx,$ca,$or,$co)
                 """,
                 ("$h", Hash(code)), ("$cr", s.CustomerRef), ("$pl", s.Plan), ("$ti", t.Tier), ("$ed", t.Edition), ("$ki", t.Kind),
                 ("$mo", string.Join(',', t.Modules)), ("$us", t.Users), ("$cl", t.Clients), ("$de", t.Devices), ("$ex", expires),
-                ("$ma", maint), ("$mx", t.MaxActivations), ("$ca", DateTimeOffset.UtcNow.ToString("O")), ("$or", s.OrderId));
+                ("$ma", maint), ("$mx", t.MaxActivations), ("$ca", DateTimeOffset.UtcNow.ToString("O")), ("$or", s.OrderId), ("$co", t.Concurrent));
             return code;
         }
     }
@@ -102,11 +106,11 @@ public sealed class ActivationStore
         r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), r.GetString(5), r.GetString(6),
         r.IsDBNull(7) ? null : r.GetInt32(7), r.IsDBNull(8) ? null : r.GetInt32(8), r.IsDBNull(9) ? null : r.GetInt32(9),
         r.IsDBNull(10) ? null : r.GetString(10), r.IsDBNull(11) ? null : r.GetString(11), r.GetInt32(12), r.GetInt32(13) != 0,
-        r.GetString(14), r.IsDBNull(15) ? null : r.GetString(15), r.GetInt32(16));
+        r.GetString(14), r.IsDBNull(15) ? null : r.GetString(15), r.GetInt32(16), r.IsDBNull(17) ? null : r.GetInt32(17));
 
     private const string Select = """
         SELECT c.id,c.customer_ref,c.plan,c.tier,c.edition,c.kind,c.modules,c.users,c.clients,c.devices,c.expires_on,c.maintenance_until,
-               c.max_activations,c.revoked,c.created_at,c.order_id,(SELECT COUNT(DISTINCT installation_id) FROM activations a WHERE a.code_id=c.id)
+               c.max_activations,c.revoked,c.created_at,c.order_id,(SELECT COUNT(DISTINCT installation_id) FROM activations a WHERE a.code_id=c.id),c.concurrent
         FROM codes c
         """;
 

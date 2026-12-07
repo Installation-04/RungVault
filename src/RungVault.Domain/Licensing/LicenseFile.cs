@@ -5,8 +5,11 @@ using System.Text.Json.Serialization;
 
 namespace RungVault.Domain.Licensing;
 
-/// <summary>Numeric ceilings of a license. A null ceiling means unlimited.</summary>
-public sealed record LicenseLimits(int? Users, int? Clients, int? Devices);
+/// <summary>
+/// Numeric ceilings of a license. A null ceiling means unlimited. <c>Concurrent</c> is the number of people signed in at the same
+/// time on a server (a floating license); the other three count what exists.
+/// </summary>
+public sealed record LicenseLimits(int? Users, int? Clients, int? Devices, int? Concurrent = null);
 
 /// <summary>What the vendor signs. Dates are calendar dates (UTC).</summary>
 public sealed record LicensePayload

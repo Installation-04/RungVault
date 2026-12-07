@@ -19,29 +19,36 @@ public static class Endpoints
 
         // ---------- Setup and session ----------
         pub.MapGet("/setup", async (AuthService auth) => Results.Ok(new { needsSetup = await auth.NeedsSetupAsync() }));
-        pub.MapPost("/setup", async (SetupDto d, AuthService auth, HttpContext ctx) =>
+        pub.MapPost("/setup", async (SetupDto d, AuthService auth, HttpContext ctx, SeatTracker seats) =>
         {
             if (!await auth.NeedsSetupAsync()) return Results.Conflict("Already set up.");
             try
             {
                 var u = await auth.CreateUserAsync(d.Username, d.DisplayName, d.Password, Role.Admin, null);
-                await SignIn(ctx, u);
+                await SignIn(ctx, u, seats, null);
                 return Results.Ok(Me(u));
             }
             catch (ArgumentException e) { return Results.BadRequest(e.Message); }
         });
-        pub.MapPost("/login", async (LoginDto d, AuthService auth, HttpContext ctx) =>
+        pub.MapPost("/login", async (LoginDto d, AuthService auth, HttpContext ctx, SeatTracker seats, RungVault.Infrastructure.Licensing.LicenseService license) =>
         {
             var (res, u) = await auth.LoginAsync(d.Username ?? "", d.Password ?? "");
             if (res == LoginResult.LockedOut) return Results.StatusCode(StatusCodes.Status429TooManyRequests);
             if (res != LoginResult.Ok) return Results.Unauthorized();
-            await SignIn(ctx, u!);
+            // A floating license: refuse the sign-in (and leave no session behind) when every seat is taken.
+            var max = license.Status().Limits.Concurrent;
+            if (!await SignIn(ctx, u!, seats, max)) return Seats.Refusal(max!.Value);
             return Results.Ok(Me(u!));
         });
-        pub.MapPost("/logout", async (HttpContext ctx) => { await ctx.SignOutAsync(); return Results.NoContent(); });
+        pub.MapPost("/logout", async (HttpContext ctx, SeatTracker seats) =>
+        {
+            if (ctx.User.FindFirst("sid")?.Value is { } sid) seats.Release(sid);
+            await ctx.SignOutAsync();
+            return Results.NoContent();
+        });
         pub.MapGet("/me", async (Authz z) => await z.UserAsync() is { } u ? Results.Ok(Me(u)) : Results.Unauthorized());
 
-        pub.MapPost("/me/password", async (ChangePasswordDto d, Authz z, AuthService auth, HttpContext ctx) =>
+        pub.MapPost("/me/password", async (ChangePasswordDto d, Authz z, AuthService auth, HttpContext ctx, SeatTracker seats) =>
         {
             if (await z.UserAsync() is not { } u) return Results.Unauthorized();
             switch (await auth.ChangePasswordAsync(u, d.Current ?? "", d.NewPassword ?? ""))
@@ -51,7 +58,7 @@ public static class Endpoints
                 case AuthService.ChangeResult.TooShort: return Results.BadRequest(new { code = "password_too_short", min = AuthService.MinPasswordLength });
                 case AuthService.ChangeResult.Same: return Results.BadRequest(new { code = "password_unchanged" });
             }
-            await SignIn(ctx, u); // this session continues; every other one ends
+            await SignIn(ctx, u, seats, null, ctx.User.FindFirst("sid")?.Value); // this session continues (and keeps its seat); every other one ends
             return Results.Ok(Me(u));
         });
 
@@ -651,9 +658,19 @@ public static class Endpoints
 
     private static object Me(AppUser u) => new { u.Id, u.Username, u.DisplayName, Role = u.Role.ToString(), u.MustChangePassword };
 
-    private static Task SignIn(HttpContext ctx, AppUser u) =>
-        ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, u.Id.ToString()), new Claim("pwd", AuthService.Stamp(u).ToString())], CookieAuthenticationDefaults.AuthenticationScheme)));
+    /// <summary>Signs the person in and takes a seat. Returns false, without a session, when the license has no seat left.</summary>
+    private static async Task<bool> SignIn(HttpContext ctx, AppUser u, SeatTracker seats, int? maxSeats, string? keepSession = null)
+    {
+        var sid = keepSession ?? Guid.NewGuid().ToString("N");
+        if (!seats.TryAcquire(sid, u.Role == Role.Admin, maxSeats)) return false;
+        await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(new ClaimsIdentity([
+                new Claim(ClaimTypes.NameIdentifier, u.Id.ToString()),
+                new Claim(ClaimTypes.Role, u.Role.ToString()),
+                new Claim("sid", sid),
+                new Claim("pwd", AuthService.Stamp(u).ToString())], CookieAuthenticationDefaults.AuthenticationScheme)));
+        return true;
+    }
 }
 
 public sealed record NameDto(string Name);

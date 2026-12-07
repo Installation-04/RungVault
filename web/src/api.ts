@@ -40,8 +40,8 @@ export interface LicenseView {
   state: 'licensed' | 'trial' | 'grace' | 'community'; problem: string; edition: string; installationId: string;
   licenseId: string | null; customer: string | null; kind: string | null; tier: string | null; licenseEdition: string | null;
   expires: string | null; maintenanceUntil: string | null; boundToInstallation: boolean; daysLeft: number | null; expiringSoon: boolean;
-  limits: { users: number | null; clients: number | null; devices: number | null };
-  usage: { users: number; clients: number; devices: number };
+  limits: { users: number | null; clients: number | null; devices: number | null; concurrent: number | null };
+  usage: { users: number; clients: number; devices: number; concurrent: number };
   modules: string[]; keysConfigured: boolean; onlineActivation: boolean; activationHost: string | null; releaseDate: string;
 }
 export class HttpError extends Error { constructor(public status: number, msg: string, public code?: string) { super(msg); } }

@@ -21,6 +21,7 @@ The banner under the menu bar tells you where you are, and when the license is a
 
 - **Edition**: Windows app, Server, or both.
 - **Limits**: active users, customers and devices. Reaching a limit stops creating more of that kind; existing data is untouched, and removing or deactivating one frees a place.
+- **Simultaneous sign-ins (floating)**: a license can also limit how many people are signed in to a server at the same time. A seat is taken at sign-in and freed at sign-out or after 15 minutes without activity. Administrators are never refused a seat, so the license can always be fixed. Synchronizing devices and the Windows app do not use seats.
 - **Modules**: *Connected mode and packages* (connecting to a company server, the synchronization API of a server, and importing a transfer package). Exporting a package is never restricted.
 - **Validity**: perpetual, or a subscription with an end date.
 - **Maintenance**: a perpetual license can include updates until a date. A version released after that date needs a renewed maintenance; the earlier versions keep working.
@@ -64,5 +65,5 @@ RungVault never contacts the vendor to check a license, and sends no telemetry. 
 
 ## Not delivered yet
 
-- Floating licenses (a number of people signed in at the same time).
+- Seats shared across several servers (seats are counted per server, in memory).
 - Per-feature modules beyond *Connected mode and packages*.

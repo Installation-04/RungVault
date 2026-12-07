@@ -12,6 +12,8 @@ public sealed class Plan
     public int? Users { get; set; }
     public int? Clients { get; set; }
     public int? Devices { get; set; }
+    /// <summary>Floating license: people signed in at the same time on a server (null: no limit).</summary>
+    public int? Concurrent { get; set; }
     /// <summary>Subscription: months of validity from the purchase.</summary>
     public int? TermMonths { get; set; }
     /// <summary>Perpetual: months of updates included from the purchase (null: all versions).</summary>

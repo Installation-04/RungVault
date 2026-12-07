@@ -1,8 +1,9 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection;
 using RungVault.Domain.Licensing;
 using RungVault.LicenseTool;
 
@@ -19,7 +20,7 @@ public sealed class LicenseCodecAndPolicyTests
         Customer = "Customer A",
         Modules = [LicenseModules.Connected],
         Issued = DateTimeOffset.UtcNow,
-        Limits = new LicenseLimits(5, 3, 50),
+        Limits = new LicenseLimits(5, 3, 50, 4),
         Expires = new DateOnly(2027, 6, 30),
     };
 
@@ -32,6 +33,7 @@ public sealed class LicenseCodecAndPolicyTests
         Assert.Equal("L-1", r.Value!.Id);
         Assert.Equal(new DateOnly(2027, 6, 30), r.Value.Expires);
         Assert.Equal(50, r.Value.Limits.Devices);
+        Assert.Equal(4, r.Value.Limits.Concurrent); // floating seats travel in the signed payload
         Assert.Equal([LicenseModules.Connected], r.Value.Modules);
     }
 
@@ -208,13 +210,13 @@ public sealed class LicenseApiTests : IDisposable
         return LicenseCodec.Sign(p, k, kid);
     }
 
-    private static LicensePayload Lic(int? users = null, int? clients = null, int? devices = null, int? expiresInDays = null, string[]? modules = null) => new()
+    private static LicensePayload Lic(int? users = null, int? clients = null, int? devices = null, int? expiresInDays = null, string[]? modules = null, int? concurrent = null) => new()
     {
         Id = Guid.NewGuid().ToString(),
         Customer = "Customer A",
         Issued = DateTimeOffset.UtcNow,
         Modules = modules ?? [LicenseModules.Connected],
-        Limits = new LicenseLimits(users, clients, devices),
+        Limits = new LicenseLimits(users, clients, devices, concurrent),
         Expires = expiresInDays is { } d ? DateOnly.FromDateTime(DateTime.UtcNow.AddDays(d)) : null,
     };
 
@@ -520,5 +522,77 @@ public sealed class LicenseApiTests : IDisposable
         var tech = await on.LoginAsync("tech");
         Assert.Equal(HttpStatusCode.Forbidden, (await tech.PostAsJsonAsync("/api/license/activate", new { code = "ABCD-1234" })).StatusCode);
         Assert.Equal(0, vendor.Calls);
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now = DateTimeOffset.UtcNow;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private (TestApp App, Clock Clock) NewSeatApp()
+    {
+        var clock = new Clock();
+        var a = new TestApp(
+            extraSettings: new Dictionary<string, string?> { ["RungVault:License:PublicKeys:test"] = Keys.Public },
+            services: sv => { sv.RemoveAll<TimeProvider>(); sv.AddSingleton<TimeProvider>(clock); });
+        _apps.Add(a);
+        return (a, clock);
+    }
+
+    private static async Task<HttpResponseMessage> LoginRaw(TestApp app, string user) =>
+        await app.Factory.CreateClient().PostAsJsonAsync("/api/login", new { username = user, password = TestApp.Password });
+
+    [Fact]
+    public async Task Floating_license_limits_simultaneous_sign_ins_but_never_locks_out_an_administrator()
+    {
+        var (app, clock) = NewSeatApp();
+        var admin = await app.AdminAsync(); // seat 1 (the administrator)
+        (await Import(admin, Sign(Lic(concurrent: 2)))).EnsureSuccessStatusCode();
+        await app.NewUserAsync(admin, "tech1", "Technician");
+        await app.NewUserAsync(admin, "tech2", "Technician");
+
+        var t1 = await app.LoginAsync("tech1"); // seat 2
+        var refused = await LoginRaw(app, "tech2"); // no seat left
+        Assert.Equal(HttpStatusCode.PaymentRequired, refused.StatusCode);
+        Assert.Equal("license_seats", await CodeAsync(refused));
+
+        // Another administrator session is never refused, and the usage is visible.
+        var admin2 = await app.LoginAsync("admin");
+        var s = await StatusAsync(admin2);
+        Assert.Equal(2, s.GetProperty("limits").GetProperty("concurrent").GetInt32());
+        Assert.Equal(3, s.GetProperty("usage").GetProperty("concurrent").GetInt32());
+
+        // Signing out frees a seat... but the administrators still hold two, so wait for idle ones to expire instead.
+        Assert.Equal(HttpStatusCode.NoContent, (await t1.PostAsync("/api/logout", null)).StatusCode);
+        Assert.Equal(2, (await StatusAsync(admin2)).GetProperty("usage").GetProperty("concurrent").GetInt32());
+        clock.Now = clock.Now.AddMinutes(SeatTrackerIdle + 1);
+        var admin3 = await app.LoginAsync("admin"); // purged everyone; only this session counts
+        Assert.Equal(1, (await StatusAsync(admin3)).GetProperty("usage").GetProperty("concurrent").GetInt32());
+        var t2 = await app.LoginAsync("tech2");
+        Assert.Equal(HttpStatusCode.OK, (await t2.GetAsync("/api/me")).StatusCode);
+    }
+
+    private const int SeatTrackerIdle = RungVault.Api.SeatTracker.IdleMinutes;
+
+    [Fact]
+    public async Task A_session_that_lost_its_seat_is_refused_on_its_next_request_and_without_a_floating_license_nobody_is()
+    {
+        var (app, clock) = NewSeatApp();
+        var admin = await app.AdminAsync();
+        await app.NewUserAsync(admin, "tech1", "Technician");
+        await app.NewUserAsync(admin, "tech2", "Technician");
+        var t1 = await app.LoginAsync("tech1");
+        var t2 = await app.LoginAsync("tech2");
+        Assert.Equal(HttpStatusCode.OK, (await t1.GetAsync("/api/me")).StatusCode); // no seat limit yet: everything works
+
+        (await Import(admin, Sign(Lic(concurrent: 1)))).EnsureSuccessStatusCode();
+        // admin holds the only seat; t1 and t2 were already signed in but are not known after the limit applies:
+        // the first to ask takes a free seat only if one exists. Idle sessions expire, so move time forward first.
+        clock.Now = clock.Now.AddMinutes(SeatTrackerIdle + 1);
+        Assert.Equal(HttpStatusCode.OK, (await t1.GetAsync("/api/me")).StatusCode); // takes the seat
+        var r = await t2.GetAsync("/api/me");
+        Assert.Equal(HttpStatusCode.PaymentRequired, r.StatusCode);
+        Assert.Equal("license_seats", await CodeAsync(r));
     }
 }

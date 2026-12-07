@@ -5,7 +5,7 @@ Users and roles, per-customer access, sign-in with lockout, check-out/check-in l
 
 Backup and restore (API, encryption, schedule, retention, SQLite ↔ PostgreSQL) work, with a screen for them.
 
-Licensing works offline: signed license files, a 30-day evaluation, limits on users, customers and devices, a connected-mode module, offline activation and revocation lists (see [Licensing](Licensing.md)). Floating licenses and an online activation button are not there yet.
+Licensing works offline: signed license files, a 30-day evaluation, limits on users, customers and devices, a connected-mode module, offline activation and revocation lists (see [Licensing](Licensing.md)). Simultaneous sign-in seats (floating) and optional online activation are included.
 
 ## Next
 - 0.1: resumable uploads, ZIP project folders, photos/documents.

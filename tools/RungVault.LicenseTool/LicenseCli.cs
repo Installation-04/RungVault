@@ -19,7 +19,7 @@ public static class LicenseCli
                    Creates DIR/ID.private.key (keep secret) and prints the public key to add to ProductInfo.TrustedPublicKeys.
           sign     --key FILE --kid ID --customer NAME [--id LICENSE-ID] [--kind perpetual|subscription|trial]
                    [--edition any|local|server] [--tier NAME] [--modules connected,...]
-                   [--users N] [--clients N] [--devices N]          (omit a limit for unlimited)
+                   [--users N] [--clients N] [--devices N] [--concurrent N]          (omit a limit for unlimited)
                    [--expires YYYY-MM-DD] [--maintenance-until YYYY-MM-DD] [--installation ID] --out FILE
           activate --request FILE   same options as sign: binds the license to the installation id found in the request file
           revoke   --key FILE --kid ID --ids ID1,ID2 --out FILE
@@ -113,7 +113,7 @@ public static class LicenseCli
             Edition = edition,
             Tier = o.GetValueOrDefault("tier"),
             Modules = modules,
-            Limits = new LicenseLimits(Num(o, "users"), Num(o, "clients"), Num(o, "devices")),
+            Limits = new LicenseLimits(Num(o, "users"), Num(o, "clients"), Num(o, "devices"), Num(o, "concurrent")),
             Issued = DateTimeOffset.UtcNow,
             Expires = expires,
             MaintenanceUntil = Date(o, "maintenance-until"),
