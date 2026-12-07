@@ -61,6 +61,7 @@ public static class Hosting
                 Dir = cfg["RungVault:License:Dir"] ?? Path.Combine(DataDir(cfg, defaultDataDir), "license"),
                 Edition = cfg["RungVault:Edition"] ?? edition,
                 Keys = keys,
+                ActivationUrl = cfg["RungVault:License:ActivationUrl"] ?? ProductInfo.ActivationUrl,
             };
         });
         builder.Services.AddSingleton<LicenseService>();

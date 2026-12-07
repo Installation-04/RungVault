@@ -389,5 +389,13 @@
   "lic.err.wronginstallation": "Cette licence a été émise pour une autre installation.",
   "lic.err.wrongedition": "Cette licence est pour une autre édition (application Windows ou Serveur).",
   "lic.err.maintenanceended": "La maintenance de cette licence a pris fin avant la sortie de cette version. Renouvelez-la pour utiliser cette version.",
-  "lic.err.revocations_invalid": "Ce n'est pas une liste de révocation valide."
+  "lic.err.revocations_invalid": "Ce n'est pas une liste de révocation valide.",
+  "lic.code": "Code d'activation",
+  "lic.activate": "Activer en ligne",
+  "lic.activated": "Licence activée.",
+  "lic.activateHelp": "Envoie le code, l'identifiant d'installation, l'édition et la version à {host}, rien d'autre. Seulement quand vous cliquez.",
+  "lic.err.online_unavailable": "L'activation en ligne n'est pas disponible ici. Importez plutôt un fichier de licence.",
+  "lic.err.online_code": "Entrez le code d'activation.",
+  "lic.err.online_rejected": "Le code d'activation a été refusé.",
+  "lic.err.online_network": "Le service d'activation est injoignable. Vérifiez la connexion ou importez plutôt un fichier de licence."
 }

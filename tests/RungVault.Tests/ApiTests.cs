@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace RungVault.Tests;
@@ -24,7 +25,7 @@ public sealed class TestApp : IDisposable
     private readonly string? _pgAdmin = Environment.GetEnvironmentVariable("RV_TEST_POSTGRES");
     private readonly string _pgDb = "rvtest_" + Guid.NewGuid().ToString("N");
 
-    public TestApp(bool? postgres = null, IReadOnlyDictionary<string, string?>? extraSettings = null)
+    public TestApp(bool? postgres = null, IReadOnlyDictionary<string, string?>? extraSettings = null, Action<IServiceCollection>? services = null)
     {
         UsePostgres = postgres ?? DefaultPostgres;
         Directory.CreateDirectory(Dir);
@@ -38,7 +39,11 @@ public sealed class TestApp : IDisposable
             settings["RungVault:Provider"] = "postgres";
             settings["RungVault:ConnectionString"] = admin.ConnectionString;
         }
-        Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(settings)));
+        Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(settings));
+            if (services is not null) b.ConfigureServices(services);
+        });
     }
 
     private void ExecAdmin(string sql)

@@ -22,9 +22,12 @@ export function License({ locale, onClose, onChanged }: { locale: Locale; onClos
   const [v, setV] = useState<LicenseView | null>(null);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
   useEffect(() => { api.license().then(setV).catch((e) => setErr(errorText(e, locale))); }, [locale]);
 
   const guard = async (p: () => Promise<void>) => { setErr(''); setMsg(''); try { await p(); } catch (e) { setErr(errorText(e, locale)); } };
+  const activate = async () => { setBusy(true); await guard(async () => { apply(await api.activateLicense(code)); setCode(''); setMsg(L('lic.activated')); }); setBusy(false); };
   const apply = (nv: LicenseView) => { setV(nv); onChanged(nv); };
   const importFile = (f?: File) => f && guard(async () => { apply(await api.importLicense(await f.text())); setMsg(L('lic.imported')); });
   const revocations = (f?: File) => f && guard(async () => { const r = await api.importRevocations(await f.text()); apply(await api.license()); setMsg(L('lic.revocationsDone').replace('{n}', String(r.count))); });
@@ -62,6 +65,13 @@ export function License({ locale, onClose, onChanged }: { locale: Locale; onClos
             <p className="hint">{L('lic.installation')}: <code>{v.installationId}</code> <button onClick={copy}>{L('lic.copy')}</button></p>
             <p className="hint">{L('lic.readable')}</p>
           </>
+        )}
+        {v?.onlineActivation && (
+          <div className="newuser">
+            <input placeholder={L('lic.code')} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" style={{ width: 240 }} />
+            <button onClick={activate} disabled={busy || code.trim().length < 4}>{L('lic.activate')}</button>
+            <span className="hint">{L('lic.activateHelp').replace('{host}', v.activationHost ?? '')}</span>
+          </div>
         )}
         <div className="newuser">
           <label className="inline">{L('lic.import')} <input type="file" accept=".rvlic,application/json" onChange={(e) => { importFile(e.target.files?.[0]); e.target.value = ''; }} /></label>

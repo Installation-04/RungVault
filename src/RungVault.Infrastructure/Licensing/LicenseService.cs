@@ -12,6 +12,8 @@ public sealed class LicenseOptions
     public required string Edition { get; init; }
     /// <summary>Trusted public keys: key id → SubjectPublicKeyInfo DER.</summary>
     public required IReadOnlyDictionary<string, byte[]> Keys { get; init; }
+    /// <summary>Vendor activation service, or empty when activation is by file only.</summary>
+    public string ActivationUrl { get; init; } = "";
 }
 
 public enum ImportError { None, Malformed, UnknownKey, BadSignature, WrongFormat, Revoked, WrongInstallation, WrongEdition, MaintenanceEnded }

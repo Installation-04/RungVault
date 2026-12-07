@@ -34,6 +34,13 @@ Limits apply to what people create in the application. Data that arrives through
 
 The file is checked against public keys inside the application: only the vendor can issue a valid one, and a file that was altered is refused with a clear message.
 
+### Online or by file
+
+Activation works both ways; choose what suits the computer:
+
+- **Online**, when your vendor offers it: type the **activation code** from your purchase in **License** and click **Activate online**. The application sends the code, the installation identifier, the edition and the version to your vendor's activation service, and nothing else (no user names, no customer data). It then installs the license it gets back. The button appears only when the application is set up with an activation address, and nothing is sent unless you click it.
+- **By file**, on any computer, with no Internet connection: import a license file, or use the activation request described below.
+
 ### Bound to one installation, or on a computer without Internet
 
 Some licenses are bound to one installation. To get one:
@@ -53,10 +60,9 @@ The license, the installation identifier and the evaluation start live in the `l
 
 ## Privacy
 
-RungVault never contacts the vendor to check a license, and sends no telemetry. All checks are local.
+RungVault never contacts the vendor to check a license, and sends no telemetry. All checks are local. The only network call about licensing is **Activate online**, made when an administrator clicks it.
 
 ## Not delivered yet
 
 - Floating licenses (a number of people signed in at the same time).
-- An online activation button. Activation is by file, as above.
 - Per-feature modules beyond *Connected mode and packages*.

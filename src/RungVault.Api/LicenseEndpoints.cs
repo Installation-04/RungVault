@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using RungVault.Domain.Licensing;
 using RungVault.Infrastructure;
 using RungVault.Infrastructure.Licensing;
@@ -5,6 +6,7 @@ using RungVault.Infrastructure.Licensing;
 namespace RungVault.Api;
 
 public sealed record LicenseTextDto(string Text);
+public sealed record ActivateDto(string? Code);
 
 public static class LicenseEndpoints
 {
@@ -28,6 +30,8 @@ public static class LicenseEndpoints
         usage = new { users, clients, devices },
         modules = s.Modules.Order().ToArray(),
         keysConfigured = o.Keys.Count > 0,
+        onlineActivation = o.ActivationUrl.Length > 0,
+        activationHost = o.ActivationUrl.Length > 0 && Uri.TryCreate(o.ActivationUrl, UriKind.Absolute, out var u) ? u.Host : null,
         releaseDate = ProductInfo.ReleaseDate.ToString("yyyy-MM-dd"),
     };
 
@@ -59,6 +63,42 @@ public static class LicenseEndpoints
             var r = svc.Import(d.Text ?? "");
             if (!r.Ok) return Results.Json(new { code = "license_" + r.Error.ToString().ToLowerInvariant(), message = Message(r.Error) }, statusCode: 422);
             await audit.LogAsync(await z.UserAsync(), "license.import", details: $"{r.Status.License?.Id} {r.Status.License?.Customer}");
+            return Results.Ok(View(r.Status, svc, o, await gate.UsageAsync(LimitKind.Users), await gate.UsageAsync(LimitKind.Clients), await gate.UsageAsync(LimitKind.Devices)));
+        });
+        // Online activation: the administrator types the activation code from the purchase; the application sends it, with the
+        // installation identifier, edition and version (nothing else), to the vendor's service and imports the license it returns.
+        // This is the only call RungVault makes for licensing, and only when this button is used.
+        api.MapPost("/activate", async (ActivateDto d, Authz z, LicenseService svc, LicenseOptions o, LicenseGate gate, ISyncHttp http, IHostEnvironment env, AuditService audit, CancellationToken ct) =>
+        {
+            if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
+            if (o.ActivationUrl.Length == 0)
+                return Results.Json(new { code = "license_online_unavailable", message = "Online activation is not available." }, statusCode: 409);
+            var code = (d.Code ?? "").Trim();
+            if (code.Length is < 4 or > 200) return Results.Json(new { code = "license_online_code", message = "Enter the activation code." }, statusCode: 422);
+            if (!Uri.TryCreate(o.ActivationUrl, UriKind.Absolute, out var url) || (url.Scheme != Uri.UriSchemeHttps && !env.IsDevelopment()))
+                return Results.Json(new { code = "license_online_unavailable", message = "The activation address must use HTTPS." }, statusCode: 409);
+            string text;
+            try
+            {
+                using var client = http.Create(o.ActivationUrl);
+                client.Timeout = TimeSpan.FromSeconds(30);
+                var res = await client.PostAsJsonAsync(url, new { code, installationId = svc.InstallationId(), edition = svc.Edition, product = "RungVault", version = ProductInfo.Version }, ct);
+                var body = await res.Content.ReadAsStringAsync(ct);
+                if (!res.IsSuccessStatusCode)
+                {
+                    string? msg = null;
+                    try { msg = System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("message").GetString(); } catch (Exception e) when (e is System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException) { /* no message */ }
+                    return Results.Json(new { code = "license_online_rejected", message = msg ?? "The activation code was refused." }, statusCode: 422);
+                }
+                text = System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("license").GetString() ?? "";
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
+            {
+                return Results.Json(new { code = "license_online_network", message = "The activation service could not be reached or answered unexpectedly." }, statusCode: 502);
+            }
+            var r = svc.Import(text);
+            if (!r.Ok) return Results.Json(new { code = "license_" + r.Error.ToString().ToLowerInvariant(), message = Message(r.Error) }, statusCode: 422);
+            await audit.LogAsync(await z.UserAsync(), "license.activate", details: $"online {r.Status.License?.Id} {r.Status.License?.Customer}");
             return Results.Ok(View(r.Status, svc, o, await gate.UsageAsync(LimitKind.Users), await gate.UsageAsync(LimitKind.Clients), await gate.UsageAsync(LimitKind.Devices)));
         });
         api.MapDelete("", async (Authz z, LicenseService svc, AuditService audit) =>
