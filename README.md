@@ -45,7 +45,7 @@ The interface follows classic Windows desktop conventions, in the local app and 
 | | **RungVault Local** | **RungVault Server** |
 | --- | --- | --- |
 | For | One technician and a laptop | A team |
-| Installation | Windows executable | Docker Compose |
+| Installation | Windows executable | Docker Compose, or Linux host / LXC wizard |
 | Access | Application window | Web browser |
 | Database | SQLite | PostgreSQL |
 | Offline | Yes | Local network is enough |
@@ -93,10 +93,10 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 
 - [x] **0.1**: organization, device sheets, upload, download and versions (including editing and soft deletion)
 - [x] **0.2**: users, roles, check-out/check-in, audit
-- [x] **0.3**: backup and restore of the database and files (the scheduled-backup settings screen is not built)
+- [x] **0.3**: backup and restore of the database and files
 - [ ] **0.4**: Windows executable and Docker server published (pipeline written; first pre-release `v0.1.0-rc.1` being exercised; binaries are not signed)
-- [x] **0.5**: connected mode and offline synchronization: change log, device tokens, field-level merge of edits, version conflicts, resumable transfers, `.rvpack` transfer packages (not synchronized: review comments, handovers, notifications, lock state)
-- [x] **0.6**: handover, engineering review and notifications (not yet synchronized between installations)
+- [x] **0.5**: connected mode and offline synchronization: change log, device tokens, field-level merge of edits, version conflicts, resumable transfers, `.rvpack` transfer packages (review comments synchronize; handovers, notifications and lock state stay on one installation by design)
+- [x] **0.6**: handover, engineering review and notifications (comments synchronize; handovers and notifications stay on the installation where they were made)
 - [x] **0.7**: text comparison of versions (generic line diff; no format-aware parsing)
 - [ ] **1.0**: stable release and complete documentation (open: signed binaries, format registry: 6 extensions still unverified)
 - [ ] **After 1.0**: scheduled collection from devices (FTP/SFTP, SSH for switches), drift detection

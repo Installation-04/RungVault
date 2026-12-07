@@ -50,6 +50,7 @@ public sealed class RungVaultDb(DbContextOptions<RungVaultDb> options) : DbConte
         VersionedItem => "Item",
         ItemVersion => "Version",
         EquipmentAttachment => "Attachment",
+        ReviewComment => "Comment",
         _ => null,
     };
 

@@ -295,6 +295,12 @@ public static partial class SyncEndpoints
                 long asize; await using (var st = await blobs.OpenReadAsync(a.Sha256, ct)) asize = st.Length;
                 db.Attachments.Add(new EquipmentAttachment { Id = a.Id, EquipmentId = a.EquipmentId, Kind = kind, Sha256 = a.Sha256, OriginalName = name, MediaType = media, SizeBytes = asize, AuthorId = user.Id, CreatedAt = a.CreatedAt });
                 break;
+            case ReviewComment rc:
+                if (await z.ClientOfVersion(rc.VersionId) is not { } rcc) return R("parent_missing");
+                if ((bad = await Gate(rcc)) is not null) return R(bad);
+                if (string.IsNullOrWhiteSpace(rc.Text) || rc.Text.Length > 4000) return R("invalid");
+                db.ReviewComments.Add(new ReviewComment { Id = rc.Id, VersionId = rc.VersionId, AuthorId = user.Id, Text = rc.Text.Trim(), CreatedAt = rc.CreatedAt });
+                break;
             case ItemVersion v:
                 return await AddVersionAsync(v, user, z, db, blobs, ct);
             default: return R("invalid");

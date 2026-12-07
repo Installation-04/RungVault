@@ -69,7 +69,7 @@ L'interface reprend les repères d'une application Windows classique, dans la ve
 | | **RungVault Local** | **RungVault Serveur** |
 | --- | --- | --- |
 | Pour qui | Un technicien et son portable | Une équipe |
-| Installation | Exécutable Windows | Docker Compose |
+| Installation | Exécutable Windows | Docker Compose, ou assistant pour hôte Linux / LXC |
 | Accès | Fenêtre d'application | Navigateur web |
 | Base de données | SQLite | PostgreSQL |
 | Hors ligne | Oui | Réseau local suffisant |
@@ -125,8 +125,8 @@ RungVault accepte **tout type de fichier**. Les formats ci-dessous seront reconn
 - [x] **0.2** : utilisateurs, rôles, extraction et archivage, audit
 - [x] **0.3** : sauvegarde et restauration de la base et des fichiers (l'écran de réglage des sauvegardes planifiées n'est pas fait)
 - [ ] **0.4** : exécutable Windows et serveur Docker publiés (pipeline écrit; première préversion `v0.1.0-rc.1` en cours d'essai; binaires non signés)
-- [x] **0.5** : mode connecté et synchronisation hors ligne : journal des changements, jetons d'appareil, fusion des modifications champ par champ, conflits de version, transferts reprenables, paquets `.rvpack` (non synchronisés : commentaires de revue, passations, notifications, verrous)
-- [x] **0.6** : passation, revue par l'ingénierie et notifications (pas encore synchronisées entre installations)
+- [x] **0.5** : mode connecté et synchronisation hors ligne : journal des changements, jetons d'appareil, fusion des modifications champ par champ, conflits de version, transferts reprenables, paquets `.rvpack` (les commentaires de revue se synchronisent; passations, notifications et verrous restent sur une seule installation, par conception)
+- [x] **0.6** : passation, revue par l'ingénierie et notifications (les commentaires se synchronisent; passations et notifications restent sur l'installation où elles sont faites)
 - [x] **0.7** : comparaison des formats texte (comparaison de lignes générique; aucune analyse propre à un format)
 - [ ] **1.0** : version stable et documentation complète (à faire : binaires signés, registre de formats : 6 extensions encore non vérifiées)
 - [ ] **Après 1.0** : collecte planifiée depuis les équipements (FTP/SFTP, SSH pour les commutateurs), détection des écarts

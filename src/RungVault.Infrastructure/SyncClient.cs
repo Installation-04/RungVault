@@ -73,17 +73,7 @@ public sealed class SyncClient(RungVaultDb db, IBlobStore blobs, ISecretProtecto
         foreach (var type in SyncModel.Order)
         {
             var have = (await db.ChangeLog.Where(c => c.EntityType == type).Select(c => c.EntityId).ToListAsync(ct)).ToHashSet();
-            IEnumerable<Guid> all = type switch
-            {
-                "Client" => await db.Clients.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
-                "Site" => await db.Sites.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
-                "Zone" => await db.Zones.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
-                "Panel" => await db.Panels.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
-                "Equipment" => await db.Equipment.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
-                "Item" => await db.Items.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
-                "Version" => await db.Versions.IgnoreQueryFilters().OrderBy(x => x.Number).Select(x => x.Id).ToListAsync(ct),
-                _ => await db.Attachments.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
-            };
+            var all = await SyncModel.AllIdsAsync(db, type, ct);
             foreach (var id in all.Where(i => !have.Contains(i))) db.ChangeLog.Add(new ChangeLogEntry { EntityType = type, EntityId = id });
         }
         await db.SaveChangesAsync(ct);
@@ -145,6 +135,7 @@ public sealed class SyncClient(RungVaultDb db, IBlobStore blobs, ISecretProtecto
         var ops = new List<OutOp>();
         var localClients = await SyncModel.LocalOnlyClientsAsync(db, ct);
         var localItems = (await db.Items.IgnoreQueryFilters().Where(i => i.LocalOnly).Select(i => i.Id).ToListAsync(ct)).ToHashSet();
+        var localVersions = (await db.Versions.IgnoreQueryFilters().Where(v => localItems.Contains(v.ItemId)).Select(v => v.Id).ToListAsync(ct)).ToHashSet();
         foreach (var g in entries.GroupBy(e => e.EntityType))
         {
             var ids = g.Select(e => e.EntityId).Distinct().ToList();
@@ -156,6 +147,7 @@ public sealed class SyncClient(RungVaultDb db, IBlobStore blobs, ISecretProtecto
                 if (localClients.Contains(owner)) continue;
                 if (row is VersionedItem { LocalOnly: true }) continue;
                 if (row is ItemVersion v && localItems.Contains(v.ItemId)) continue;
+                if (row is ReviewComment rc && localVersions.Contains(rc.VersionId)) continue;
                 ops.Add(new OutOp(g.Key, e.EntityId, e.Seq, row));
             }
         }
@@ -332,7 +324,7 @@ public sealed class SyncClient(RungVaultDb db, IBlobStore blobs, ISecretProtecto
         // Three-way merge of the editable fields: this side's value, the server's value, and what both last agreed on.
         var bases = await LoadBasesAsync([new OutOp(c.Type, c.Id, 0, existing)], ct);
         var baseKeys = bases.GetValueOrDefault((c.Type, c.Id)) ?? [];
-        var fields = SyncModel.Fields[c.Type];
+        var fields = SyncModel.FieldsOf(c.Type);
         var local = fields.ToDictionary(f => f, f => (Key: SyncModel.KeyOf(existing, f), Value: SyncModel.GetValue(existing, f)));
         var entry = db.Entry(existing);
         switch (existing)

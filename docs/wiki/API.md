@@ -11,6 +11,7 @@ JSON over HTTP under `/api`. Authentication is a session cookie (`SameSite=Stric
 | `POST /api/items/{id}/checkout`, `/undo-checkout`, `/force-unlock` | Locks (`force-unlock` is administrator-only) |
 | `GET /api/items/{id}/audit` | Audit entries for an item |
 | `GET/POST /api/backups` | Administrators: list; create (`{ "password": null }`) |
+| `GET/PUT /api/backup-schedule` | Administrators: daily automatic backup `{ enabled, timeOfDay: "HH:mm", keep: 1-365 }` (the GET also returns `passwordConfigured`); `400` when invalid |
 | `GET /api/backups/{name}/download`, `POST /api/backups/upload` | Download an archive; upload one (raw body) |
 | `POST /api/backups/{name}/inspect` | Verify and summarize (`{ "password": null }`); `422` with `password_required`, `wrong_password`, `too_new` or `invalid` |
 | `POST /api/backups/{name}/restore` | `{ "password": null, "confirm": "RESTORE" }` |

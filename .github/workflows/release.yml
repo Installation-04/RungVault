@@ -13,6 +13,11 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    # Optional Authenticode signing: set the secrets WINDOWS_CERT_PFX (base64 of a .pfx) and WINDOWS_CERT_PASSWORD.
+    # Without them the build still succeeds and the binaries are unsigned.
+    env:
+      CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+      CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - name: Tag name
@@ -31,6 +36,18 @@ jobs:
       - run: npm ci && npm run build
         working-directory: web
       - run: dotnet publish src/RungVault.Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      - name: Import signing certificate
+        id: cert
+        if: ${{ env.CERT_PFX != '' }}
+        shell: pwsh
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERT_PFX))
+          "PFX=$pfx" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - name: Sign executable
+        if: ${{ env.CERT_PFX != '' }}
+        shell: pwsh
+        run: ./scripts/sign.ps1 -Files (Get-ChildItem publish -Filter *.exe | ForEach-Object FullName)
       - name: Portable zip
         shell: pwsh
         run: |
@@ -43,6 +60,14 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
           & $iscc "/DAppVersion=$env:VERSION" "/DSourceDir=..\publish" installer\RungVault.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Sign installer
+        if: ${{ env.CERT_PFX != '' }}
+        shell: pwsh
+        run: ./scripts/sign.ps1 -Files (Get-ChildItem dist -Filter *-setup.exe | ForEach-Object FullName)
+      - name: Remove certificate
+        if: ${{ always() && env.PFX != '' }}
+        shell: pwsh
+        run: Remove-Item -Force $env:PFX
       - uses: actions/upload-artifact@v4
         with: { name: windows-dist, path: dist/* }
   docker:

@@ -267,6 +267,53 @@ public sealed class BackupTests : IDisposable
     }
 
     [Fact]
+    public async Task Schedule_can_be_read_and_changed_by_an_administrator_only()
+    {
+        var app = NewApp();
+        var admin = await app.AdminAsync();
+        var (client, _) = await TestApp.BuildAsync(admin, "Customer A");
+        await app.NewUserAsync(admin, "tech", "Technician", client);
+        var tech = await app.LoginAsync("tech");
+
+        var initial = await admin.GetFromJsonAsync<JsonElement>("/api/backup-schedule");
+        Assert.False(initial.GetProperty("enabled").GetBoolean());
+        Assert.Equal("02:00", initial.GetProperty("timeOfDay").GetString());
+        Assert.Equal(14, initial.GetProperty("keep").GetInt32());
+
+        var put = await admin.PutAsJsonAsync("/api/backup-schedule", new { enabled = true, timeOfDay = "03:30", keep = 7 });
+        put.EnsureSuccessStatusCode();
+        var now = await admin.GetFromJsonAsync<JsonElement>("/api/backup-schedule");
+        Assert.True(now.GetProperty("enabled").GetBoolean());
+        Assert.Equal("03:30", now.GetProperty("timeOfDay").GetString());
+        Assert.Equal(7, now.GetProperty("keep").GetInt32());
+        Assert.Contains("backup.schedule", await admin.GetStringAsync("/api/audit"));
+
+        foreach (var bad in new object[] { new { enabled = true, timeOfDay = "25:00", keep = 7 }, new { enabled = true, timeOfDay = "03:30", keep = 0 }, new { enabled = true, timeOfDay = "soon", keep = 7 } })
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/backup-schedule", bad)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await tech.GetAsync("/api/backup-schedule")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await tech.PutAsJsonAsync("/api/backup-schedule", new { enabled = true, timeOfDay = "01:00", keep = 3 })).StatusCode);
+    }
+
+    [Fact]
+    public void Schedule_store_falls_back_to_configuration_when_the_file_is_damaged()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "rvsched-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new BackupScheduleStore(new BackupOptions { Dir = dir, Enabled = true, TimeOfDay = "04:15", Keep = 5, Password = "x" });
+            Assert.Equal(new BackupScheduleSettings(true, "04:15", 5), store.Current());
+            Assert.True(store.PasswordConfigured);
+            store.Save(new BackupScheduleSettings(false, "06:00", 9));
+            Assert.Equal(new BackupScheduleSettings(false, "06:00", 9), store.Current());
+            File.WriteAllText(Path.Combine(dir, "schedule.json"), "{ not json");
+            Assert.Equal(new BackupScheduleSettings(true, "04:15", 5), store.Current());
+            Assert.Throws<ArgumentException>(() => store.Save(new BackupScheduleSettings(true, "99:99", 5)));
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    [Fact]
     public void Schema_version_matches_the_number_of_migrations()
     {
         using var db = new RungVaultDb(new DbContextOptionsBuilder<RungVaultDb>()

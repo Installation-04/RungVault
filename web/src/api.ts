@@ -34,6 +34,7 @@ export interface Me { id: string; username: string; displayName: string; role: '
 export interface UserRow extends Me { isActive: boolean; clientIds: string[]; email?: string }
 export interface AuditRow { seq: number; at: string; username: string; action: string; details?: string }
 export interface BackupInfo { name: string; size: number; createdAt: string; encrypted: boolean }
+export interface BackupSchedule { enabled: boolean; timeOfDay: string; keep: number; passwordConfigured: boolean }
 export interface BackupSummary { createdAt: string; sourceProvider: string; totalRows: number; blobCount: number; blobBytes: number }
 export class HttpError extends Error { constructor(public status: number, msg: string, public code?: string) { super(msg); } }
 export interface Version {
@@ -116,6 +117,9 @@ export const api = {
   inspectBackup: (name: string, password: string | null) => fetch(`/api/backups/${name}/inspect`, json({ password })).then(ok<BackupSummary>),
   restoreBackup: (name: string, password: string | null, confirm: string) =>
     fetch(`/api/backups/${name}/restore`, json({ password, confirm })).then(ok<{ safetyCopy: BackupInfo }>),
+  backupSchedule: () => fetch('/api/backup-schedule').then(ok<BackupSchedule>),
+  saveBackupSchedule: (s: { enabled: boolean; timeOfDay: string; keep: number }) =>
+    fetch('/api/backup-schedule', { ...json(s), method: 'PUT' }).then(ok<BackupSchedule>),
   backupDownloadUrl: (name: string) => `/api/backups/${name}/download`,
   me: () => fetch('/api/me').then(ok<Me>),
   needsSetup: () => fetch('/api/setup').then(ok<{ needsSetup: boolean }>),

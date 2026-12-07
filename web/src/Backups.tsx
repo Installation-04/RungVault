@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, HttpError, type BackupInfo } from './api';
+import { api, HttpError, type BackupInfo, type BackupSchedule } from './api';
 import { t, type Locale } from './i18n';
 
 const fmtSize = (n: number) => (n > 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n > 1024 ? `${(n / 1024).toFixed(1)} KB` : `${n} B`);
@@ -14,6 +14,14 @@ export function Backups({ locale, onClose, onRestored }: { locale: Locale; onClo
   const [tpw, setTpw] = useState('');
   const [confirmText, setConfirmText] = useState('');
   const [valid, setValid] = useState(false);
+
+  const [sched, setSched] = useState<BackupSchedule | null>(null);
+  useEffect(() => { api.backupSchedule().then(setSched).catch((e) => setErr(e.message)); }, []);
+  const saveSched = () => sched && guard(async () => {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(sched.timeOfDay) || !(sched.keep >= 1 && sched.keep <= 365)) { setErr(L('bk.schedInvalid')); return; }
+    setSched(await api.saveBackupSchedule({ enabled: sched.enabled, timeOfDay: sched.timeOfDay, keep: sched.keep }));
+    setMsg(L('bk.schedSaved'));
+  });
 
   const load = () => api.backups().then(setRows).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, []);
@@ -77,6 +85,16 @@ export function Backups({ locale, onClose, onRestored }: { locale: Locale; onClo
               </>
             )}
           </div>
+        )}
+        {sched && (
+          <fieldset className="restore">
+            <legend>{L('bk.sched')}</legend>
+            <label className="inline"><input type="checkbox" checked={sched.enabled} onChange={(e) => setSched({ ...sched, enabled: e.target.checked })} /> {L('bk.schedOn')}</label>{' '}
+            <label className="inline">{L('bk.schedTime')} <input type="time" value={sched.timeOfDay} onChange={(e) => setSched({ ...sched, timeOfDay: e.target.value })} /></label>{' '}
+            <label className="inline">{L('bk.schedKeep')} <input type="number" min={1} max={365} value={sched.keep} onChange={(e) => setSched({ ...sched, keep: Number(e.target.value) })} style={{ width: 70 }} /></label>{' '}
+            <button onClick={saveSched}>{L('bk.schedSave')}</button>
+            <p className="hint">{sched.passwordConfigured ? L('bk.schedPwSet') : L('bk.schedPwNone')} {L('bk.schedRunning')}</p>
+          </fieldset>
         )}
         {msg && <div role="status">{msg}</div>}
         {err && <div className="error">{err}</div>}

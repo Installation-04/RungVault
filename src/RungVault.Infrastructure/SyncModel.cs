@@ -7,9 +7,9 @@ namespace RungVault.Infrastructure;
 /// <summary>What is synchronized, in dependency order, and how rows map to customers.</summary>
 public static class SyncModel
 {
-    public static readonly string[] Order = ["Client", "Site", "Zone", "Panel", "Equipment", "Item", "Version", "Attachment"];
+    public static readonly string[] Order = ["Client", "Site", "Zone", "Panel", "Equipment", "Item", "Version", "Attachment", "Comment"];
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    public const int Protocol = 1;
+    public const int Protocol = 2;
 
     /// <summary>Fields that can be edited after creation and are merged field by field. Everything else is fixed at creation.</summary>
     public static readonly Dictionary<string, string[]> Fields = new()
@@ -30,13 +30,15 @@ public static class SyncModel
     public static string KeyOf(object e, string f) => f == "DeletedAt" ? (Prop(e, f).GetValue(e) is null ? "live" : "deleted") : ValueJson(e, f);
     public static object? GetValue(object e, string f) => Prop(e, f).GetValue(e);
     public static void SetValue(object e, string f, object? v) => Prop(e, f).SetValue(e, v);
-    public static Dictionary<string, string> Keys(string type, object e) => Fields[type].ToDictionary(f => f, f => KeyOf(e, f));
+    /// <summary>Editable fields of a type; append-only types (comments) have none.</summary>
+    public static string[] FieldsOf(string type) => Fields.GetValueOrDefault(type) ?? [];
+    public static Dictionary<string, string> Keys(string type, object e) => FieldsOf(type).ToDictionary(f => f, f => KeyOf(e, f));
     public static void CopyField(object from, object to, string f) => Prop(to, f).SetValue(to, Prop(from, f).GetValue(from));
     public static void SetFromJson(object e, string f, string? json) =>
         Prop(e, f).SetValue(e, json is null ? null : JsonSerializer.Deserialize(json, Prop(e, f).PropertyType, Json));
 
     /// <summary>True when any mergeable field differs between the two rows.</summary>
-    public static bool DiffersInTracked(string type, object a, object b) => Fields[type].Any(f => KeyOf(a, f) != KeyOf(b, f));
+    public static bool DiffersInTracked(string type, object a, object b) => FieldsOf(type).Any(f => KeyOf(a, f) != KeyOf(b, f));
 
     public static Type TypeOf(string name) => name switch
     {
@@ -48,6 +50,7 @@ public static class SyncModel
         "Item" => typeof(VersionedItem),
         "Version" => typeof(ItemVersion),
         "Attachment" => typeof(EquipmentAttachment),
+        "Comment" => typeof(ReviewComment),
         _ => throw new ArgumentException($"Unknown sync type {name}"),
     };
 
@@ -65,6 +68,7 @@ public static class SyncModel
             case "Item": foreach (var x in await db.Items.IgnoreQueryFilters().Where(x => ids.Contains(x.Id)).ToListAsync(ct)) r[x.Id] = x; break;
             case "Version": foreach (var x in await db.Versions.IgnoreQueryFilters().Where(x => ids.Contains(x.Id)).ToListAsync(ct)) r[x.Id] = x; break;
             case "Attachment": foreach (var x in await db.Attachments.IgnoreQueryFilters().Where(x => ids.Contains(x.Id)).ToListAsync(ct)) r[x.Id] = x; break;
+            case "Comment": foreach (var x in await db.ReviewComments.Where(x => ids.Contains(x.Id)).ToListAsync(ct)) r[x.Id] = x; break;
         }
         return r;
     }
@@ -78,6 +82,7 @@ public static class SyncModel
         "Equipment" => await db.Equipment.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
         "Item" => await db.Items.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
         "Version" => await db.Versions.IgnoreQueryFilters().OrderBy(x => x.Number).Select(x => x.Id).ToListAsync(ct),
+        "Comment" => await db.ReviewComments.Select(x => x.Id).ToListAsync(ct),
         _ => await db.Attachments.IgnoreQueryFilters().Select(x => x.Id).ToListAsync(ct),
     };
 
@@ -98,6 +103,7 @@ public static class SyncModel
             "Item" => from i in items join e in equipment on i.EquipmentId equals e.Id join p in panels on e.PanelId equals p.Id join s in sites on p.SiteId equals s.Id where ids.Contains(i.Id) select new { Id = i.Id, Client = s.ClientId },
             "Version" => from v in db.Versions.IgnoreQueryFilters() join i in items on v.ItemId equals i.Id join e in equipment on i.EquipmentId equals e.Id join p in panels on e.PanelId equals p.Id join s in sites on p.SiteId equals s.Id where ids.Contains(v.Id) select new { Id = v.Id, Client = s.ClientId },
             "Attachment" => from a in db.Attachments.IgnoreQueryFilters() join e in equipment on a.EquipmentId equals e.Id join p in panels on e.PanelId equals p.Id join s in sites on p.SiteId equals s.Id where ids.Contains(a.Id) select new { Id = a.Id, Client = s.ClientId },
+            "Comment" => from c in db.ReviewComments join v in db.Versions.IgnoreQueryFilters() on c.VersionId equals v.Id join i in items on v.ItemId equals i.Id join e in equipment on i.EquipmentId equals e.Id join p in panels on e.PanelId equals p.Id join s in sites on p.SiteId equals s.Id where ids.Contains(c.Id) select new { Id = c.Id, Client = s.ClientId },
             _ => throw new ArgumentException(type),
         };
         return (await q.ToListAsync(ct)).ToDictionary(x => x.Id, x => x.Client);

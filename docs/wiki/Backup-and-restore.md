@@ -27,14 +27,14 @@ Stored files are only ever added during a restore, never deleted.
 
 ## Automatic backups and retention
 
-Off by default (backups copy every stored file, so they use disk space). Enable with:
+Off by default (backups copy every stored file, so they use disk space). An administrator turns them on, and sets the time and how many to keep, in the **Backups** dialog (*Automatic daily backup*). The choice is saved in `schedule.json` in the backup folder, applies without a restart, is audited (`backup.schedule`) and is not part of a backup, so a restore never changes it. Without a saved choice, the configuration below applies:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `RungVault:Backup:Enabled` | `false` | Run a backup every day |
 | `RungVault:Backup:TimeOfDay` | `02:00` | Local time of the daily run |
 | `RungVault:Backup:Keep` | `14` | Keep the newest N automatic backups; older `auto-*` files are deleted |
-| `RungVault:Backup:Password` | none | Encrypt automatic backups (set through an environment variable or secret, never in the repository) |
+| `RungVault:Backup:Password` | none | Encrypt automatic backups (set through an environment variable or secret, never in the repository). Configuration only: the screen never stores or shows a password, it only says whether one is set |
 | `RungVault:Backup:Dir` | `<DataDir>/backups` | Backup folder |
 
 Manual (`manual-*`), uploaded and `pre-restore-*` files are never deleted automatically. The scheduler only runs while the application is running (on the Windows app, while it is open).

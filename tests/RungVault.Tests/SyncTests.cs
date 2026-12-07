@@ -200,7 +200,7 @@ public sealed class SyncTests : IDisposable
 
         // Straight to the API with the device token: other customers are invisible and unwritable.
         var raw = _server.Factory.CreateClient();
-        raw.DefaultRequestHeaders.Add("X-RungVault-Sync", "1");
+        raw.DefaultRequestHeaders.Add("X-RungVault-Sync", SyncModel.Protocol.ToString());
         var reg = await (await raw.PostAsJsonAsync("/api/sync/v1/devices", new { username = "tech", password = TestApp.Password, deviceName = "x" })).Content.ReadFromJsonAsync<JsonElement>();
         raw.DefaultRequestHeaders.Authorization = new("Bearer", reg.GetProperty("token").GetString());
         var shaB = (await VersionsAsync(server, itemB))[0].Sha256;

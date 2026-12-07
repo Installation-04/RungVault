@@ -1,6 +1,6 @@
 # Connected mode and synchronization
 
-The Local edition works fully offline (**Standalone** mode). In **Connected** mode it also keeps a local copy in step with a company server (Server edition). Synchronization is protocol version 1 (`/api/sync/v1`).
+The Local edition works fully offline (**Standalone** mode). In **Connected** mode it also keeps a local copy in step with a company server (Server edition). Synchronization is protocol version 2 (the URL prefix stays `/api/sync/v1`; version 2 added review comments, so builds made before it, such as `v0.1.0-rc.1`, must be updated on both sides).
 
 ## Principles
 
@@ -53,7 +53,7 @@ The server refuses a device idle for more than `RungVault:Sync:DeviceIdleDays` (
 
 - Lock state is not synchronized. Review notifications for state changes that arrive by sync are not sent. Moving a panel to another zone is merged like any field, but restoring a deleted parent does not restore its children automatically.
 - Authors from other installations are shown by id only.
-- Review states, comments, handovers and notifications are not synchronized (see [Review, handover and comparison](Review-and-handover.md)).
+- Review comments are synchronized (append-only, authored by the signed-in account of the sending device; no notification is sent for a comment that arrives by sync). Handovers, notifications and review requests stay on the installation where they were made: they address people of one installation (see [Review, handover and comparison](Review-and-handover.md)).
 - Same-name customers are reported in the preview, not merged.
 
 ## Transfer package (`.rvpack`)

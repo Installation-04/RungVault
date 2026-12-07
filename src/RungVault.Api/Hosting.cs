@@ -42,6 +42,7 @@ public static class Hosting
                 Provider = cfg["RungVault:Provider"] ?? "sqlite",
             };
         });
+        builder.Services.AddSingleton<BackupScheduleStore>();
         builder.Services.AddSingleton(sp =>
         {
             var cfg = sp.GetRequiredService<IConfiguration>();
@@ -111,7 +112,7 @@ public static class Hosting
         app.UseDefaultFiles();
         app.UseStaticFiles();
         app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
-        app.MapGet("/api/version", () => Results.Ok(new { version = "0.1.0", syncApi = 1 }));
+        app.MapGet("/api/version", () => Results.Ok(new { version = "0.1.0", syncApi = SyncModel.Protocol }));
         app.MapVaultEndpoints();
         app.MapCollabEndpoints();
         app.MapEditEndpoints();
