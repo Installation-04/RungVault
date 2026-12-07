@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Security
+- Test runner (vitest) updated to clear advisories in its dependencies (development only; nothing shipped was affected). `npm audit` and `dotnet list package --vulnerable` report nothing.
+
 ## [0.1.0] - 2026-12-07
 
 First release. Binaries are not code-signed yet (the release workflow signs them once a certificate is provided).
