@@ -21,7 +21,7 @@ Tagged releases (`vX.Y.Z`, or a pre-release such as `vX.Y.Z-rc.1`, which is mark
 - `SHA256SUMS`: verify with `sha256sum -c SHA256SUMS` (Linux/macOS) or `Get-FileHash` (PowerShell).
 - Docker image `ghcr.io/<owner>/rungvault:X.Y.Z` (the Server edition).
 
-The binaries are **not code-signed** yet, so Windows SmartScreen may warn on first launch; check the checksum before running. No release has been published yet: until then, use the CI artifact or build from source.
+The binaries are **not code-signed** yet (the release workflow signs them as soon as a maintainer provides a certificate, see below), so Windows SmartScreen may warn on first launch; check the checksum before running. No release has been published yet: until then, use the CI artifact or build from source.
 
 ## From source
 
@@ -35,3 +35,6 @@ RungVault__DataDir=./data ASPNETCORE_URLS=http://127.0.0.1:5080 \
 ```
 
 Open <http://127.0.0.1:5080>. For UI development run `npm run dev` in `web/` (proxies `/api` to port 5080).
+
+## Code signing (maintainers)
+The release workflow signs `RungVault.exe` and the installer with Authenticode when two repository secrets exist: `WINDOWS_CERT_PFX` (the certificate as a base64-encoded `.pfx`) and `WINDOWS_CERT_PASSWORD`. Signatures are timestamped and verified (`scripts/sign.ps1`). Without the secrets the build still succeeds and the files stay unsigned. No certificate is stored in the repository. This path has not been exercised yet because no certificate has been supplied.
