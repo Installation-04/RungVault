@@ -12,7 +12,9 @@ The Local edition works fully offline (**Standalone** mode). In **Connected** mo
 
 ## Screens
 
-- **Tools → Connection** (administrator): connect, preview, synchronize, offline customers, disconnect.
+![Connection screen](images/13-connection.png)
+
+- **Connection** (top right, administrator): connect, preview, synchronize, offline customers, disconnect.
 - **Conflicts (n)** appears in the menu bar when conflicts are open: both versions side by side, download either, make one current.
 
 ## Connecting
@@ -57,6 +59,8 @@ The server refuses a device idle for more than `RungVault:Sync:DeviceIdleDays` (
 - Same-name customers are reported in the preview, not merged.
 
 ## Transfer package (`.rvpack`)
+
+![Transfer package](images/14-package.png)
 
 For installations that never reach a server. **Package** in the menu exports the chosen customers (hierarchy, device sheets, items, every version and attachment, and the files) into one file protected by a password (Argon2id key, AES-256-GCM, same envelope as encrypted backups; at least 8 characters). Share the password through another channel.
 

@@ -2,6 +2,9 @@
   "name": "rungvault-e2e",
   "private": true,
   "version": "0.0.1",
-  "scripts": { "test": "playwright test" },
+  "scripts": {
+    "test": "playwright test",
+    "screenshots": "node screenshots/capture.mjs ../docs/wiki/images"
+  },
   "devDependencies": { "@playwright/test": "^1.50.0" }
 }

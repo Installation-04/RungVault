@@ -1,46 +1,125 @@
 # User guide
 
-The window follows classic desktop conventions: menu bar, toolbar, tree on the left, list on the right, tabs below (Details, History, Documents, Audit) and a status bar. The language (English / fr-CA) and light/dark theme are switchable at the top right.
+All screenshots on this page come from a demo installation with generic, fictitious data (customers, plants, panels and devices that do not exist). They are produced by a script, so they can be regenerated: see [Development](Development.md#screenshots-for-this-wiki).
 
-## Sign in
+## The window
 
-On first run, create the administrator account. Administrators then add users (toolbar **Users** at the top right): choose a role and tick the customers each non-administrator may see. Five wrong passwords lock an account for five minutes.
+![Main window](images/02-main-history.png)
+
+The window follows classic desktop conventions:
+
+- **Menu bar** (File, Edit, View, Tools, Help) and, at the top right, the signed-in user and the tools your role allows: *Password*, *Users*, *Backups*, *Audit*, *Connection*, *Package*, *Notifications*, *Sign out*.
+- **Toolbar**: create customers, sites, panels, devices and items; check out, upload, download, edit, delete, hand over, refresh.
+- **Tree** on the left: customers → sites → panels → devices.
+- **List** at the top right: the items (files or project folders) of the selected device, with their current version and who has them checked out.
+- **Tabs** below: *Details*, *History*, *Documents*, *Audit* for the selected device or item.
+- **Status bar** at the bottom. Files can be dropped onto the window to upload them.
+
+The language (English or fr-CA) and the light or dark theme are switchable at the top right. The first language follows your system.
+
+| French | Dark theme |
+| --- | --- |
+| ![Main window in French](images/17-main-fr.png) | ![Main window in dark theme](images/18-main-dark.png) |
+
+## First start and sign-in
+
+On first run, create the administrator account. It manages users and access. The password needs at least 10 characters; five wrong passwords lock an account for five minutes.
+
+![First run](images/01-first-run.png)
+
+Administrators then add users with **Users**:
+
+![Users](images/10-users.png)
 
 | Role | Can do |
 | --- | --- |
-| Administrator | Everything: users, access, forced unlock, global audit |
-| Engineering | Everything a technician does, plus set versions to Validated or In production |
-| Technician | Create and edit hierarchy, check out, upload; versions stay in Draft |
+| Administrator | Everything: users, access, forced unlock, global audit, backups |
+| Engineering | Everything a technician does, plus approve versions and put them in production |
+| Technician | Create and edit the hierarchy, check out, upload, request a review; versions stay in Draft until approved |
 | Read-only | Browse and download |
 
-Non-administrators only see the customers assigned to them; anything else reads as not found. Customers a non-administrator creates are assigned to them automatically.
+Tick the customers each non-administrator may see: anything else reads as not found, even through the API. Customers a non-administrator creates are assigned to them automatically. **Reset password** asks you for a temporary password; the person must choose their own at the next sign-in, and their other sessions end. **Password** (top right) changes your own.
+
+![Change password](images/15-password.png)
 
 ## Organize
 
 1. **New customer**, then select it and click **New site**, select the site and click **New panel**, select the panel and click **New device**.
-2. A device holds its sheet: type (PLC, HMI, drive, managed switch, other), make, model, catalog and serial numbers, firmware, IP address, mask, gateway, VLAN, required software and version, notes. See them in the **Details** tab.
+2. A device holds its sheet: type (PLC, HMI, drive, managed switch, other, or your own word), make, model, catalog and serial numbers, firmware, IP address, mask, gateway, VLAN, required software and version, notes. Open the **Details** tab to read it, and **Edit…** to change it.
 
-Selecting a deeper node is enough to create a sibling: for example, with a device selected, **New panel** creates a panel in the same site.
+![Device sheet](images/03-details.png)
+
+Selecting a deeper node is enough to create a sibling: with a device selected, **New panel** creates a panel in the same site. **Delete…** is a logical deletion: nothing is ever physically removed, and the audit trail keeps the history.
 
 ## Version files
 
-1. Select a device, click **New item** (for example `Line1.ACD`), then select the item in the list.
-2. Click **Upload** (or drop a file onto the window). Choose the file and enter a **comment**: it is mandatory.
+1. Select a device, click **New item** (for example `Line1.L5K`), then select the item in the list.
+2. Click **Upload**, or drop a file onto the window. Enter a **comment**: it is mandatory. Large files are sent in pieces and resume after a network cut.
 3. Each upload creates a new immutable version (v1, v2, …) with author, date, size and SHA-256.
-4. In **History**, set a version's state (Draft, Validated, In production) and **Download** any version. The original file name is restored.
+4. In **History**, change a version's state and **Download** any version: the original file name is restored.
 
-Uploading the same content twice stores it only once.
+Uploading the same content twice stores it only once. A **Project folder (ZIP)** item (choose it in the *Kind* list of **New item**) holds a whole project as a ZIP: its contents are listed with **Contents**, and unsafe archives are refused.
 
 ## Check out and check in
 
-Select an item and click **Check out** to lock it. Others see 🔒 with your name and can neither check it out nor upload to it. **Check in** (the Upload button while you hold the lock) uploads a new version and releases the lock; **Undo check-out** releases it without a version. An administrator can **Force unlock**; this is always recorded in the audit trail.
+![An item checked out](images/09-checked-out.png)
+
+Select an item and click **Check out** to lock it. Others see the lock with your name and can neither check it out nor upload to it. **Check in** uploads a new version and releases the lock; **Undo check-out** releases it without a version. An administrator can **Force unlock**; this is always recorded in the audit trail.
+
+## Review: states, comments and comparison
+
+Every version has a state: **Draft → In review → Approved → In production**. A technician requests a review; engineering or an administrator approves, sends back, or puts an approved version in production. There is no shortcut from Draft to Approved. Details and the table of who may do what are in [Review, handover and comparison](Review-and-handover.md).
+
+**Comments** keep the discussion with the version, for good:
+
+![Comments on a version](images/06-comments.png)
+
+**Compare** shows what changed between two versions, line by line, for text files:
+
+![Comparison of two versions](images/07-compare.png)
+
+## Photos and documents
+
+The **Documents** tab of a device holds the photos and documents that belong to it (panel photos, drawings, PDFs). **Add file…** uploads one; images show as thumbnails.
+
+![Documents tab](images/05-documents.png)
+
+## Hand over work
+
+Select a device and click **Hand over…** to pass work to someone: choose the person, write a note (required), and tick the versions and files to include.
+
+![Hand over work](images/08-handover.png)
+
+The recipient is notified and finds it in **Notifications**:
+
+![A technician's notifications](images/19-notifications-technician.png)
+
+## Audit
 
 The **Audit** tab lists every recorded action on the selected item (who, when, what).
 
+![Audit tab of an item](images/04-item-audit.png)
+
+Administrators also open **Audit** (top right) for the whole trail, with filters (action, user, dates), a CSV export, and an integrity check of the hash chain.
+
+![Audit trail](images/12-audit.png)
+
 ## Backups
 
-Administrators open **Backups** (top right) to create a backup, download it, or restore one. See [Backup and restore](Backup-and-restore.md). Restoring replaces everything and signs you out.
+Administrators open **Backups** to create a backup (optionally encrypted), download it, upload one made elsewhere, verify it and restore it. The same dialog sets the **automatic daily backup**: on or off, time, and how many to keep.
+
+![Backups](images/11-backups.png)
+
+Restoring replaces everything and signs you out; see [Backup and restore](Backup-and-restore.md).
+
+## Connected mode and transfer packages
+
+**Connection** links this installation to a company server so that a local copy stays in step; **Package** moves customers between installations through a password-protected `.rvpack` file when no network is available. Both are described in [Connected mode and synchronization](Sync.md).
+
+| Connection | Transfer package |
+| --- | --- |
+| ![Connection](images/13-connection.png) | ![Transfer package](images/14-package.png) |
 
 ## Not available yet
 
-Documents and photos, backup/restore, connected mode and synchronization. See the [roadmap](Roadmap.md).
+See the [roadmap](Roadmap.md) and the honest list in [Connected mode and synchronization](Sync.md): handovers, notifications and lock state stay on one installation; comparison does not understand any manufacturer's file structure.

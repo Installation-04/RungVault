@@ -8,6 +8,6 @@
 
 **Where is my data?** On your PC (Local) or your server (Docker volumes). No cloud, no telemetry.
 
-**Can two people edit the same file?** Check-out locks prevent it on one server. Synchronization between offline copies (with conflict handling) is planned.
+**Can two people edit the same file?** Check-out locks prevent it on one server. Offline copies synchronize through the server: parallel versions are both kept and a person chooses (see [Connected mode and synchronization](Sync.md)).
 
 **Is the French UI complete?** Yes, every UI string exists in English and fr-CA; a test enforces matching keys.
