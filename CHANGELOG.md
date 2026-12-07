@@ -4,7 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Changed
+- README, README.fr and the About page mention the licensing system and its honest limits.
+
 ### Added
+- Floating licenses: a license can limit the people signed in at the same time on a server (`concurrent` limit, `rungvault-license sign --concurrent N`, activation-service plans). Seats are taken at sign-in, freed at sign-out or after 15 minutes idle; administrators are never refused; device sync and the Windows app are not counted. Refusals are HTTP 402 `license_seats` (en and fr-CA).
 - Reference activation service (`tools/RungVault.ActivationService`): turns purchase codes into signed, installation-bound licenses; plans in configuration, per-code installation limit with free re-activation, activation log, admin API, signed revocation list, signed purchase webhook, rate limit, Dockerfile. Codes are stored hashed.
 - Online license activation (optional): an activation code typed in the License window is sent, with the installation identifier, edition and version only, to the vendor's HTTPS service (`ProductInfo.ActivationUrl` or `RungVault:License:ActivationUrl`), and the returned license is installed. File activation keeps working. The first signing key (k1) is in `ProductInfo.TrustedPublicKeys`.
 - Licensing: signed license files verified offline (ECDSA P-256), 30-day evaluation, Community ceilings, grace period, limits on users, customers and devices, a "connected" module (connection, sync API, package import), installation-bound licenses with offline activation requests, signed revocation lists, a License window and banner (en and fr-CA), audit entries, and the `rungvault-license` tool to create keys and sign licenses. A missing or expired license never hides or deletes data. See `docs/wiki/Licensing.md` and `docs/licensing-vendor.md`.

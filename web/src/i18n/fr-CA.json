@@ -363,6 +363,8 @@
   "lic.limit.users": "Utilisateurs",
   "lic.limit.clients": "Clients",
   "lic.limit.devices": "Appareils",
+  "lic.limit.concurrent": "Connexions simultanées",
+  "lic.err.seats": "Tous les postes simultanés de la licence sont utilisés. Réessayez quand quelqu'un se déconnecte.",
   "lic.modules": "Modules",
   "lic.module.connected": "Mode connecté et paquets",
   "lic.none": "Aucun",

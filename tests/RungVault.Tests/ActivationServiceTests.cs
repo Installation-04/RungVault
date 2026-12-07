@@ -91,7 +91,7 @@ public sealed class ActivationServiceTests : IDisposable
         Assert.Equal("Pro", lic.Tier);
         Assert.Equal(LicenseKinds.Perpetual, lic.Kind);
         Assert.Equal([LicenseModules.Connected], lic.Modules);
-        Assert.Equal(new LicenseLimits(10, 10, 300), lic.Limits);
+        Assert.Equal(new LicenseLimits(10, 10, 300, 5), lic.Limits);
         Assert.Equal("0123456789abcdef0123456789abcdef", lic.InstallationId);
         Assert.Null(lic.Expires);
         Assert.Equal(DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(12), lic.MaintenanceUntil);

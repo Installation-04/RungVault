@@ -363,6 +363,8 @@
   "lic.limit.users": "Users",
   "lic.limit.clients": "Customers",
   "lic.limit.devices": "Devices",
+  "lic.limit.concurrent": "Simultaneous sign-ins",
+  "lic.err.seats": "All the simultaneous seats of the license are in use. Try again when someone signs out.",
   "lic.modules": "Modules",
   "lic.module.connected": "Connected mode and packages",
   "lic.none": "None",

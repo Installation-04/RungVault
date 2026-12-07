@@ -130,6 +130,7 @@ RungVault accepte **tout type de fichier**. Les formats ci-dessous seront reconn
 - [x] **0.5** : mode connecté et synchronisation hors ligne : journal des changements, jetons d'appareil, fusion des modifications champ par champ, conflits de version, transferts reprenables, paquets `.rvpack` (les commentaires de revue se synchronisent; passations, notifications et verrous restent sur une seule installation, par conception)
 - [x] **0.6** : passation, revue par l'ingénierie et notifications (les commentaires se synchronisent; passations et notifications restent sur l'installation où elles sont faites)
 - [x] **0.7** : comparaison des formats texte (comparaison de lignes générique; aucune analyse propre à un format)
+- [x] **Licences** (non publié) : fichiers de licence signés vérifiés hors ligne, évaluation de 30 jours, plafonds communautaires, activation en ligne facultative, postes flottants (connexions simultanées)
 - [ ] **1.0** : version stable et documentation complète (à faire : binaires signés, registre de formats : 6 extensions encore non vérifiées)
 - [ ] **Après 1.0** : collecte planifiée depuis les équipements (FTP/SFTP, SSH pour les commutateurs), détection des écarts
 
@@ -141,6 +142,6 @@ RungVault accepte **tout type de fichier**. Les formats ci-dessous seront reconn
 
 ## Licence
 
-Propriétaire, code visible : le code peut être lu et évalué, mais le copier, le modifier, le redistribuer ou l'utiliser commercialement exige une permission écrite. Voir [LICENSE](LICENSE). Les versions publiées avant ce changement l'ont été sous licence MIT.
+Propriétaire, code visible : le code peut être lu et évalué, mais le copier, le modifier, le redistribuer ou l'utiliser commercialement exige une permission écrite. Voir [LICENSE](LICENSE). La licence du produit lui-même (évaluation, plafonds communautaires, clés de licence, activation) est décrite dans la page *Licensing* du wiki (en anglais). Les versions publiées avant ce changement l'ont été sous licence MIT.
 
 <sub>RungVault est un projet indépendant, sans affiliation avec les fabricants mentionnés. Les noms de produits et marques appartiennent à leurs propriétaires respectifs.</sub>

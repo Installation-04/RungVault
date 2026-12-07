@@ -100,6 +100,7 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 - [x] **0.5**: connected mode and offline synchronization: change log, device tokens, field-level merge of edits, version conflicts, resumable transfers, `.rvpack` transfer packages (review comments synchronize; handovers, notifications and lock state stay on one installation by design)
 - [x] **0.6**: handover, engineering review and notifications (comments synchronize; handovers and notifications stay on the installation where they were made)
 - [x] **0.7**: text comparison of versions (generic line diff; no format-aware parsing)
+- [x] **Licensing** (unreleased): signed license files checked offline, 30-day evaluation, Community ceilings, optional online activation, floating (simultaneous sign-in) seats
 - [ ] **1.0**: stable release and complete documentation (open: signed binaries, format registry: 6 extensions still unverified)
 - [ ] **After 1.0**: scheduled collection from devices (FTP/SFTP, SSH for switches), drift detection
 
@@ -111,6 +112,6 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 
 ## License
 
-Proprietary, source-available: the code can be read and evaluated, but copying, modifying, redistributing or commercial use requires written permission. See [LICENSE](LICENSE). Versions published before this change were released under the MIT License.
+Proprietary, source-available: the code can be read and evaluated, but copying, modifying, redistributing or commercial use requires written permission. See [LICENSE](LICENSE). How the product itself is licensed (evaluation, Community ceilings, license keys, activation) is in the wiki page *Licensing*. Versions published before this change were released under the MIT License.
 
 <sub>RungVault is an independent project, not affiliated with the manufacturers mentioned. Product names and trademarks belong to their respective owners.</sub>

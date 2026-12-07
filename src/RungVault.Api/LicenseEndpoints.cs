@@ -10,7 +10,7 @@ public sealed record ActivateDto(string? Code);
 
 public static class LicenseEndpoints
 {
-    private static object View(LicenseStatus s, LicenseService svc, LicenseOptions o, int users, int clients, int devices) => new
+    private static object View(LicenseStatus s, LicenseService svc, LicenseOptions o, int users, int clients, int devices, int seats) => new
     {
         state = s.State.ToString().ToLowerInvariant(),
         problem = s.Problem.ToString().ToLowerInvariant(),
@@ -26,8 +26,8 @@ public static class LicenseEndpoints
         boundToInstallation = s.License?.InstallationId is { Length: > 0 },
         daysLeft = s.DaysLeft,
         expiringSoon = s.ExpiringSoon,
-        limits = new { users = s.Limits.Users, clients = s.Limits.Clients, devices = s.Limits.Devices },
-        usage = new { users, clients, devices },
+        limits = new { users = s.Limits.Users, clients = s.Limits.Clients, devices = s.Limits.Devices, concurrent = s.Limits.Concurrent },
+        usage = new { users, clients, devices, concurrent = seats },
         modules = s.Modules.Order().ToArray(),
         keysConfigured = o.Keys.Count > 0,
         onlineActivation = o.ActivationUrl.Length > 0,
@@ -52,23 +52,23 @@ public static class LicenseEndpoints
     {
         var api = app.MapGroup("/api/license");
 
-        api.MapGet("", async (Authz z, LicenseService svc, LicenseOptions o, LicenseGate gate) =>
+        api.MapGet("", async (Authz z, LicenseService svc, LicenseOptions o, LicenseGate gate, SeatTracker seatTracker) =>
         {
             if (await z.CheckAsync(Need.Read) is { } deny) return deny;
-            return Results.Ok(View(svc.Status(), svc, o, await gate.UsageAsync(LimitKind.Users), await gate.UsageAsync(LimitKind.Clients), await gate.UsageAsync(LimitKind.Devices)));
+            return Results.Ok(View(svc.Status(), svc, o, await gate.UsageAsync(LimitKind.Users), await gate.UsageAsync(LimitKind.Clients), await gate.UsageAsync(LimitKind.Devices), seatTracker.Count()));
         });
-        api.MapPost("", async (LicenseTextDto d, Authz z, LicenseService svc, LicenseOptions o, LicenseGate gate, AuditService audit) =>
+        api.MapPost("", async (LicenseTextDto d, Authz z, LicenseService svc, LicenseOptions o, LicenseGate gate, SeatTracker seatTracker, AuditService audit) =>
         {
             if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
             var r = svc.Import(d.Text ?? "");
             if (!r.Ok) return Results.Json(new { code = "license_" + r.Error.ToString().ToLowerInvariant(), message = Message(r.Error) }, statusCode: 422);
             await audit.LogAsync(await z.UserAsync(), "license.import", details: $"{r.Status.License?.Id} {r.Status.License?.Customer}");
-            return Results.Ok(View(r.Status, svc, o, await gate.UsageAsync(LimitKind.Users), await gate.UsageAsync(LimitKind.Clients), await gate.UsageAsync(LimitKind.Devices)));
+            return Results.Ok(View(r.Status, svc, o, await gate.UsageAsync(LimitKind.Users), await gate.UsageAsync(LimitKind.Clients), await gate.UsageAsync(LimitKind.Devices), seatTracker.Count()));
         });
         // Online activation: the administrator types the activation code from the purchase; the application sends it, with the
         // installation identifier, edition and version (nothing else), to the vendor's service and imports the license it returns.
         // This is the only call RungVault makes for licensing, and only when this button is used.
-        api.MapPost("/activate", async (ActivateDto d, Authz z, LicenseService svc, LicenseOptions o, LicenseGate gate, ISyncHttp http, IHostEnvironment env, AuditService audit, CancellationToken ct) =>
+        api.MapPost("/activate", async (ActivateDto d, Authz z, LicenseService svc, LicenseOptions o, LicenseGate gate, SeatTracker seatTracker, ISyncHttp http, IHostEnvironment env, AuditService audit, CancellationToken ct) =>
         {
             if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
             if (o.ActivationUrl.Length == 0)
@@ -99,7 +99,7 @@ public static class LicenseEndpoints
             var r = svc.Import(text);
             if (!r.Ok) return Results.Json(new { code = "license_" + r.Error.ToString().ToLowerInvariant(), message = Message(r.Error) }, statusCode: 422);
             await audit.LogAsync(await z.UserAsync(), "license.activate", details: $"online {r.Status.License?.Id} {r.Status.License?.Customer}");
-            return Results.Ok(View(r.Status, svc, o, await gate.UsageAsync(LimitKind.Users), await gate.UsageAsync(LimitKind.Clients), await gate.UsageAsync(LimitKind.Devices)));
+            return Results.Ok(View(r.Status, svc, o, await gate.UsageAsync(LimitKind.Users), await gate.UsageAsync(LimitKind.Clients), await gate.UsageAsync(LimitKind.Devices), seatTracker.Count()));
         });
         api.MapDelete("", async (Authz z, LicenseService svc, AuditService audit) =>
         {

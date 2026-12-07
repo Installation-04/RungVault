@@ -15,7 +15,7 @@ public enum LicenseState
 /// <summary>Why a license file in place does not apply. Null when it does (or when there is none).</summary>
 public enum LicenseProblem { None, Revoked, WrongInstallation, WrongEdition, MaintenanceEnded, Invalid }
 
-public sealed record EffectiveLimits(int? Users, int? Clients, int? Devices);
+public sealed record EffectiveLimits(int? Users, int? Clients, int? Devices, int? Concurrent = null);
 
 public sealed record LicenseStatus(
     LicenseState State,
@@ -54,7 +54,7 @@ public static class LicensePolicy
             if (c.TrialStarted is { } s)
             {
                 var left = TrialDays - (c.Today.DayNumber - s.DayNumber);
-                if (left > 0) return new(LicenseState.Trial, problem, null, new(null, null, null), All(), left, false);
+                if (left > 0) return new(LicenseState.Trial, problem, null, new(null, null, null, null), All(), left, false);
             }
             return new(LicenseState.Community, problem, null, Community, none, null, false);
         }
@@ -68,7 +68,7 @@ public static class LicensePolicy
         if (license.MaintenanceUntil is { } m && c.ReleaseDate > m)
             return Fallback(LicenseProblem.MaintenanceEnded);
 
-        var limits = new EffectiveLimits(license.Limits.Users, license.Limits.Clients, license.Limits.Devices);
+        var limits = new EffectiveLimits(license.Limits.Users, license.Limits.Clients, license.Limits.Devices, license.Limits.Concurrent);
         var modules = (IReadOnlySet<string>)license.Modules.ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (license.Expires is not { } end)
             return new(LicenseState.Licensed, LicenseProblem.None, license, limits, modules, null, false);

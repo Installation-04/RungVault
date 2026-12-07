@@ -16,7 +16,7 @@ export function Login({ locale, onDone }: { locale: Locale; onDone: (m: Me) => v
     try { onDone(setup ? await api.setup(username, displayName || username, password) : await api.login(username, password)); }
     catch (x) {
       const status = x instanceof HttpError ? x.status : 0;
-      setErr(status === 429 ? L('auth.lockedOut') : status === 401 ? L('auth.badLogin') : (x as Error).message);
+      setErr(status === 429 ? L('auth.lockedOut') : status === 401 ? L('auth.badLogin') : status === 402 ? L('lic.err.seats') : (x as Error).message);
     }
   };
   if (setup === null) return null;

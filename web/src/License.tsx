@@ -57,7 +57,7 @@ export function License({ locale, onClose, onChanged }: { locale: Locale; onClos
             <table>
               <thead><tr><th /><th>{L('lic.used')}</th><th>{L('lic.allowed')}</th></tr></thead>
               <tbody>
-                {(['users', 'clients', 'devices'] as const).map((k) => (
+                {(['users', 'clients', 'devices', 'concurrent'] as const).map((k) => (
                   <tr key={k}><td>{L(`lic.limit.${k}`)}</td><td>{v.usage[k]}</td><td>{lim(v.limits[k], L)}</td></tr>))}
                 <tr><td>{L('lic.modules')}</td><td colSpan={2}>{v.modules.length ? v.modules.map((m) => L(`lic.module.${m}`)).join(', ') : L('lic.none')}</td></tr>
               </tbody>

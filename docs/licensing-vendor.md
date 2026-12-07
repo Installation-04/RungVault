@@ -24,10 +24,11 @@ Also set `ProductInfo.ReleaseDate` (and `ProductInfo.Version`) at every release.
 
 ```
 rungvault-license sign --key k1.private.key --kid k1 --customer "Customer A" \
-  --tier Pro --modules connected --users 10 --clients 5 --devices 200 \
+  --tier Pro --modules connected --users 10 --clients 5 --devices 200 --concurrent 5 \
   --maintenance-until 2027-12-31 --out customer-a.rvlic
 ```
 
+- `--concurrent N` sets floating seats (people signed in at once on a server); omit for no limit. Seats are held in memory, so they reset on a restart.
 - Perpetual: no `--expires`; add `--maintenance-until` for the paid update period.
 - Subscription: `--kind subscription --expires 2027-12-31`.
 - Trial license: `--kind trial --expires <date>`.
