@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - License changed from MIT to a proprietary, source-available license (all rights reserved). Earlier published versions remain under MIT for those who already obtained them.
 
 ### Added
+- HTTPS guidance: a wiki page, a Caddy override for Docker Compose (`docker-compose.https.yml`, `deploy/Caddyfile`; not yet run end to end) and a test that the session cookie becomes `Secure` behind a TLS proxy only when forwarded headers are enabled.
 - Audit viewer for administrators: filter by action, user and dates, page back through older entries, verify the hash chain and download the filtered trail as CSV (`GET /api/audit` filters, `GET /api/audit.csv`; formula-like cells are neutralized).
 - Password management: everyone can change their own password (`POST /api/me/password`; the current password is required and wrong guesses count toward the sign-in lockout); an administrator can reset one (`POST /api/users/{id}/password`), which unlocks the account, forces a new password at next sign-in and ends the person's other sessions. Changing a password ends every other browser session. Migration `PasswordManagement`; backup schema version 6.
 - Offline limit for connected installations: after `RungVault:Sync:MaxOfflineDays` (default 90) without contact with the server, the local app answers `423 offline_expired` until it synchronizes; a message explains how to unlock.

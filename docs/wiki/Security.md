@@ -10,7 +10,16 @@
 - No telemetry; no Internet access needed at runtime; no secrets in the repository.
 - The Windows host listens on 127.0.0.1 only.
 
-## Not yet in place (do not expose the server publicly)
-HTTPS termination (use a reverse proxy; the cookie is not Secure on plain HTTP), audit protection at database level (only the application enforces append-only; someone with database access can edit rows, which the chain verification then reveals), ZIP-bomb protection (project folders are not implemented yet), encryption of local data at rest (backups can be encrypted), per-device tokens (planned with sync).
+## HTTPS
+The application relies on a reverse proxy for TLS; see [HTTPS](HTTPS.md) for the required settings and a ready-made Caddy setup (not yet exercised end to end by CI). Serve the server over HTTPS before exposing it beyond a trusted network.
+
+## Also in place
+Device tokens for synchronization (hashed on the server, revocable, limited offline time), password change and administrator reset (other sessions end), per-customer access with out-of-scope data reading as missing, and archive checks for project folders (path, symlink, nesting, ratio and size limits).
+
+## Not yet in place
+- Audit protection at database level: only the application enforces append-only. Someone with database access can edit rows, which the chain verification then reveals.
+- Encryption of local data at rest (backups and `.rvpack` packages can be encrypted).
+- Signed Windows binaries.
+- Two-factor sign-in and single sign-on.
 
 Report vulnerabilities as described in [SECURITY.md](../../SECURITY.md).

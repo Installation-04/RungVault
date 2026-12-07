@@ -1,0 +1,9 @@
+# TLS in front of RungVault with Caddy (see docs/wiki/HTTPS.md).
+# RUNGVAULT_HOST is the name people type in the browser, for example vault.example.com (set it in .env).
+{$RUNGVAULT_HOST} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy app:8080
+	# For a name that only exists inside your network, Caddy can issue from its own local authority instead:
+	# tls internal
+}

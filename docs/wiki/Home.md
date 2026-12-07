@@ -13,6 +13,7 @@ RungVault is a self-hosted vault for industrial automation backups (PLCs, HMIs, 
 | [File formats](File-formats.md) | The format registry |
 | [Architecture](Architecture.md) | Code layout and design decisions |
 | [Security](Security.md) | Current protections and what is not there yet |
+| [HTTPS](HTTPS.md) | TLS in front of the server, with a ready-made Caddy setup |
 | [Connected mode and synchronization](Sync.md) | Local copy kept in step with a server |
 | [Review, handover and comparison](Review-and-handover.md) | Approval flow, notifications, handovers, text diff |
 | [Roadmap and status](Roadmap.md) | What works today, what is next |

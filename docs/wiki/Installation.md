@@ -8,7 +8,7 @@
 
 Data lives in the `pgdata` (PostgreSQL) and `blobs` (files) volumes.
 
-> On first start the browser asks you to create the administrator account (10-character minimum password). Serve it over HTTPS (reverse proxy) before exposing it beyond a trusted network: the session cookie is not marked Secure on plain HTTP.
+> On first start the browser asks you to create the administrator account (10-character minimum password). Serve it over HTTPS before exposing it beyond a trusted network: see [HTTPS](HTTPS.md) (the session cookie is not marked Secure on plain HTTP, and a ready-made Caddy setup is included).
 
 ## Windows app (Local edition)
 

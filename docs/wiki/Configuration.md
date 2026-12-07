@@ -10,6 +10,7 @@ Settings use ASP.NET Core configuration (environment variables with `__`, or `ap
 | `RungVault:BlobRoot` | `<DataDir>/blobs` | File storage folder |
 | `RungVault:Sync:DeviceIdleDays` | 90 | Server: a device unseen for longer is refused (`device_expired`) |
 | `RungVault:Sync:MaxOfflineDays` | 90 | Connected installation: locks itself when offline for longer; `0` disables (see [Sync](Sync.md)) |
+| `ForwardedHeaders_Enabled` / `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | off | Trust the reverse proxy's `X-Forwarded-*` headers so the session cookie is `Secure` (see [HTTPS](HTTPS.md)) |
 | `RungVault:Smtp:*` | off | Optional e-mail notifications (see [Review, handover and comparison](Review-and-handover.md)) |
 | `ASPNETCORE_URLS` | — | Listening address (Docker image: `http://+:8080`) |
 
