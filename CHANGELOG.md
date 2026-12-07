@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-07
+
+First release. Binaries are not code-signed yet (the release workflow signs them once a certificate is provided).
+
 ### Changed
 - File format registry: 10 extensions (`.acd .l5x .l5k .zap<NN> .stu .sta .zef .xef .cxp .smc2`) verified against public vendor documentation; family labels corrected. `.rss .rsp .mer .apa .smbp .project` remain unverified.
 - License changed from MIT to a proprietary, source-available license (all rights reserved). Earlier published versions remain under MIT for those who already obtained them.
@@ -52,4 +56,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Audit hash chain verification failed on PostgreSQL because timestamps were hashed at a finer precision than the database stores; timestamps are now truncated to microseconds.
 
 ### Known gaps
-- No password change/reset or global audit viewer in the UI yet.
+- Handovers, notifications and lock state stay on one installation by design; restoring a deleted parent does not restore its children automatically.
+- Six registry extensions (`.rss .rsp .mer .apa .smbp .project`) are not yet verified against vendor documentation.
+- The `systemd` unit written by the Linux installer and the Caddy setup have not been exercised end to end.
