@@ -1,0 +1,23 @@
+name: Publish release
+# Manual: Actions > Publish release > Run workflow. Publishes the draft release made by the Release workflow
+# (after checking its files). Publishing creates the tag vX.Y.Z and makes the files public.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version without the leading v (for example 0.1.0 or 0.1.0-rc.2)
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          case "$VERSION" in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "Invalid version"; exit 1;; esac
+          scripts/publish-release.sh "$VERSION"
