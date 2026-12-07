@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### Changed
+- File format registry: 10 extensions (`.acd .l5x .l5k .zap<NN> .stu .sta .zef .xef .cxp .smc2`) verified against public vendor documentation; family labels corrected. `.rss .rsp .mer .apa .smbp .project` remain unverified.
 - License changed from MIT to a proprietary, source-available license (all rights reserved). Earlier published versions remain under MIT for those who already obtained them.
 
 ### Added

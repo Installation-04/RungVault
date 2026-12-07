@@ -98,7 +98,7 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 - [x] **0.5**: connected mode and offline synchronization: change log, device tokens, field-level merge of edits, version conflicts, resumable transfers, `.rvpack` transfer packages (not synchronized: review comments, handovers, notifications, lock state)
 - [x] **0.6**: handover, engineering review and notifications (not yet synchronized between installations)
 - [x] **0.7**: text comparison of versions (generic line diff; no format-aware parsing)
-- [ ] **1.0**: stable release and complete documentation (open: signed binaries, format registry checked against vendor documentation)
+- [ ] **1.0**: stable release and complete documentation (open: signed binaries, format registry: 6 extensions still unverified)
 - [ ] **After 1.0**: scheduled collection from devices (FTP/SFTP, SSH for switches), drift detection
 
 ## Principles
