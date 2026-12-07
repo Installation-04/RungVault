@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - License changed from MIT to a proprietary, source-available license (all rights reserved). Earlier published versions remain under MIT for those who already obtained them.
 
 ### Added
+- `scripts/install-linux.sh`: bilingual installation wizard for a Debian/Ubuntu host or LXC container (SQLite or PostgreSQL, systemd service, upgrade, uninstall); checked by `shellcheck` in CI.
 - Optional Authenticode signing in the release workflow (secrets `WINDOWS_CERT_PFX`, `WINDOWS_CERT_PASSWORD`); unsigned builds are unchanged. Not exercised yet: no certificate available.
 - Browser end-to-end tests (`e2e/`, Playwright) and an `e2e` CI job: first-run setup, hierarchy, upload and download, French switch, audit viewer, password change.
 - HTTPS guidance: a wiki page, a Caddy override for Docker Compose (`docker-compose.https.yml`, `deploy/Caddyfile`; not yet run end to end) and a test that the session cookie becomes `Secure` behind a TLS proxy only when forwarded headers are enabled.

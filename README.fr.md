@@ -69,7 +69,7 @@ L'interface reprend les repères d'une application Windows classique, dans la ve
 | | **RungVault Local** | **RungVault Serveur** |
 | --- | --- | --- |
 | Pour qui | Un technicien et son portable | Une équipe |
-| Installation | Exécutable Windows | Docker Compose |
+| Installation | Exécutable Windows | Docker Compose, ou assistant pour hôte Linux / LXC |
 | Accès | Fenêtre d'application | Navigateur web |
 | Base de données | SQLite | PostgreSQL |
 | Hors ligne | Oui | Réseau local suffisant |

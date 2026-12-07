@@ -45,7 +45,7 @@ The interface follows classic Windows desktop conventions, in the local app and 
 | | **RungVault Local** | **RungVault Server** |
 | --- | --- | --- |
 | For | One technician and a laptop | A team |
-| Installation | Windows executable | Docker Compose |
+| Installation | Windows executable | Docker Compose, or Linux host / LXC wizard |
 | Access | Application window | Web browser |
 | Database | SQLite | PostgreSQL |
 | Offline | Yes | Local network is enough |
