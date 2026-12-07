@@ -3,12 +3,16 @@
 
   python3 scripts/build_wiki.py OUT_DIR [owner/repo]
 
+With RV_SHOWCASE=1 the target is the public showcase repository (the source lives in a private one): links to files
+that the showcase does not publish (see scripts/build_showcase.py) are reduced to their text.
+
 - links between pages lose their .md (GitHub wiki pages are addressed by name);
 - links to files outside docs/wiki become absolute links to the repository;
 - _Sidebar.md is generated from the table in Home.md;
 - images are copied next to the pages.
 Everything previously in OUT_DIR except .git is removed first, so deleted pages disappear from the wiki.
 """
+import os
 import re
 import shutil
 import sys
@@ -26,22 +30,27 @@ for p in out.iterdir():
     shutil.rmtree(p) if p.is_dir() else p.unlink()
 shutil.copytree(src / "images", out / "images")
 
-link = re.compile(r"\]\(([^)\s]+)\)")
+SHOWCASE = os.environ.get("RV_SHOWCASE") == "1"
+PUBLISHED = {"README.md", "README.fr.md", "LICENSE", "SECURITY.md", "CHANGELOG.md"}
+link = re.compile(r"(\[[^\]]*\])\(([^)\s]+)\)")
 
 
 def fix(m: re.Match) -> str:
-    target = m.group(1)
+    label, target = m.group(1), m.group(2)
     if re.match(r"^(https?:|mailto:|#)", target) or target.startswith("images/"):
         return m.group(0)
     path, _, frag = target.partition("#")
     frag = f"#{frag}" if frag else ""
     if "/" not in path and path.endswith(".md"):
-        return f"]({path[:-3]}{frag})"
+        return f"{label}({path[:-3]}{frag})"
     # A path outside docs/wiki, relative to it (../../README.fr.md, ../phase-1-design.md).
     resolved = (src / path).resolve()
     root = src.parent.parent
     try:
-        return f"]({blob}{resolved.relative_to(root).as_posix()}{frag})"
+        rel = resolved.relative_to(root).as_posix()
+        if SHOWCASE and rel not in PUBLISHED:
+            return label[1:-1]
+        return f"{label}({blob}{rel}{frag})"
     except ValueError:
         return m.group(0)
 

@@ -6,7 +6,7 @@
 set -Eeuo pipefail
 version=${1:?usage: scripts/publish-release.sh X.Y.Z[-rc.N]}
 tag="v$version"
-repo=${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner -q .nameWithOwner)}
+repo=${RELEASE_REPO:-${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner -q .nameWithOwner)}}
 
 json=$(gh api "repos/$repo/releases" --paginate --jq ".[] | select(.tag_name==\"$tag\")" | head -c 200000)
 [ -n "$json" ] || { echo "No release found for $tag. Push the branch release/$tag first." >&2; exit 1; }

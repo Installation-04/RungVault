@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### Added
+- Private source with a public showcase repository: the `wiki`, `release` and `publish-release` workflows act on the repository named by the variable `PUBLIC_REPO` when it is set (README, LICENSE, SECURITY, CHANGELOG and screenshots are synced too). See `docs/public-repo.md`.
 - Wiki publication: `scripts/build_wiki.py` and the `wiki` workflow sync `docs/wiki` to the GitHub Wiki (links rewritten, sidebar generated). New About page.
 - Wiki screenshots (`docs/wiki/images`), produced by `e2e/screenshots/capture.mjs` from fictitious demo data; the user guide is rewritten around them.
 - `scripts/publish-release.sh` and a manual *Publish release* workflow to publish a draft release after checking its files.

@@ -1,13 +1,24 @@
 name: wiki
 
-# Publishes docs/wiki to the repository's GitHub Wiki (a separate git repository, <repo>.wiki).
-# The first wiki page must exist (create it once in the Wiki tab) so that the wiki repository exists.
+# Publishes the documentation. Two modes, chosen by the repository variable PUBLIC_REPO:
+#  - unset: docs/wiki goes to this repository's own wiki (<repo>.wiki);
+#  - "owner/name" of a public showcase repository: docs/wiki goes to ITS wiki, and the showcase repository's README,
+#    LICENSE, SECURITY.md, CHANGELOG.md and screenshots are refreshed too. The secret PUBLIC_REPO_TOKEN (a fine-grained
+#    token with "Contents: read and write" on the showcase repository) is required in that mode.
+# The wiki repository exists once its first page has been created in the Wiki tab of the target repository.
 on:
   push:
     branches: [main]
     paths:
       - "docs/wiki/**"
+      - "docs/images/**"
+      - "README.md"
+      - "README.fr.md"
+      - "CHANGELOG.md"
+      - "LICENSE"
+      - "SECURITY.md"
       - "scripts/build_wiki.py"
+      - "scripts/build_showcase.py"
       - ".github/workflows/wiki.yml"
   workflow_dispatch:
 
@@ -18,19 +29,23 @@ concurrency:
   group: wiki
   cancel-in-progress: false
 
+env:
+  TARGET: ${{ vars.PUBLIC_REPO || github.repository }}
+  RV_SHOWCASE: ${{ vars.PUBLIC_REPO != '' && '1' || '0' }}
+
 jobs:
-  publish:
+  wiki:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Check out the wiki repository
         uses: actions/checkout@v4
         with:
-          repository: ${{ github.repository }}.wiki
+          repository: ${{ vars.PUBLIC_REPO || github.repository }}.wiki
           path: wiki
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.PUBLIC_REPO_TOKEN || secrets.GITHUB_TOKEN }}
       - name: Build the wiki
-        run: python3 scripts/build_wiki.py wiki "${{ github.repository }}"
+        run: python3 scripts/build_wiki.py wiki "$TARGET"
       - name: Commit and push
         working-directory: wiki
         run: |
@@ -42,4 +57,30 @@ jobs:
             exit 0
           fi
           git commit -m "docs: sync wiki from ${GITHUB_SHA::7}"
+          git push
+
+  showcase:
+    if: ${{ vars.PUBLIC_REPO != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the showcase repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.PUBLIC_REPO }}
+          path: showcase
+          token: ${{ secrets.PUBLIC_REPO_TOKEN }}
+      - name: Build the showcase
+        run: python3 scripts/build_showcase.py showcase "$TARGET"
+      - name: Commit and push
+        working-directory: showcase
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Showcase already up to date."
+            exit 0
+          fi
+          git commit -m "docs: sync from the source repository (${GITHUB_SHA::7})"
           git push
