@@ -13,7 +13,7 @@ json=$(gh api "repos/$repo/releases" --paginate --jq ".[] | select(.tag_name==\"
 [ "$(jq -r .draft <<<"$json")" = true ] || { echo "$tag is already published." >&2; exit 1; }
 
 names=$(jq -r '.assets[].name' <<<"$json")
-for f in "RungVault-$version-win-x64-setup.exe" "RungVault-$version-win-x64-portable.zip" SHA256SUMS; do
+for f in "RungVault-$version-win-x64-setup.exe" "RungVault-$version-win-x64-portable.zip" RungVault-linux-x64.tar.gz RungVault-linux-arm64.tar.gz SHA256SUMS; do
   grep -qx "$f" <<<"$names" || { echo "Missing file in the draft: $f" >&2; exit 1; }
 done
 

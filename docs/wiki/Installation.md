@@ -24,7 +24,7 @@ Tested: `--dry-run` in both modes and `shellcheck` (in CI). The Docker path has 
 
 ### For customers: without the source code
 
-When the script is not next to the source code, it downloads the published Docker image instead of building it. Download `install-linux.sh` from the release page (it is one of the release files, covered by `SHA256SUMS`), then:
+When the script is not next to the source code, the Docker mode downloads the published Docker image instead of building it, and the native mode (default in an LXC container) downloads the prebuilt server archive of the release (`RungVault-linux-x64.tar.gz` or `-arm64`), checks it against `SHA256SUMS` and installs it; no compiler is installed. Download `install-linux.sh` from the release page (it is one of the release files, covered by `SHA256SUMS`), then:
 
 ```bash
 sudo bash install-linux.sh                     # latest stable version
@@ -45,7 +45,7 @@ Data lives in the `pgdata` (PostgreSQL) and `blobs` (files) volumes.
 
 ## Server edition: native install options
 
-The same script with `--mode native` (Debian or Ubuntu host, VM or LXC container such as Proxmox, Incus, LXD) builds the server from the checkout and installs a hardened `systemd` service. It asks for the install and data folders, the database (SQLite, a local PostgreSQL that it installs and provisions, or an existing PostgreSQL), whether an HTTPS reverse proxy sits in front, and the listen address and port. It installs the missing build tools (.NET SDK 10, Node.js 22, downloaded to a temporary folder and removed afterwards; the Node.js archive is checked against its published SHA-256), publishes a self-contained build, creates an unprivileged `rungvault` user and writes `/etc/rungvault/rungvault.env` (readable by root and the service only; it holds the database password). Internet access is needed while it runs; the installed service needs none. An upgrade keeps the previous program in `app.prev`; `uninstall` keeps the data folder and the database, `uninstall --purge` also deletes the data folder after a typed confirmation.
+The same script with `--mode native` (Debian or Ubuntu host, VM or LXC container such as Proxmox, Incus, LXD) installs the server (built from the checkout, or the prebuilt release archive when the script is alone) as a hardened `systemd` service. It asks for the install and data folders, the database (SQLite, a local PostgreSQL that it installs and provisions, or an existing PostgreSQL), whether an HTTPS reverse proxy sits in front, and the listen address and port. It installs the missing build tools (.NET SDK 10, Node.js 22, downloaded to a temporary folder and removed afterwards; the Node.js archive is checked against its published SHA-256), publishes a self-contained build, creates an unprivileged `rungvault` user and writes `/etc/rungvault/rungvault.env` (readable by root and the service only; it holds the database password). Internet access is needed while it runs; the installed service needs none. An upgrade keeps the previous program in `app.prev`; `uninstall` keeps the data folder and the database, `uninstall --purge` also deletes the data folder after a typed confirmation.
 
 ## Windows app (Local edition)
 

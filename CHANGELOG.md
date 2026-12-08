@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Fixed
+- `install-linux.sh --mode native` no longer needs the source code: when the script is downloaded alone (customers, LXC containers), it downloads the prebuilt server (`RungVault-linux-x64.tar.gz` or `RungVault-linux-arm64.tar.gz`) from the release, verifies it against `SHA256SUMS` and installs it. No .NET SDK or Node.js is installed in that case.
+
+### Added
+- The Release workflow builds and attaches the Linux server archives (x64 and arm64); the publish script requires them.
+
 ### Changed
 - README: presents the project and product only; license and version history stays in the CHANGELOG and `NOTICE`.
 

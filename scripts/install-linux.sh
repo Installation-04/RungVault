@@ -65,6 +65,9 @@ t() {
       img_mode) echo "Aucune copie du code ici: l'image Docker publiée sera téléchargée (%s).";;
       step_pull) echo "Téléchargement de l'image Docker";;
       need_src) echo "Lancez le script depuis une copie du dépôt (web/ et src/ introuvables).";;
+      step_fetch) echo "Téléchargement de RungVault";;
+      fetch_fail) echo "Téléchargement impossible : %s";;
+      sum_fail) echo "Somme de contrôle invalide pour %s";;
       need_tty) echo "Aucun terminal interactif: relancez avec --yes et les options voulues (voir --help).";;
       lxc) echo "Conteneur détecté: le mode natif est proposé par défaut (Docker dans un conteneur LXC demande une configuration particulière).";;
       found) echo "Une installation existe déjà (%s).";;
@@ -124,6 +127,9 @@ t() {
       img_mode) echo "No source code here: the published Docker image will be downloaded (%s).";;
       step_pull) echo "Downloading the Docker image";;
       need_src) echo "Run the script from a checkout of the repository (web/ and src/ not found).";;
+      step_fetch) echo "Downloading RungVault";;
+      fetch_fail) echo "Download failed: %s";;
+      sum_fail) echo "Invalid checksum for %s";;
       need_tty) echo "No interactive terminal: run again with --yes and the options you need (see --help).";;
       lxc) echo "Container detected: native mode is the default (Docker inside an LXC container needs special setup).";;
       found) echo "An installation already exists (%s).";;
@@ -270,7 +276,10 @@ preflight() {
   if command -v systemd-detect-virt >/dev/null && systemd-detect-virt --container -q 2>/dev/null; then IN_CONTAINER=1; say "$(t lxc)"; fi
 }
 
-require_src() { if [ ! -f "$SRC_DIR/web/package.json" ] || [ ! -d "$SRC_DIR/src/RungVault.Api" ]; then die "$(t need_src)"; fi; }
+# Without the source tree (script downloaded alone), the native mode installs the prebuilt release.
+PREBUILT=0
+[ -f "$SRC_DIR/web/package.json" ] || PREBUILT=1
+require_src() { [ "$PREBUILT" = 1 ] && return 0; if [ ! -f "$SRC_DIR/web/package.json" ] || [ ! -d "$SRC_DIR/src/RungVault.Api" ]; then die "$(t need_src)"; fi; }
 require_apt() { require_src; command -v apt-get >/dev/null || die "$(t need_apt)"; detect_arch; }
 
 # Warns when something already listens on the port (never blocks: a reinstall keeps its own port).
@@ -373,6 +382,7 @@ ensure_toolchain() {
 
   [ "$DRY" = 1 ] && return
   WORK=$(mktemp -d)
+  [ "$PREBUILT" = 1 ] && return 0
   export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
 
   if ! { command -v dotnet >/dev/null && dotnet --list-sdks | grep -q '^10\.'; }; then
@@ -396,6 +406,25 @@ ensure_toolchain() {
     export PATH="$WORK/node/bin:$PATH"
   fi
 }
+
+# Downloads and verifies the prebuilt server for this architecture into $WORK/publish.
+fetch_release() {
+  step step_fetch
+  local base asset
+  if [ -n "${RV_RELEASE_URL:-}" ]; then base=$RV_RELEASE_URL
+  elif [ -n "$IMG_VERSION" ] && [ "$IMG_VERSION" != latest ]; then base=https://github.com/Installation-04/RungVault/releases/download/v${IMG_VERSION#v}
+  else base=https://github.com/Installation-04/RungVault/releases/latest/download; fi
+  asset=RungVault-$RID.tar.gz
+  [ "$DRY" = 1 ] && { run "download $base/$asset and verify it with SHA256SUMS"; return; }
+  curl -fsSL "$base/SHA256SUMS" -o "$WORK/SHA256SUMS" || die "$(tf fetch_fail "$base/SHA256SUMS")"
+  curl -fsSL "$base/$asset" -o "$WORK/$asset" || die "$(tf fetch_fail "$base/$asset")"
+  (cd "$WORK" && grep " $asset\$" SHA256SUMS | sha256sum -c - >/dev/null) || die "$(tf sum_fail "$asset")"
+  mkdir -p "$WORK/publish" && tar -xzf "$WORK/$asset" -C "$WORK/publish"
+  [ -f "$WORK/publish/RungVault.Api" ] || die "$(tf fetch_fail "$asset")"
+}
+
+# Prebuilt release or build from the source tree.
+get_program() { if [ "$PREBUILT" = 1 ]; then fetch_release; else build; fi; }
 
 build() {
   step step_build
@@ -684,7 +713,7 @@ do_install() {
     return
   fi
   ensure_toolchain
-  build
+  get_program
   [ "$DB" = local-postgres ] && setup_postgres
   install_files
   start_and_check
@@ -702,7 +731,7 @@ do_upgrade() {
   fi
   require_apt
   ensure_toolchain
-  build
+  get_program
   step step_install
   if [ "$DRY" = 0 ]; then
     if have_systemd; then systemctl stop rungvault 2>/dev/null || true; fi
