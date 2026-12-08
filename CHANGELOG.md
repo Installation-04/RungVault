@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Added
+- Device wizard: New device and Edit device are now a five-step assistant (identity, make and model, software and firmware, network, review). Manufacturer, model, required software and software version are drop-down suggestions (common manufacturers and families of PLCs, HMIs, drives and managed switches, and their engineering software) that also accept free text; the IP address, subnet mask, gateway and VLAN are checked before saving. The suggestions are built into the application (nothing is fetched online); firmware versions are typed in, because manufacturers publish them per exact catalog number.
+
 ### Changed
 - Web interface: the License window, the evaluation/limits banner and the license strings are removed (the license API stays, see the Licensing page). The menu bar (File, Edit, View, Tools, Help) now works; Tools holds notifications, conflicts and the administration windows; Help has the documentation link and About. A first-run hint explains where to start. The limit message no longer points to a License window.
 

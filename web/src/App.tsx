@@ -17,10 +17,10 @@ import { VersionComments } from './VersionComments';
 import { Documents } from './Documents';
 import { ManifestView } from './ManifestView';
 import { Dialog, type Field } from './Dialog';
+import { DeviceWizard } from './DeviceWizard';
 import { detectLocale, locales, t, type Locale } from './i18n';
 
 const tabs = ['tab.details', 'tab.history', 'tab.documents', 'tab.audit'] as const;
-const types = ['plc', 'hmi', 'drive', 'managed_switch', 'other'];
 const stateKey = ['draft', 'validated', 'production', 'inreview']; // order of the server's numeric values
 const stateOrder = ['draft', 'inreview', 'validated', 'production'];
 type Sel = { kind: 'client' | 'site' | 'panel' | 'equipment'; id: string; clientId?: string; siteId?: string; panelId?: string };
@@ -42,6 +42,7 @@ export function App() {
   const [versions, setVersions] = useState<Version[]>([]);
   const [tab, setTab] = useState<(typeof tabs)[number]>('tab.details');
   const [dlg, setDlg] = useState<Dlg>(null);
+  const [wizard, setWizard] = useState<{ edit: boolean; initial?: Record<string, string>; onSubmit: (v: Record<string, string>) => Promise<void> } | null>(null);
   const [status, setStatus] = useState('');
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [showUsers, setShowUsers] = useState(false);
@@ -99,19 +100,13 @@ export function App() {
   const needSel = (kinds: Sel['kind'][]) => { if (!sel || !kinds.includes(sel.kind)) { setStatus(L('msg.needParent')); return false; } return true; };
   const newSite = () => needSel(['client', 'site', 'panel', 'equipment']) && open({ title: L('dlg.newSite'), fields: [nameField], onSubmit: async (v) => { await api.createSite(sel!.clientId ?? sel!.id, v.name); await loadTree(); } });
   const newPanel = () => needSel(['site', 'panel', 'equipment']) && open({ title: L('dlg.newPanel'), fields: [nameField], onSubmit: async (v) => { await api.createPanel(sel!.siteId ?? sel!.id, v.name); await loadTree(); } });
-  const newEquipment = () => needSel(['panel', 'equipment']) && open({
-    title: L('dlg.newEquipment'),
-    fields: [nameField, { key: 'type', label: L('dlg.type'), type: 'select', options: types },
-      ...['manufacturer', 'model', 'catalogNumber', 'serialNumber', 'firmware', 'ipAddress', 'subnetMask', 'gateway'].map((k) => ({ key: k, label: L(`f.${k}`) })),
-      { key: 'vlan', label: L('f.vlan'), type: 'number' as const }, { key: 'requiredSoftware', label: L('f.requiredSoftware') },
-      { key: 'requiredSoftwareVersion', label: L('f.requiredSoftwareVersion') }, { key: 'notes', label: L('f.notes') }],
-    onSubmit: async (v) => {
-      const body: Record<string, unknown> = { ...v, type: v.type ?? 'plc' };
-      body.vlan = v.vlan ? Number(v.vlan) : null;
-      for (const k of Object.keys(body)) if (body[k] === '') body[k] = null;
-      await api.createEquipment(sel!.panelId ?? sel!.id, body); await loadTree();
-    },
-  });
+  const toBody = (v: Record<string, string>) => {
+    const body: Record<string, unknown> = { ...v };
+    body.vlan = v.vlan ? Number(v.vlan) : null;
+    for (const k of Object.keys(body)) if (body[k] === '') body[k] = null;
+    return body;
+  };
+  const newEquipment = () => needSel(['panel', 'equipment']) && setWizard({ edit: false, onSubmit: async (v) => { await api.createEquipment(sel!.panelId ?? sel!.id, toBody(v)); await loadTree(); setWizard(null); } });
   const nameInTree = (s: Sel): string => {
     for (const c of tree) {
       if (s.kind === 'client' && c.id === s.id) return c.name;
@@ -133,20 +128,11 @@ export function App() {
     else if (sel.kind === 'site') open({ title: L('dlg.editSite'), fields: [nameField], initial: { name: nameInTree(sel) }, onSubmit: async (v) => { await api.editSite(sel.id, v.name); await done(); } });
     else if (sel.kind === 'panel') open({ title: L('dlg.editPanel'), fields: [nameField], initial: { name: nameInTree(sel) }, onSubmit: async (v) => { await api.editPanel(sel.id, v.name); await done(); } });
     else if (eq) {
-      const keys = ['manufacturer', 'model', 'catalogNumber', 'serialNumber', 'firmware', 'ipAddress', 'subnetMask', 'gateway'] as const;
-      open({
-        title: L('dlg.editEquipment'),
-        fields: [nameField, { key: 'type', label: L('dlg.type'), type: 'select', options: types },
-          ...keys.map((k) => ({ key: k, label: L(`f.${k}`) })),
-          { key: 'vlan', label: L('f.vlan'), type: 'number' as const }, { key: 'requiredSoftware', label: L('f.requiredSoftware') },
-          { key: 'requiredSoftwareVersion', label: L('f.requiredSoftwareVersion') }, { key: 'notes', label: L('f.notes') }],
-        initial: Object.fromEntries([['name', eq.name], ['type', eq.type], ...[...keys, 'vlan', 'requiredSoftware', 'requiredSoftwareVersion', 'notes'].map((k) => [k, String((eq as unknown as Record<string, unknown>)[k] ?? '')])]),
-        onSubmit: async (v) => {
-          const body: Record<string, unknown> = { ...v };
-          body.vlan = v.vlan ? Number(v.vlan) : null;
-          for (const k of Object.keys(body)) if (body[k] === '') body[k] = null;
-          await api.editEquipment(sel.id, body); await loadTree(); setEq(await api.equipment(sel.id)); setStatus(L('msg.saved'));
-        },
+      const keys = ['manufacturer', 'model', 'catalogNumber', 'serialNumber', 'firmware', 'ipAddress', 'subnetMask', 'gateway', 'vlan', 'requiredSoftware', 'requiredSoftwareVersion', 'notes'];
+      setWizard({
+        edit: true,
+        initial: Object.fromEntries([['name', eq.name], ['type', eq.type], ...keys.map((k) => [k, String((eq as unknown as Record<string, unknown>)[k] ?? '')])]),
+        onSubmit: async (v) => { await api.editEquipment(sel.id, toBody(v)); await loadTree(); setEq(await api.equipment(sel.id)); setStatus(L('msg.saved')); setWizard(null); },
       });
     }
   };
@@ -383,6 +369,7 @@ export function App() {
       {showBackups && <Backups locale={locale} onClose={() => setShowBackups(false)} onRestored={() => { setShowBackups(false); setMe(null); setTree([]); setSel(null); }} />}
       {manifestFor && <ManifestView versionId={manifestFor} locale={locale} onClose={() => setManifestFor(null)} />}
       {showUsers && <Users locale={locale} clients={tree} onClose={() => setShowUsers(false)} />}
+      {wizard && <DeviceWizard locale={locale} edit={wizard.edit} initial={wizard.initial} onSubmit={wizard.onSubmit} onCancel={() => setWizard(null)} />}
       {dlg && <Dialog title={dlg.title} fields={dlg.fields} initial={dlg.initial} locale={locale} onCancel={() => setDlg(null)} onSubmit={dlg.onSubmit} />}
     </div>
   );
