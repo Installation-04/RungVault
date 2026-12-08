@@ -81,11 +81,13 @@ L'interface reprend les repères d'une application Windows classique, dans la ve
 Sur une machine ou une VM Linux, une seule commande installe tout, y compris Docker s'il manque :
 
 ```bash
-git clone <URL du dépôt> && cd RungVault
-sudo scripts/install-linux.sh
+curl -fsSLO https://github.com/Installation-04/RungVault/releases/latest/download/install-linux.sh
+sudo bash install-linux.sh
 ```
 
-L'assistant (français ou anglais) demande le port et, au besoin, un nom de domaine pour le HTTPS automatique, puis démarre le serveur avec Docker Compose. Le port par défaut est le **8741**, peu utilisé par d'autres programmes; changez-le avec `--port`. Dans un conteneur LXC, il propose plutôt une installation native avec `systemd` (`--mode native`). Sans le code source (cas des clients), le même script télécharge l'image Docker publiée au lieu de la compiler (`--version X.Y.Z` pour choisir une version). Détails, options sans interaction et désinstallation : [Installation](docs/wiki/Installation.md) (en anglais). La partie Docker de l'installateur a été vérifiée seulement avec `--dry-run` et `shellcheck`; elle n'a pas encore été exécutée de bout en bout sur un démon Docker.
+Le script fait partie des fichiers de chaque [version](https://github.com/Installation-04/RungVault/releases/latest) (son empreinte est dans `SHA256SUMS`); lisez-le avant de l'exécuter avec les droits root. Il télécharge l'image Docker publiée, donc aucun code source n'est nécessaire. Pour fixer une version : `sudo bash install-linux.sh --version 0.3.0`. Depuis une copie du code source (développeurs), `sudo scripts/install-linux.sh` compile l'image localement.
+
+L'assistant (français ou anglais) demande le port et, au besoin, un nom de domaine pour le HTTPS automatique, puis démarre le serveur avec Docker Compose. Le port par défaut est le **8741**, peu utilisé par d'autres programmes; changez-le avec `--port`. Dans un conteneur LXC, il propose plutôt une installation native avec `systemd` (`--mode native`). Détails, options sans interaction et désinstallation : [Installation](docs/wiki/Installation.md) (en anglais). La partie Docker de l'installateur a été vérifiée seulement avec `--dry-run` et `shellcheck`; elle n'a pas encore été exécutée de bout en bout sur un démon Docker.
 
 L'exécutable Windows offre deux modes, modifiables en tout temps :
 
@@ -141,7 +143,9 @@ RungVault accepte **tout type de fichier**. Les formats ci-dessous seront reconn
 - [x] **0.5** : mode connecté et synchronisation hors ligne : journal des changements, jetons d'appareil, fusion des modifications champ par champ, conflits de version, transferts reprenables, paquets `.rvpack` (les commentaires de revue se synchronisent; passations, notifications et verrous restent sur une seule installation, par conception)
 - [x] **0.6** : passation, revue par l'ingénierie et notifications (les commentaires se synchronisent; passations et notifications restent sur l'installation où elles sont faites)
 - [x] **0.7** : comparaison des formats texte (comparaison de lignes générique; aucune analyse propre à un format)
-- [x] **Licences** (non publié) : fichiers de licence signés vérifiés hors ligne, évaluation de 30 jours, plafonds communautaires, activation en ligne facultative, postes flottants (connexions simultanées)
+- [x] **Licences** (`v0.2.0`) : fichiers de licence signés vérifiés hors ligne, évaluation de 30 jours, plafonds communautaires, activation en ligne facultative, postes flottants (connexions simultanées)
+- [x] **Script d'installation du serveur** (`v0.3.0`) : installe Docker au besoin, port 8741 par défaut, installation client depuis l'image publiée (pas encore exécuté de bout en bout sur un démon Docker)
+- [x] **Logiciel libre** (non publié) : le code est sous GNU AGPL v3; les clés de licence vendent les builds officiels, les mises à jour et le support
 - [ ] **1.0** : version stable et documentation complète (à faire : binaires signés, registre de formats : 6 extensions encore non vérifiées)
 - [ ] **Après 1.0** : collecte planifiée depuis les équipements (FTP/SFTP, SSH pour les commutateurs), détection des écarts
 

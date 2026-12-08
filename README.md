@@ -57,11 +57,13 @@ The interface follows classic Windows desktop conventions, in the local app and 
 On a Linux machine or VM, one command installs everything, Docker included if it is missing:
 
 ```bash
-git clone <repository URL> && cd RungVault
-sudo scripts/install-linux.sh
+curl -fsSLO https://github.com/Installation-04/RungVault/releases/latest/download/install-linux.sh
+sudo bash install-linux.sh
 ```
 
-The wizard (English or French) asks for the port, the optional domain name for automatic HTTPS, and starts the server with Docker Compose. The default port is **8741**, a port few other programs use; change it with `--port`. In an LXC container it proposes a native `systemd` install instead (`--mode native`). Without the source code (customers), the same script downloads the published Docker image instead (`--version X.Y.Z` to choose a version). Details, unattended options and uninstall: [Installation](docs/wiki/Installation.md). The installer's Docker path has been checked with `--dry-run` and `shellcheck` only; it has not been run end to end against a Docker daemon yet.
+The script is one of the files of each [release](https://github.com/Installation-04/RungVault/releases/latest) (its checksum is in `SHA256SUMS`); read it before running it with root rights. It downloads the published Docker image, so no source code is needed. To pin a version: `sudo bash install-linux.sh --version 0.3.0`. From a checkout of the source (developers), `sudo scripts/install-linux.sh` builds the image locally instead.
+
+The wizard (English or French) asks for the port, the optional domain name for automatic HTTPS, and starts the server with Docker Compose. The default port is **8741**, a port few other programs use; change it with `--port`. In an LXC container it proposes a native `systemd` install instead (`--mode native`). Details, unattended options and uninstall: [Installation](docs/wiki/Installation.md). The installer's Docker path has been checked with `--dry-run` and `shellcheck` only; it has not been run end to end against a Docker daemon yet.
 
 The Windows executable has two modes, changeable at any time:
 
@@ -111,7 +113,9 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 - [x] **0.5**: connected mode and offline synchronization: change log, device tokens, field-level merge of edits, version conflicts, resumable transfers, `.rvpack` transfer packages (review comments synchronize; handovers, notifications and lock state stay on one installation by design)
 - [x] **0.6**: handover, engineering review and notifications (comments synchronize; handovers and notifications stay on the installation where they were made)
 - [x] **0.7**: text comparison of versions (generic line diff; no format-aware parsing)
-- [x] **Licensing** (unreleased): signed license files checked offline, 30-day evaluation, Community ceilings, optional online activation, floating (simultaneous sign-in) seats
+- [x] **Licensing** (`v0.2.0`): signed license files checked offline, 30-day evaluation, Community ceilings, optional online activation, floating (simultaneous sign-in) seats
+- [x] **Server install script** (`v0.3.0`): installs Docker if missing, default port 8741, customer install from the published image (not yet run end to end against a Docker daemon)
+- [x] **Open source** (unreleased): the code is under the GNU AGPL v3; license keys sell official builds, updates and support
 - [ ] **1.0**: stable release and complete documentation (open: signed binaries, format registry: 6 extensions still unverified)
 - [ ] **After 1.0**: scheduled collection from devices (FTP/SFTP, SSH for switches), drift detection
 
