@@ -21,7 +21,7 @@
 RungVault centralizes the programs and configurations of your industrial equipment. Organize them by customer, site, panel and device, keep every version with its author and the reason for the change, and find the right file when troubleshooting.
 
 > [!NOTE]
-> **Version 0.4.0.** The code is now free software under the GNU AGPL v3. 0.3.0 added an install script that sets up Docker, and a customer install from the published image. 0.2.0 added licensing (signed license files, 30-day evaluation, optional online activation, floating seats). First release (0.1.0): the Windows app and the Server edition (Docker, or a Linux host or LXC container with an install wizard) work, with synchronization between installations. The Windows binaries are not code-signed yet and the release has had little real-world use, so treat it as early software. What is delivered and what is not is listed in the [wiki](docs/wiki/Home.md) and the [roadmap](#roadmap). Design: [`docs/phase-1-design.md`](docs/phase-1-design.md).
+> **Early software.** The Windows app and the Server edition (Docker, or a Linux host or LXC container with an install script) work, with synchronization between installations. The Windows binaries are not code-signed yet and the product has had little real-world use, so treat it as early software. What is delivered and what is not is listed in the [wiki](docs/wiki/Home.md) and the [roadmap](#roadmap). Design: [`docs/phase-1-design.md`](docs/phase-1-design.md).
 
 ![RungVault main window](docs/wiki/images/02-main-history.png)
 
@@ -109,13 +109,13 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 - [x] **0.1**: organization, device sheets, upload, download and versions (including editing and soft deletion)
 - [x] **0.2**: users, roles, check-out/check-in, audit
 - [x] **0.3**: backup and restore of the database and files
-- [x] **0.4**: Windows executable and Docker server published as `v0.1.0` (binaries are not signed yet)
+- [x] **0.4**: Windows executable and Docker server published (binaries are not signed yet)
 - [x] **0.5**: connected mode and offline synchronization: change log, device tokens, field-level merge of edits, version conflicts, resumable transfers, `.rvpack` transfer packages (review comments synchronize; handovers, notifications and lock state stay on one installation by design)
 - [x] **0.6**: handover, engineering review and notifications (comments synchronize; handovers and notifications stay on the installation where they were made)
 - [x] **0.7**: text comparison of versions (generic line diff; no format-aware parsing)
-- [x] **Licensing** (`v0.2.0`): signed license files checked offline, 30-day evaluation, Community ceilings, optional online activation, floating (simultaneous sign-in) seats
-- [x] **Server install script** (`v0.3.0`): installs Docker if missing, default port 8741, customer install from the published image (not yet run end to end against a Docker daemon)
-- [x] **Open source** (`v0.4.0`): the code is under the GNU AGPL v3; license keys sell official builds, updates and support
+- [x] **Licensing**: signed license files checked offline, 30-day evaluation, Community ceilings, optional online activation, floating (simultaneous sign-in) seats
+- [x] **Server install script**: installs Docker if missing, default port 8741, customer install from the published image (not yet run end to end against a Docker daemon)
+- [x] **Open source**: the code is under the GNU AGPL v3; license keys sell official builds, updates and support
 - [ ] **1.0**: stable release and complete documentation (open: signed binaries, format registry: 6 extensions still unverified)
 - [ ] **After 1.0**: scheduled collection from devices (FTP/SFTP, SSH for switches), drift detection
 
@@ -127,6 +127,6 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 
 ## License
 
-Free software under the [GNU AGPL v3](LICENSE): you may use, study, modify and share it; if you offer a modified version to others over a network, you must publish your changes. A commercial license without these obligations may be available from the copyright holder (see [NOTICE](NOTICE)). How the product itself is licensed (evaluation, Community ceilings, license keys, activation) is in the wiki page *Licensing*. Versions up to 0.1.0 were released under the MIT License.
+Free software under the [GNU AGPL v3](LICENSE): you may use, study, modify and share it; if you offer a modified version to others over a network, you must publish your changes. A commercial license without these obligations may be available from the copyright holder (see [NOTICE](NOTICE)). How the product itself is licensed (evaluation, Community ceilings, license keys, activation) is in the wiki page *Licensing*.
 
 <sub>RungVault is an independent project, not affiliated with the manufacturers mentioned. Product names and trademarks belong to their respective owners.</sub>

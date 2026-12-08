@@ -29,7 +29,7 @@
 RungVault centralise les programmes et les configurations de vos équipements industriels. Classez-les par client, site, panneau et équipement, conservez chaque version avec son auteur et sa raison de modification, puis retrouvez le bon fichier au moment d'un dépannage.
 
 > [!NOTE]
-> **Version 0.4.0.** Le code est maintenant un logiciel libre sous GNU AGPL v3. La 0.3.0 ajoutait un script d'installation qui met Docker en place et une installation client depuis l'image publiée. La 0.2.0 ajoutait les licences (fichiers signés, évaluation de 30 jours, activation en ligne facultative, postes flottants). Première version (0.1.0) : l'application Windows et l'édition Serveur (Docker, ou hôte Linux ou conteneur LXC avec un assistant d'installation) fonctionnent, avec la synchronisation entre installations. Les binaires Windows ne sont pas encore signés et la version a peu servi en conditions réelles : considérez-la comme un logiciel jeune. Ce qui est livré et ce qui ne l'est pas figure dans le [wiki](docs/wiki/Home.md) (en anglais) et la [feuille de route](#feuille-de-route).
+> **Logiciel jeune.** L'application Windows et l'édition Serveur (Docker, ou hôte Linux ou conteneur LXC avec un script d'installation) fonctionnent, avec la synchronisation entre installations. Les binaires Windows ne sont pas encore signés et le produit a peu servi en conditions réelles : considérez-le comme un logiciel jeune. Ce qui est livré et ce qui ne l'est pas figure dans le [wiki](docs/wiki/Home.md) (en anglais) et la [feuille de route](#feuille-de-route).
 
 ![Fenêtre principale de RungVault en français](docs/wiki/images/17-main-fr.png)
 
@@ -62,7 +62,7 @@ L'interface reprend les repères d'une application Windows classique, dans la ve
 │        HMI       │ [Détails] [Historique] [Documents] [Audit]│
 │        Variateur │                                           │
 ├──────────────────┴───────────────────────────────────────────┤
-│ Prêt                                   Utilisateur · v0.1.0  │
+│ Prêt                                   Utilisateur          │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -139,13 +139,13 @@ RungVault accepte **tout type de fichier**. Les formats ci-dessous seront reconn
 - [x] **0.1** : classement, fiches d'équipement, téléversement, téléchargement et versions (y compris modification et suppression logique)
 - [x] **0.2** : utilisateurs, rôles, extraction et archivage, audit
 - [x] **0.3** : sauvegarde et restauration de la base et des fichiers (l'écran de réglage des sauvegardes planifiées n'est pas fait)
-- [x] **0.4** : exécutable Windows et serveur Docker publiés en `v0.1.0` (binaires pas encore signés)
+- [x] **0.4** : exécutable Windows et serveur Docker publiés (binaires pas encore signés)
 - [x] **0.5** : mode connecté et synchronisation hors ligne : journal des changements, jetons d'appareil, fusion des modifications champ par champ, conflits de version, transferts reprenables, paquets `.rvpack` (les commentaires de revue se synchronisent; passations, notifications et verrous restent sur une seule installation, par conception)
 - [x] **0.6** : passation, revue par l'ingénierie et notifications (les commentaires se synchronisent; passations et notifications restent sur l'installation où elles sont faites)
 - [x] **0.7** : comparaison des formats texte (comparaison de lignes générique; aucune analyse propre à un format)
-- [x] **Licences** (`v0.2.0`) : fichiers de licence signés vérifiés hors ligne, évaluation de 30 jours, plafonds communautaires, activation en ligne facultative, postes flottants (connexions simultanées)
-- [x] **Script d'installation du serveur** (`v0.3.0`) : installe Docker au besoin, port 8741 par défaut, installation client depuis l'image publiée (pas encore exécuté de bout en bout sur un démon Docker)
-- [x] **Logiciel libre** (`v0.4.0`) : le code est sous GNU AGPL v3; les clés de licence vendent les builds officiels, les mises à jour et le support
+- [x] **Licences** : fichiers de licence signés vérifiés hors ligne, évaluation de 30 jours, plafonds communautaires, activation en ligne facultative, postes flottants (connexions simultanées)
+- [x] **Script d'installation du serveur** : installe Docker au besoin, port 8741 par défaut, installation client depuis l'image publiée (pas encore exécuté de bout en bout sur un démon Docker)
+- [x] **Logiciel libre** : le code est sous GNU AGPL v3; les clés de licence vendent les builds officiels, les mises à jour et le support
 - [ ] **1.0** : version stable et documentation complète (à faire : binaires signés, registre de formats : 6 extensions encore non vérifiées)
 - [ ] **Après 1.0** : collecte planifiée depuis les équipements (FTP/SFTP, SSH pour les commutateurs), détection des écarts
 
@@ -157,6 +157,6 @@ RungVault accepte **tout type de fichier**. Les formats ci-dessous seront reconn
 
 ## Licence
 
-Logiciel libre sous [GNU AGPL v3](LICENSE) : vous pouvez l'utiliser, l'étudier, le modifier et le partager; si vous offrez une version modifiée à d'autres par le réseau, vous devez publier vos modifications. Une licence commerciale sans ces obligations peut être offerte par le titulaire des droits (voir [NOTICE](NOTICE)). La licence du produit lui-même (évaluation, plafonds communautaires, clés de licence, activation) est décrite dans la page *Licensing* du wiki (en anglais). Les versions jusqu'à la 0.1.0 ont été publiées sous licence MIT.
+Logiciel libre sous [GNU AGPL v3](LICENSE) : vous pouvez l'utiliser, l'étudier, le modifier et le partager; si vous offrez une version modifiée à d'autres par le réseau, vous devez publier vos modifications. Une licence commerciale sans ces obligations peut être offerte par le titulaire des droits (voir [NOTICE](NOTICE)). La licence du produit lui-même (évaluation, plafonds communautaires, clés de licence, activation) est décrite dans la page *Licensing* du wiki (en anglais).
 
 <sub>RungVault est un projet indépendant, sans affiliation avec les fabricants mentionnés. Les noms de produits et marques appartiennent à leurs propriétaires respectifs.</sub>
