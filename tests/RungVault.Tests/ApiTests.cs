@@ -29,7 +29,7 @@ public sealed class TestApp : IDisposable
     {
         UsePostgres = postgres ?? DefaultPostgres;
         Directory.CreateDirectory(Dir);
-        var settings = new Dictionary<string, string?> { ["RungVault:DataDir"] = Dir };
+        var settings = new Dictionary<string, string?> { ["RungVault:DataDir"] = Dir, ["RungVault:Audit:RequireReason"] = "false" }; // the reason is required by default; TraceabilityTests turn it on
         foreach (var (k, v) in extraSettings ?? new Dictionary<string, string?>()) settings[k] = v;
         if (UsePostgres)
         {

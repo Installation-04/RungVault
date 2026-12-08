@@ -430,11 +430,19 @@ public static class Endpoints
             try { await locks.UndoCheckOutAsync(id, (await z.UserAsync())!, cid); return Results.NoContent(); }
             catch (InvalidOperationException e) { return Results.Conflict(e.Message); }
         });
-        api.MapPost("/items/{id:guid}/force-unlock", async (Guid id, Authz z, LockService locks) =>
+        api.MapPost("/items/{id:guid}/force-unlock", async (Guid id, ReasonDto? d, Authz z, LockService locks, RungVaultDb db, AuditService audit, ReasonOptions ro) =>
         {
             var cid = await z.ClientOfItem(id);
             if (await z.CheckAsync(Need.Admin, cid, true) is { } deny) return deny;
-            await locks.ForceUnlockAsync(id, (await z.UserAsync())!, cid);
+            var reason = Reasons.Clean(d?.Reason);
+            if (Reasons.Missing(ro, reason) is { } noReason) return noReason;
+            var user = (await z.UserAsync())!;
+            await locks.ForceUnlockAsync(id, user, cid);
+            if (reason is not null)
+            {
+                await audit.LogAsync(user, "item.unlock.reason", "item", id, cid, reason);
+                await Reasons.NoteAsync(db, [await db.Items.Where(i => i.Id == id).Select(i => i.CurrentVersionId).SingleOrDefaultAsync()], user, $"Check-out forced open by an administrator. Reason: {reason}");
+            }
             return Results.NoContent();
         });
 
@@ -565,12 +573,19 @@ public static class Endpoints
         api.MapGet("/items/{id:guid}/versions", async (Guid id, Authz z, RungVaultDb db) =>
         {
             if (await z.CheckAsync(Need.Read, await z.ClientOfItem(id), true) is { } deny) return deny;
-            return Results.Ok(await db.Versions.Where(v => v.ItemId == id).OrderByDescending(v => v.Number).ToListAsync());
+            var list = await db.Versions.Where(v => v.ItemId == id).OrderByDescending(v => v.Number).ToListAsync();
+            var authors = list.Select(v => v.AuthorId).Distinct().ToList();
+            var names = await db.Users.Where(u => authors.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName);
+            return Results.Ok(list.Select(v => new
+            {
+                v.Id, v.ItemId, v.Number, v.ParentVersionId, v.AuthorId, AuthorName = names.GetValueOrDefault(v.AuthorId), v.CreatedAt, v.Comment,
+                v.Sha256, v.SizeBytes, v.OriginalName, v.State, v.ManifestJson, v.DeletedAt,
+            }));
         });
 
         // Review flow: Draft -> InReview -> Approved (Validated) -> Production. Technicians submit and withdraw their own
         // submissions; approving, putting in production and moving back from those states need engineering.
-        api.MapPost("/versions/{id:guid}/state", async (Guid id, StateDto d, Authz z, AuditService audit, RungVaultDb db, NotificationService notes) =>
+        api.MapPost("/versions/{id:guid}/state", async (Guid id, StateDto d, Authz z, AuditService audit, RungVaultDb db, NotificationService notes, ReasonOptions ro) =>
         {
             var cid = await z.ClientOfVersion(id);
             if (await z.CheckAsync(Need.Write, cid, true) is { } deny0) return deny0;
@@ -581,9 +596,12 @@ public static class Endpoints
             var need = StateRules.NeedFor(old, st, v.AuthorId == user.Id);
             if (need is null) return Results.Json(new { code = "invalid_transition", message = $"{old} -> {st} is not allowed." }, statusCode: StatusCodes.Status409Conflict);
             if (await z.CheckAsync(need.Value, cid, true) is { } deny) return deny;
+            var reason = Reasons.Clean(d.Reason);
+            if (Reasons.Missing(ro, reason) is { } noReason) return noReason;
             v.State = st;
             await db.SaveChangesAsync();
-            await audit.LogAsync(user, "version.state", "item", v.ItemId, cid, $"v{v.Number}: {old} -> {st}");
+            await audit.LogAsync(user, "version.state", "item", v.ItemId, cid, Reasons.With($"v{v.Number}: {old} -> {st}", reason));
+            if (reason is not null) await Reasons.NoteAsync(db, [v.Id], user, $"State changed: {old} -> {st}. Reason: {reason}");
 
             var itemName = await db.Items.Where(i => i.Id == v.ItemId).Select(i => i.Name).SingleAsync();
             var data = new Dictionary<string, string> { ["by"] = user.DisplayName, ["item"] = itemName, ["version"] = v.Number.ToString() };
@@ -673,12 +691,12 @@ public static class Endpoints
     }
 }
 
-public sealed record NameDto(string Name);
+public sealed record NameDto(string Name, string? Reason = null);
 public sealed record ItemDto(string Name, string? Kind);
 public sealed record UploadCreateDto(string? FileName, long TotalSize, Guid? ItemId);
 public sealed record UploadCompleteDto(Guid ItemId, string? Comment, string? Sha256, Guid? OperationId);
 public sealed record PanelDto(string Name, Guid? ZoneId);
-public sealed record StateDto(string State);
+public sealed record StateDto(string State, string? Reason = null);
 public sealed record SetupDto(string Username, string DisplayName, string Password);
 public sealed record ChangePasswordDto(string? Current, string? NewPassword);
 public sealed record ResetPasswordDto(string? Password);
@@ -692,4 +710,4 @@ public sealed record BackupPasswordDto(string? Password);
 public sealed record BackupRestoreDto(string? Password, string? Confirm);
 public sealed record EquipmentDto(string Name, string? Type, string? Manufacturer, string? Model, string? CatalogNumber,
     string? SerialNumber, string? Firmware, string? IpAddress, string? SubnetMask, string? Gateway, int? Vlan,
-    string? RequiredSoftware, string? RequiredSoftwareVersion, string? Notes);
+    string? RequiredSoftware, string? RequiredSoftwareVersion, string? Notes, string? Reason = null);
