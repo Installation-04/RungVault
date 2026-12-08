@@ -38,6 +38,8 @@ banners = {
 for name, banner in banners.items():
     text = (root / name).read_text(encoding="utf-8")
     text = text.replace("](docs/wiki/Home.md)", f"]({wiki})")
+    # The install script and the releases live in the showcase repository when there is one.
+    text = text.replace("github.com/Installation-04/RungVault/releases", f"github.com/{repo}/releases")
     text = re.sub(r"\[([^\]]*)\]\(docs/phase-1-design\.md\)", r"\1", text)
     text = re.sub(r"\s*(Design|Conception)\s*:\s*`docs/phase-1-design\.md`\.?", "", text)
     (out / name).write_text(banner + text, encoding="utf-8")

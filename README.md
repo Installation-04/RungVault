@@ -57,11 +57,13 @@ The interface follows classic Windows desktop conventions, in the local app and 
 On a Linux machine or VM, one command installs everything, Docker included if it is missing:
 
 ```bash
-git clone <repository URL> && cd RungVault
-sudo scripts/install-linux.sh
+curl -fsSLO https://github.com/Installation-04/RungVault/releases/latest/download/install-linux.sh
+sudo bash install-linux.sh
 ```
 
-The wizard (English or French) asks for the port, the optional domain name for automatic HTTPS, and starts the server with Docker Compose. The default port is **8741**, a port few other programs use; change it with `--port`. In an LXC container it proposes a native `systemd` install instead (`--mode native`). Without the source code (customers), the same script downloads the published Docker image instead (`--version X.Y.Z` to choose a version). Details, unattended options and uninstall: [Installation](docs/wiki/Installation.md). The installer's Docker path has been checked with `--dry-run` and `shellcheck` only; it has not been run end to end against a Docker daemon yet.
+The script is one of the files of each [release](https://github.com/Installation-04/RungVault/releases/latest) (its checksum is in `SHA256SUMS`); read it before running it with root rights. It downloads the published Docker image, so no source code is needed. To pin a version: `sudo bash install-linux.sh --version 0.3.0`. From a checkout of the source (developers), `sudo scripts/install-linux.sh` builds the image locally instead.
+
+The wizard (English or French) asks for the port, the optional domain name for automatic HTTPS, and starts the server with Docker Compose. The default port is **8741**, a port few other programs use; change it with `--port`. In an LXC container it proposes a native `systemd` install instead (`--mode native`). Details, unattended options and uninstall: [Installation](docs/wiki/Installation.md). The installer's Docker path has been checked with `--dry-run` and `shellcheck` only; it has not been run end to end against a Docker daemon yet.
 
 The Windows executable has two modes, changeable at any time:
 

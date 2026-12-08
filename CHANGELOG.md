@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Changed
+- README and README.fr: the install section now starts with the download of `install-linux.sh` from the latest release (the showcase build points the link at the showcase repository).
+
 ## [0.3.0] - 2026-12-08
 
 ### Changed
