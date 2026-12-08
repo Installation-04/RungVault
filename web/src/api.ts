@@ -42,6 +42,15 @@ export interface Version {
   originalName: string; state: number | string; createdAt: string; authorName?: string | null; manifestJson?: string | null;
 }
 
+/** Random identifier for idempotent writes. `crypto.randomUUID` only exists on HTTPS or localhost; a server reached over plain HTTP on the LAN needs the fallback. */
+export function newId(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') return globalThis.crypto.randomUUID();
+  const b = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 async function ok<T>(r: Response): Promise<T> {
   if (!r.ok) {
     const text = (await r.text()) || r.statusText;
@@ -157,7 +166,7 @@ export const api = {
   upload: (item: string, file: File, comment: string) =>
     fetch(`/api/items/${item}/versions`, {
       method: 'POST',
-      headers: { 'X-File-Name': encodeURIComponent(file.name), 'X-Comment': encodeURIComponent(comment), 'X-Operation-Id': crypto.randomUUID() },
+      headers: { 'X-File-Name': encodeURIComponent(file.name), 'X-Comment': encodeURIComponent(comment), 'X-Operation-Id': newId() },
       body: file,
     }).then(ok<Version>),
   setState: (version: string, state: string, reason: string) => fetch(`/api/versions/${version}/state`, json({ state, reason })).then(ok<void>),
@@ -208,8 +217,8 @@ export async function uploadResumable(item: string, file: File, comment: string,
       if (st?.ok) sent = (await st.json()).receivedBytes;
     }
   }
-  const sha256 = file.size <= 256 * 1024 * 1024 ? hex(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())) : undefined;
-  const v = await fetch(`/api/uploads/${id}/complete`, json({ itemId: item, comment, sha256, operationId: crypto.randomUUID() })).then(ok<Version>);
+  const sha256 = file.size <= 256 * 1024 * 1024 && globalThis.crypto?.subtle ? hex(await crypto.subtle.digest('SHA-256', await file.arrayBuffer())) : undefined;
+  const v = await fetch(`/api/uploads/${id}/complete`, json({ itemId: item, comment, sha256, operationId: newId() })).then(ok<Version>);
   localStorage.removeItem(key);
   return v;
 }
