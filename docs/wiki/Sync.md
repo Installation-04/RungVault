@@ -14,7 +14,7 @@ The Local edition works fully offline (**Standalone** mode). In **Connected** mo
 
 ![Connection screen](images/13-connection.png)
 
-- **Connection** (top right, administrator): connect, preview, synchronize, offline customers, disconnect.
+- **Connection** (Tools menu, administrator, Windows app only: the server is the central side and has no Connection screen): connect, preview, synchronize, offline customers, disconnect.
 - **Conflicts (n)** appears in the menu bar when conflicts are open: both versions side by side, download either, make one current.
 
 ## Connecting
