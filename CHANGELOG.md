@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-08
+
 ### Fixed
 - `install-linux.sh --mode native` no longer needs the source code: when the script is downloaded alone (customers, LXC containers), it downloads the prebuilt server (`RungVault-linux-x64.tar.gz` or `RungVault-linux-arm64.tar.gz`) from the release, verifies it against `SHA256SUMS` and installs it. No .NET SDK or Node.js is installed in that case.
 
