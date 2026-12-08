@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Added
+- Updates from the web interface (Help > Check for updates…, administrators): checks the latest release only when asked, shows the release notes, and on a Linux install made with the script (`systemd`) updates the server in place through a root-owned update service (the application only writes a request file; the script accepts a plain `x.y.z` and verifies the download against `SHA256SUMS`). The Windows app links to the installer; other installations show the command. `RungVault:Update:Url` (empty turns the check off) and `RungVault:Update:RequestFile` configure it.
+- Filter box above the tree (customers, sites, panels, devices).
+- `install-linux.sh` keeps a copy of itself in the install folder, and has an `apply-request` action used by the update service.
+
 ## [0.5.0] - 2026-12-08
 
 ### Added

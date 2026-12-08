@@ -17,6 +17,9 @@ CONF_DIR=/etc/rungvault
 CONF_FILE=$CONF_DIR/install.conf
 ENV_FILE=$CONF_DIR/rungvault.env
 UNIT=/etc/systemd/system/rungvault.service
+UPDATE_UNIT=/etc/systemd/system/rungvault-update.service
+UPDATE_PATH=/etc/systemd/system/rungvault-update.path
+SELF="${BASH_SOURCE[0]:-}"
 SVC_USER=rungvault
 
 # ---- settings (flags, or answers from the wizard) ---------------------------------------------------------------
@@ -220,7 +223,7 @@ EOF
 # ---- argument parsing -------------------------------------------------------------------------------------------
 while [ $# -gt 0 ]; do
   case $1 in
-    install|upgrade|uninstall) ACTION=$1;;
+    install|upgrade|uninstall|apply-request) ACTION=$1;;
     --yes|-y) YES=1;;
     --lang) LANG_UI=${2:-}; shift;;
     --mode) MODE=${2:-}; shift;;
@@ -421,6 +424,9 @@ fetch_release() {
   (cd "$WORK" && grep " $asset\$" SHA256SUMS | sha256sum -c - >/dev/null) || die "$(tf sum_fail "$asset")"
   mkdir -p "$WORK/publish" && tar -xzf "$WORK/$asset" -C "$WORK/publish"
   [ -f "$WORK/publish/RungVault.Api" ] || die "$(tf fetch_fail "$asset")"
+  # The release's own copy of this script (kept next to the program so that updates started from the web interface use it).
+  if curl -fsSL "$base/install-linux.sh" -o "$WORK/install-linux.sh" 2>/dev/null \
+     && (cd "$WORK" && grep " install-linux.sh\$" SHA256SUMS | sha256sum -c - >/dev/null 2>&1); then :; else rm -f "$WORK/install-linux.sh"; fi
 }
 
 # Prebuilt release or build from the source tree.
@@ -619,6 +625,7 @@ write_env() {
       echo "RungVault__ConnectionString=$PG_CONN"
     fi
     [ "$PROXY" = yes ] && echo "ASPNETCORE_FORWARDEDHEADERS_ENABLED=true"
+    echo "RungVault__Update__RequestFile=$DATA_DIR/update.request"
     true
   } > "$tmp"
   install -d -m 0750 -o root -g "$SVC_USER" "$CONF_DIR"
@@ -704,6 +711,56 @@ start_and_check() {
   die "$(t health_fail)"
 }
 
+# Update from the web interface. The application (unprivileged, read-only program folder) only writes the wanted version into
+# $DATA_DIR/update.request; this root-owned path unit notices the file and runs this script's "apply-request" action, which
+# validates the version and upgrades from the published release. The application never runs anything itself.
+install_update_service() {
+  have_systemd || return 0
+  [ "$DRY" = 1 ] && { run "install the update service (watches $DATA_DIR/update.request)"; return; }
+  local dest=$INSTALL_DIR/install-linux.sh
+  if [ -f "$WORK/install-linux.sh" ]; then install -m 0755 "$WORK/install-linux.sh" "$dest"
+  elif [ -n "$SELF" ] && [ -f "$SELF" ] && ! [ "$SELF" -ef "$dest" ]; then install -m 0755 "$SELF" "$dest"; fi
+  [ -f "$dest" ] || return 0
+  cat > "$UPDATE_UNIT" <<UNITEOF
+[Unit]
+Description=RungVault update (started from the web interface)
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash $dest apply-request
+UNITEOF
+  cat > "$UPDATE_PATH" <<UNITEOF
+[Unit]
+Description=Watches for an update request from RungVault
+
+[Path]
+PathExists=$DATA_DIR/update.request
+Unit=rungvault-update.service
+
+[Install]
+WantedBy=multi-user.target
+UNITEOF
+  systemctl daemon-reload
+  systemctl enable --now rungvault-update.path >/dev/null 2>&1 || true
+  # An installation made before this feature does not have the setting yet.
+  if [ -f "$ENV_FILE" ] && ! grep -q '^RungVault__Update__RequestFile=' "$ENV_FILE"; then
+    echo "RungVault__Update__RequestFile=$DATA_DIR/update.request" >> "$ENV_FILE"
+  fi
+}
+
+# Action run by the update service: upgrades to the version found in the request file (a plain x.y.z, nothing else).
+do_apply_request() {
+  load_conf
+  [ -n "${DATA_DIR:-}" ] || die "no installation found ($CONF_FILE)"
+  local req=$DATA_DIR/update.request v
+  [ -f "$req" ] || exit 0
+  v=$(head -c 40 "$req" | tr -d '[:space:]')
+  rm -f "$req"
+  printf '%s' "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || die "refused update request"
+  YES=1; IMG_VERSION=$v
+  do_upgrade
+}
+
 do_install() {
   wizard
   if [ "$MODE" = docker ]; then
@@ -716,6 +773,7 @@ do_install() {
   get_program
   [ "$DB" = local-postgres ] && setup_postgres
   install_files
+  install_update_service
   start_and_check
 }
 
@@ -739,6 +797,7 @@ do_upgrade() {
     mv "$INSTALL_DIR/app" "$INSTALL_DIR/app.prev"
     cp -r "$WORK/publish" "$INSTALL_DIR/app"
     chmod 0755 "$INSTALL_DIR/app/RungVault.Api"
+    install_update_service
   fi
   start_and_check
 }
@@ -768,7 +827,8 @@ do_uninstall() {
   if have_systemd && [ "$DRY" = 0 ]; then
     systemctl disable --now rungvault 2>/dev/null || true
   fi
-  run rm -f "$UNIT"
+  if have_systemd && [ "$DRY" = 0 ]; then systemctl disable --now rungvault-update.path 2>/dev/null || true; fi
+  run rm -f "$UNIT" "$UPDATE_UNIT" "$UPDATE_PATH" "${INSTALL_DIR:-/opt/rungvault}/install-linux.sh"
   have_systemd && run systemctl daemon-reload
   run rm -rf "${INSTALL_DIR:-/opt/rungvault}/app" "${INSTALL_DIR:-/opt/rungvault}/app.prev"
   run rm -f "$ENV_FILE" "$CONF_FILE"
@@ -803,5 +863,6 @@ fi
 case $ACTION in
   install) do_install;;
   upgrade) do_upgrade;;
+  apply-request) do_apply_request;;
   uninstall) do_uninstall;;
 esac

@@ -68,3 +68,5 @@ textarea { font:inherit; width:100%; box-sizing:border-box; }
 .steps li.done { opacity:.9; }
 .dialog small.hint { padding:0; opacity:.65; }
 .review { padding:0; grid-template-columns:1fr 1fr; }
+.notes { background:var(--panel); border:1px solid var(--line); padding:8px; white-space:pre-wrap; max-height:220px; overflow:auto; margin:4px 0; }
+.treefilter { width:100%; box-sizing:border-box; margin:4px 0; }

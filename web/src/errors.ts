@@ -13,5 +13,10 @@ export function errorText(e: unknown, locale: Locale): string {
     const msg = t(k, locale);
     if (msg !== k) return msg;
   }
+  if (e instanceof HttpError && e.code?.startsWith('update_')) {
+    const k = `upd.err.${e.code.slice('update_'.length)}`;
+    const msg = t(k, locale);
+    if (msg !== k) return msg;
+  }
   return (e as Error).message;
 }

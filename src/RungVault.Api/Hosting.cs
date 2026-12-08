@@ -64,6 +64,11 @@ public static class Hosting
                 ActivationUrl = cfg["RungVault:License:ActivationUrl"] ?? ProductInfo.ActivationUrl,
             };
         });
+        builder.Services.AddSingleton(sp =>
+        {
+            var cfg = sp.GetRequiredService<IConfiguration>();
+            return new UpdateOptions { Url = cfg["RungVault:Update:Url"] ?? UpdateEndpoints.DefaultUrl, RequestFile = cfg["RungVault:Update:RequestFile"] ?? "" };
+        });
         builder.Services.AddSingleton<LicenseService>();
         builder.Services.AddSingleton<SeatTracker>();
         builder.Services.AddScoped<LicenseGate>();
@@ -145,6 +150,7 @@ public static class Hosting
         app.MapSyncEndpoints();
         app.MapConnectionEndpoints();
         app.MapLicenseEndpoints();
+        app.MapUpdateEndpoints();
         app.MapFallbackToFile("index.html");
     }
 }
