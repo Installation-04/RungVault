@@ -45,7 +45,8 @@ Tick the customers each non-administrator may see: anything else reads as not fo
 ## Organize
 
 1. **New customer**, then select it and click **New site**, select the site and click **New panel**, select the panel and click **New device**.
-2. A device holds its sheet: type (PLC, HMI, drive, managed switch, other, or your own word), make, model, catalog and serial numbers, firmware, IP address, mask, gateway, VLAN, required software and version, notes. Open the **Details** tab to read it, and **Edit…** to change it.
+2. **New device** (and **Edit…**) opens a five-step assistant: identity, make and model, software and firmware, network, review. Manufacturer, model, required software and its version are drop-down lists of common products and engineering software; you can always type something that is not listed. The network step checks the IP address, the mask, the gateway (it must be on the same subnet) and the VLAN. Firmware is typed in as the device shows it: manufacturers publish it per exact catalog number, so it is not listed. The lists are built into the application and are not fetched online.
+3. A device holds its sheet: type (PLC, HMI, drive, managed switch, other, or your own word), make, model, catalog and serial numbers, firmware, IP address, mask, gateway, VLAN, required software and version, notes. Open the **Details** tab to read it, and **Edit…** to change it.
 
 ![Device sheet](images/03-details.png)
 

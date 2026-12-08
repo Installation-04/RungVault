@@ -61,3 +61,10 @@ textarea { font:inherit; width:100%; box-sizing:border-box; }
 .menubar { gap:4px; }
 .menubar .who { margin-left:auto; margin-right:8px; }
 .tree .hint { white-space:normal; padding:8px 4px; }
+.wizard { width:480px; }
+.steps { display:flex; gap:6px; list-style:none; margin:0 0 6px; padding:0; font-size:11px; flex-wrap:wrap; }
+.steps li { padding:2px 8px; border:1px solid var(--line); opacity:.6; }
+.steps li.cur { background:var(--sel); opacity:1; font-weight:600; }
+.steps li.done { opacity:.9; }
+.dialog small.hint { padding:0; opacity:.65; }
+.review { padding:0; grid-template-columns:1fr 1fr; }
