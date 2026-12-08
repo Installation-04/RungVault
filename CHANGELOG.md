@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Changed
+- README: presents the project and product only; license and version history stays in the CHANGELOG and `NOTICE`.
+
 ## [0.4.0] - 2026-12-08
 
 ### Changed
