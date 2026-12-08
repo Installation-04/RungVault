@@ -70,6 +70,28 @@ jobs:
         run: Remove-Item -Force $env:PFX
       - uses: actions/upload-artifact@v4
         with: { name: windows-dist, path: dist/* }
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - name: Build the web app
+        working-directory: web
+        run: npm ci && npm run build
+      - name: Publish the server (x64 and arm64)
+        run: |
+          mkdir dist
+          for rid in linux-x64 linux-arm64; do
+            dotnet publish src/RungVault.Api -c Release -r "$rid" --self-contained -o "out/$rid" --nologo
+            rm -rf "out/$rid/wwwroot"
+            cp -r web/dist "out/$rid/wwwroot"
+            tar -czf "dist/RungVault-$rid.tar.gz" -C "out/$rid" .
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-dist, path: dist/* }
   docker:
     runs-on: ubuntu-latest
     steps:
@@ -95,9 +117,9 @@ jobs:
             docker push "$image:latest"
           fi
   release:
-    needs: [windows, docker]
+    needs: [windows, linux, docker]
     # The draft is made even if publishing the image failed; the failed docker job stays visible on the run.
-    if: ${{ !cancelled() && needs.windows.result == 'success' }}
+    if: ${{ !cancelled() && needs.windows.result == 'success' && needs.linux.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -106,6 +128,8 @@ jobs:
         run: echo "TAG=${GITHUB_REF_NAME#release/}" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v4
         with: { name: windows-dist, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: linux-dist, path: dist }
       - name: Add the server install script
         run: cp scripts/install-linux.sh dist/install-linux.sh
       - run: scripts/checksums.sh dist
