@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Changed
+- The server default port is now **8741** (was 8080): the installation script, `docker-compose.yml` (`RV_PORT`, `RV_BIND` in `.env`) and the docs. The Docker image still listens on 8080 inside the container.
+
+### Added
+- `scripts/install-linux.sh` has a Docker mode, now the default outside LXC containers: it installs Docker when missing (official script), writes `.env` with a generated database password, starts Docker Compose, optionally with Caddy and automatic HTTPS (`--https-host`). Native `systemd` mode stays available with `--mode native`. README, README.fr and the Installation page document it. Checked with `--dry-run` and `shellcheck` only.
+
 ## [0.2.0] - 2026-12-08
 
 ### Changed

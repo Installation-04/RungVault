@@ -37,7 +37,7 @@ JSON over HTTP under `/api`. Authentication is a session cookie (`SameSite=Stric
 Example:
 
 ```bash
-curl -X POST http://localhost:8080/api/items/<itemId>/versions \
+curl -X POST http://localhost:8741/api/items/<itemId>/versions \
   -H "X-File-Name: Line1.ACD" -H "X-Comment: Initial%20backup" \
   --data-binary @Line1.ACD
 ```
