@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, HttpError, RESUMABLE_THRESHOLD, uploadResumable, type AuditRow, type Equipment, type Item, type LicenseView, type Me, type TreeClient, type Version } from './api';
+import { api, HttpError, RESUMABLE_THRESHOLD, uploadResumable, type AuditRow, type Equipment, type Item, type Me, type TreeClient, type Version } from './api';
 import { Login } from './Login';
 import { Users } from './Users';
 import { Backups } from './Backups';
-import { License, licenseNotice } from './License';
+import { Menu, MenuItem, MenuSep } from './Menu';
 import { errorText } from './errors';
 import { Connection } from './Connection';
 import { Pack } from './Pack';
@@ -46,8 +46,8 @@ export function App() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [showUsers, setShowUsers] = useState(false);
   const [showBackups, setShowBackups] = useState(false);
-  const [showLicense, setShowLicense] = useState(false);
-  const [lic, setLic] = useState<LicenseView | null>(null);
+  const [showAbout, setShowAbout] = useState(false);
+  const [appVersion, setAppVersion] = useState('');
   const [showConn, setShowConn] = useState(false);
   const [showPack, setShowPack] = useState(false);
   const [showAudit, setShowAudit] = useState(false);
@@ -64,7 +64,7 @@ export function App() {
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
 
   useEffect(() => { api.me().then(setMe).catch(() => setMe(null)); }, []);
-  useEffect(() => { if (me) api.license().then(setLic).catch(() => setLic(null)); }, [me]);
+  useEffect(() => { fetch('/api/version').then((r) => r.json()).then((v) => setAppVersion(String(v.version ?? ''))).catch(() => undefined); }, []);
   const expired = (e: unknown) => { if (e instanceof HttpError && e.status === 401) { setMe(null); return true; } return false; };
 
   const loadTree = useCallback(() => me ? api.tree().then(setTree).catch((e) => { if (!expired(e)) setStatus(`${L('msg.error')}: ${e.message}`); }) : Promise.resolve(), [me]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -81,7 +81,7 @@ export function App() {
   useEffect(() => { if (item && tab === 'tab.audit') api.itemAudit(item.id).then(setAudit).catch(() => setAudit([])); }, [item, tab, versions]);
 
   const run = async (p: Promise<unknown>, after?: () => void) => {
-    try { await p; after?.(); } catch (e) { if (e instanceof HttpError && e.code === 'offline_expired') setStatus(L('msg.offlineExpired')); else if (!expired(e)) { setStatus(`${L('msg.error')}: ${errorText(e, locale)}`); if (e instanceof HttpError && e.status === 402) api.license().then(setLic).catch(() => undefined); } }
+    try { await p; after?.(); } catch (e) { if (e instanceof HttpError && e.code === 'offline_expired') setStatus(L('msg.offlineExpired')); else if (!expired(e)) { setStatus(`${L('msg.error')}: ${errorText(e, locale)}`); } }
   };
   const refreshItems = () => sel && api.items(sel.id).then(setItems);
   const countConflicts = useCallback(() => { if (me) Promise.all([api.conflicts(), api.metaConflicts()]).then(([c, m]) => setConflictCount(c.length + m.length)).catch(() => setConflictCount(0)); }, [me]);
@@ -181,15 +181,30 @@ export function App() {
       try { const j = JSON.parse(err.message); text = j.message ?? j.code ?? text; if (j.code === 'unsafe_archive') text = L('up.unsafe').replace('{msg}', j.message); if (j.code === 'hash_mismatch') text = L('up.hash'); } catch { /* plain text */ }
       setStatus(`${L('msg.error')}: ${text}${file.size >= RESUMABLE_THRESHOLD && err.status === undefined ? ' ' + L('up.failed') : ''}`);
     }
-    await refreshVersions(); await reloadItem();
+    await api.versions(target.id).then(setVersions); await reloadItem(target.id);
   };
+  // Upload works from a selected device: with an item selected it adds a version to it; otherwise the file goes to the item of the
+  // same name (a new version) or to a new item named after the file.
   const upload = (dropped?: File) => {
-    if (!item) { setStatus(L('msg.selectItem')); return; }
-    const target = item;
+    if (sel?.kind !== 'equipment') { setStatus(L('msg.uploadNeedsDevice')); return; }
+    const equipmentId = sel.id;
+    const chosen = item;
     const fields: Field[] = [...(dropped ? [] : [{ key: 'file', label: L('dlg.file'), type: 'file' as const }]), { key: 'comment', label: L('dlg.comment'), required: true }];
     open({ title: L('dlg.upload'), fields, onSubmit: async (v, f) => {
       const file = dropped ?? f; if (!file) return;
       if (!v.comment?.trim()) throw new Error(L('msg.commentRequired'));
+      let target = chosen;
+      if (!target) {
+        target = items.find((i) => i.name.toLowerCase() === file.name.toLowerCase()) ?? null;
+        if (!target) {
+          const created = await api.createItem(equipmentId, file.name, 'file');
+          const list = await api.items(equipmentId); setItems(list);
+          target = list.find((i) => i.id === created.id) ?? null;
+          if (!target) return;
+          setItem(target);
+          setStatus(L('up.created').replace('{name}', file.name));
+        } else setItem(target);
+      }
       void doUpload(target, file, v.comment); // runs in the background so the window stays usable
     } });
   };
@@ -197,7 +212,8 @@ export function App() {
   const canApprove = me?.role === 'Admin' || me?.role === 'Engineering';
   const lockedByMe = !!item && item.lockedByUserId === me?.id;
   const lockedByOther = !!item?.lockedByUserId && !lockedByMe;
-  const reloadItem = async () => { if (!sel) return; const list = await api.items(sel.id); setItems(list); setItem(list.find((i) => i.id === item?.id) ?? null); };
+  const canUpload = canWrite && sel?.kind === 'equipment' && !lockedByOther;
+  const reloadItem = async (id?: string) => { if (!sel) return; const list = await api.items(sel.id); setItems(list); setItem(list.find((i) => i.id === (id ?? item?.id)) ?? null); };
   const checkOut = () => item && run(api.checkOut(item.id), async () => { await reloadItem(); setStatus(L('msg.checkedOut')); });
   const undoCheckOut = () => item && run(api.undoCheckOut(item.id), reloadItem);
   const forceUnlock = () => item && confirm(L('msg.confirmForce')) && run(api.forceUnlock(item.id), reloadItem);
@@ -213,24 +229,54 @@ export function App() {
   return (
     <div className="shell" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) upload(f); }}>
       <nav className="menubar">
-        {(['menu.file', 'menu.edit', 'menu.view', 'menu.tools', 'menu.help'] as const).map((m) => <span key={m}>{L(m)}</span>)}
+        <Menu label={L('menu.file')}>
+          <MenuItem onClick={newClient} disabled={!canWrite}>{L('tb.newClient')}</MenuItem>
+          <MenuItem onClick={newSite} disabled={!canWrite}>{L('tb.newSite')}</MenuItem>
+          <MenuItem onClick={newPanel} disabled={!canWrite}>{L('tb.newPanel')}</MenuItem>
+          <MenuItem onClick={newEquipment} disabled={!canWrite}>{L('tb.newEquipment')}</MenuItem>
+          <MenuItem onClick={newItem} disabled={!canWrite}>{L('tb.newItem')}</MenuItem>
+          <MenuSep />
+          <MenuItem onClick={() => upload()} disabled={!canUpload}>{L('tb.upload')}</MenuItem>
+          <MenuItem onClick={download} disabled={!versions.length}>{L('tb.download')}</MenuItem>
+          <MenuSep />
+          <MenuItem onClick={() => setShowPack(true)}>{L('pk.tool')}</MenuItem>
+          {me?.role === 'Admin' && <MenuItem onClick={() => setShowBackups(true)}>{L('bk.tool')}</MenuItem>}
+        </Menu>
+        <Menu label={L('menu.edit')}>
+          <MenuItem onClick={checkOut} disabled={!item || !canWrite || !!item.lockedByUserId}>{L('tb.checkOut')}</MenuItem>
+          <MenuItem onClick={undoCheckOut} disabled={!lockedByMe}>{L('tb.undoCheckOut')}</MenuItem>
+          {me?.role === 'Admin' && <MenuItem onClick={forceUnlock} disabled={!item?.lockedByUserId}>{L('tb.forceUnlock')}</MenuItem>}
+          <MenuSep />
+          <MenuItem onClick={edit} disabled={!canWrite || (!item && !sel)}>{L('tb.edit')}</MenuItem>
+          <MenuItem onClick={remove} disabled={!canApprove || (!item && !sel)}>{L('tb.delete')}</MenuItem>
+          <MenuItem onClick={() => setShowHandover(true)} disabled={!canWrite || sel?.kind !== 'equipment'}>{L('ho.tool')}</MenuItem>
+        </Menu>
+        <Menu label={L('menu.view')}>
+          <MenuItem onClick={() => run(Promise.all([loadTree(), sel?.kind === 'equipment' ? reloadItem() : undefined]))}>{L('tb.refresh')}</MenuItem>
+          <MenuItem onClick={() => setDark(!dark)}>{L('menu.theme')}</MenuItem>
+        </Menu>
+        <Menu label={L('menu.tools')}>
+          <MenuItem onClick={() => setShowNotes(true)}>{L('nt.tool')}{unread > 0 ? ` (${unread})` : ''}</MenuItem>
+          <MenuItem onClick={() => setShowConflicts(true)}>{L('cf.tool')}{conflictCount > 0 ? ` (${conflictCount})` : ''}</MenuItem>
+          {me?.role === 'Admin' && <MenuSep />}
+          {me?.role === 'Admin' && <MenuItem onClick={() => setShowUsers(true)}>{L('tb.users')}</MenuItem>}
+          {me?.role === 'Admin' && <MenuItem onClick={() => setShowAudit(true)}>{L('au.tool')}</MenuItem>}
+          {me?.role === 'Admin' && <MenuItem onClick={() => setShowConn(true)}>{L('cx.tool')}</MenuItem>}
+        </Menu>
+        <Menu label={L('menu.help')}>
+          <MenuItem onClick={() => window.open('https://github.com/Installation-04/RungVault/tree/main/docs/wiki', '_blank', 'noopener')}>{L('help.docs')}</MenuItem>
+          <MenuItem onClick={() => setShowAbout(true)}>{L('help.about')}</MenuItem>
+        </Menu>
         <span className="who">{me?.displayName} · {me ? L(`role.${me.role}`) : ''}</span>
-        <button className="link" onClick={() => setShowAccount(true)}>{L('pw.tool')}</button>
-        {me?.role === 'Admin' && <button className="link" onClick={() => setShowUsers(true)}>{L('tb.users')}</button>}
-        {me?.role === 'Admin' && <button className="link" onClick={() => setShowBackups(true)}>{L('bk.tool')}</button>}
-        {me?.role === 'Admin' && <button className="link" onClick={() => setShowLicense(true)}>{L('lic.tool')}</button>}
-        {me?.role === 'Admin' && <button className="link" onClick={() => setShowAudit(true)}>{L('au.tool')}</button>}
-        {me?.role === 'Admin' && <button className="link" onClick={() => setShowConn(true)}>{L('cx.tool')}</button>}
-        <button className="link" onClick={() => setShowPack(true)}>{L('pk.tool')}</button>
         <button className="link" onClick={() => setShowNotes(true)}>{L('nt.tool')}{unread > 0 ? ` (${unread})` : ''}</button>
         {conflictCount > 0 && <button className="link" onClick={() => setShowConflicts(true)}>{L('cf.tool')} ({conflictCount})</button>}
+        <button className="link" onClick={() => setShowAccount(true)}>{L('pw.tool')}</button>
         <button className="link" onClick={() => run(api.logout(), () => { setMe(null); setTree([]); setSel(null); })}>{L('auth.signOut')}</button>
         <button className="link" onClick={() => setDark(!dark)} aria-label="theme">{dark ? '☀' : '☾'}</button>
         <select aria-label={L('lang.label')} value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
           {locales.map((l) => <option key={l} value={l}>{l}</option>)}
         </select>
       </nav>
-      {licenseNotice(lic, L) && <div className="banner" role="status">{licenseNotice(lic, L)}{me?.role === 'Admin' && <> <button className="link" onClick={() => setShowLicense(true)}>{L('lic.tool')}</button></>}</div>}
       <div className="toolbar">
         <button onClick={newClient} disabled={!canWrite}>{L('tb.newClient')}</button>
         <button onClick={newSite} disabled={!canWrite}>{L('tb.newSite')}</button>
@@ -239,7 +285,7 @@ export function App() {
         <button onClick={newItem} disabled={!canWrite}>{L('tb.newItem')}</button>
         <span className="sep" />
         <button onClick={checkOut} disabled={!item || !canWrite || !!item.lockedByUserId}>{L('tb.checkOut')}</button>
-        <button onClick={() => upload()} disabled={!item || !canWrite || lockedByOther}>{lockedByMe ? L('tb.checkIn') : L('tb.upload')}</button>
+        <button onClick={() => upload()} disabled={!canUpload}>{lockedByMe ? L('tb.checkIn') : L('tb.upload')}</button>
         <button onClick={undoCheckOut} disabled={!lockedByMe}>{L('tb.undoCheckOut')}</button>
         {me?.role === 'Admin' && <button onClick={forceUnlock} disabled={!item?.lockedByUserId}>{L('tb.forceUnlock')}</button>}
         <button onClick={download} disabled={!versions.length}>{L('tb.download')}</button>
@@ -251,6 +297,7 @@ export function App() {
       <div className="main">
         <aside className="tree">
           <strong>{L('tree.title')}</strong>
+          {!tree.length && <p className="hint">{L('msg.firstCustomer')}</p>}
           <ul>
             {tree.map((c) => (
               <li key={c.id}>
@@ -331,7 +378,7 @@ export function App() {
       {showPack && <Pack locale={locale} onClose={() => setShowPack(false)} onImported={() => { void refreshAfterSync(); }} />}
       {showConn && <Connection locale={locale} onClose={() => setShowConn(false)} onSynced={() => { void refreshAfterSync(); }} />}
       {showConflicts && <Conflicts locale={locale} onClose={() => setShowConflicts(false)} onResolved={() => { void refreshAfterSync(); }} />}
-      {showLicense && <License locale={locale} onClose={() => setShowLicense(false)} onChanged={setLic} />}
+      {showAbout && <div className="overlay" role="dialog" aria-label={L('help.about')}><div className="dialog"><h3>RungVault</h3><p>{L('about.text')}</p><p>{L('about.version')} {appVersion}</p><div className="buttons"><button onClick={() => setShowAbout(false)}>{L('about.close')}</button></div></div></div>}
       {showBackups && <Backups locale={locale} onClose={() => setShowBackups(false)} onRestored={() => { setShowBackups(false); setMe(null); setTree([]); setSel(null); }} />}
       {manifestFor && <ManifestView versionId={manifestFor} locale={locale} onClose={() => setManifestFor(null)} />}
       {showUsers && <Users locale={locale} clients={tree} onClose={() => setShowUsers(false)} />}

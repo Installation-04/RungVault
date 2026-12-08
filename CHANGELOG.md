@@ -4,6 +4,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Changed
+- Web interface: the License window, the evaluation/limits banner and the license strings are removed (the license API stays, see the Licensing page). The menu bar (File, Edit, View, Tools, Help) now works; Tools holds notifications, conflicts and the administration windows; Help has the documentation link and About. A first-run hint explains where to start. The limit message no longer points to a License window.
+
+### Fixed
+- Upload: with a device selected, **Upload** works without creating an item first (the file goes to the item of the same name, or to a new item named after the file), and the item stays selected with its history after the upload.
+
 ## [0.4.1] - 2026-12-08
 
 ### Fixed

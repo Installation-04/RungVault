@@ -30,8 +30,15 @@ Limits apply to what people create in the application. Data that arrives through
 
 ## Activate a license
 
-1. Open **License** (administrators, top right of the window).
-2. Choose **Import a license file…** and pick the `.rvlic` file you received. The application checks it on the spot, with no Internet connection.
+The web interface no longer has a License window: it does not show license banners or limits. A license is imported through the API, as an administrator:
+
+```bash
+# sign in first (cookie jar), then send the content of the .rvlic file
+curl -c jar -H 'content-type: application/json' -d '{"username":"admin","password":"..."}' http://localhost:8741/api/login
+curl -b jar -H 'content-type: application/json' -d "$(jq -Rs '{text: .}' license.rvlic)" http://localhost:8741/api/license
+```
+
+The application checks the file on the spot, with no Internet connection. `GET /api/license` shows the state, the limits and the installation identifier; `DELETE /api/license` removes it; `POST /api/license/activate` (`{"code": "..."}`) activates online.
 
 The file is checked against public keys inside the application: only the vendor can issue a valid one, and a file that was altered is refused with a clear message.
 
@@ -39,7 +46,7 @@ The file is checked against public keys inside the application: only the vendor 
 
 Activation works both ways; choose what suits the computer:
 
-- **Online**, when your vendor offers it: type the **activation code** from your purchase in **License** and click **Activate online**. The application sends the code, the installation identifier, the edition and the version to your vendor's activation service, and nothing else (no user names, no customer data). It then installs the license it gets back. The button appears only when the application is set up with an activation address, and nothing is sent unless you click it.
+- **Online**, when your vendor offers it: send the **activation code** from your purchase to `POST /api/license/activate`. The application sends the code, the installation identifier, the edition and the version to your vendor's activation service, and nothing else (no user names, no customer data). It then installs the license it gets back. The button appears only when the application is set up with an activation address, and nothing is sent unless you click it.
 - **By file**, on any computer, with no Internet connection: import a license file, or use the activation request described below.
 
 ### Bound to one installation, or on a computer without Internet

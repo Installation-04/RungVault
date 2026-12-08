@@ -36,14 +36,6 @@ export interface AuditRow { seq: number; at: string; username: string; action: s
 export interface BackupInfo { name: string; size: number; createdAt: string; encrypted: boolean }
 export interface BackupSchedule { enabled: boolean; timeOfDay: string; keep: number; passwordConfigured: boolean }
 export interface BackupSummary { createdAt: string; sourceProvider: string; totalRows: number; blobCount: number; blobBytes: number }
-export interface LicenseView {
-  state: 'licensed' | 'trial' | 'grace' | 'community'; problem: string; edition: string; installationId: string;
-  licenseId: string | null; customer: string | null; kind: string | null; tier: string | null; licenseEdition: string | null;
-  expires: string | null; maintenanceUntil: string | null; boundToInstallation: boolean; daysLeft: number | null; expiringSoon: boolean;
-  limits: { users: number | null; clients: number | null; devices: number | null; concurrent: number | null };
-  usage: { users: number; clients: number; devices: number; concurrent: number };
-  modules: string[]; keysConfigured: boolean; onlineActivation: boolean; activationHost: string | null; releaseDate: string;
-}
 export class HttpError extends Error { constructor(public status: number, msg: string, public code?: string) { super(msg); } }
 export interface Version {
   id: string; number: number; comment: string; sha256: string; sizeBytes: number;
@@ -125,12 +117,6 @@ export const api = {
   inspectBackup: (name: string, password: string | null) => fetch(`/api/backups/${name}/inspect`, json({ password })).then(ok<BackupSummary>),
   restoreBackup: (name: string, password: string | null, confirm: string) =>
     fetch(`/api/backups/${name}/restore`, json({ password, confirm })).then(ok<{ safetyCopy: BackupInfo }>),
-  license: () => fetch('/api/license').then(ok<LicenseView>),
-  importLicense: (text: string) => fetch('/api/license', json({ text })).then(ok<LicenseView>),
-  activateLicense: (code: string) => fetch('/api/license/activate', json({ code })).then(ok<LicenseView>),
-  removeLicense: () => del('/api/license'),
-  importRevocations: (text: string) => fetch('/api/license/revocations', json({ text })).then(ok<{ count: number }>),
-  licenseRequestUrl: () => '/api/license/request',
   backupSchedule: () => fetch('/api/backup-schedule').then(ok<BackupSchedule>),
   saveBackupSchedule: (s: { enabled: boolean; timeOfDay: string; keep: number }) =>
     fetch('/api/backup-schedule', { ...json(s), method: 'PUT' }).then(ok<BackupSchedule>),

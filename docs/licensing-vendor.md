@@ -38,7 +38,7 @@ rungvault-license sign --key k1.private.key --kid k1 --customer "Customer A" \
 
 ### Bound to an installation (offline activation)
 
-The customer sends `rungvault-activation-request.json` (from the License window). Then:
+The customer sends `rungvault-activation-request.json` (from `GET /api/license/request`). Then:
 
 ```
 rungvault-license activate --request rungvault-activation-request.json --key k1.private.key --kid k1 \

@@ -58,7 +58,8 @@ test('an administrator reads the audit trail and its integrity check passes', as
   await page.goto('/');
   await fill(page, 'Username', 'admin'); await fill(page, 'Password', PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('button', { name: 'Audit', exact: true }).click();
+  await page.getByText('Tools', { exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Audit' }).click();
   await expect(page.getByRole('dialog', { name: 'Audit trail' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'login', exact: true }).first()).toBeVisible();
   await page.getByPlaceholder('Action').fill('login');
@@ -85,4 +86,25 @@ test('changing the password: the old one stops working, the new one signs in', a
   await fill(page, 'Password', CHANGED);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+});
+
+test('the menus work and a file uploads from a selected device without creating the item first', async ({ page }) => {
+  await page.goto('/');
+  await fill(page, 'Username', 'admin'); await fill(page, 'Password', CHANGED);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('Evaluation')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'License' })).toHaveCount(0);
+
+  await page.getByText('Help', { exact: true }).click();
+  await page.getByRole('menuitem', { name: 'About RungVault' }).click();
+  await expect(page.getByRole('dialog', { name: 'About RungVault' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+
+  await page.getByText('PLC-01').click();
+  await page.getByRole('button', { name: 'Upload' }).click();
+  await page.setInputFiles('input[type=file]', { name: 'Fresh.ACD', mimeType: 'application/octet-stream', buffer: Buffer.from('fresh') });
+  await fill(page, 'Comment', 'No item yet'); await ok(page);
+  await expect(page.getByRole('cell', { name: 'Fresh.ACD' })).toBeVisible();
+  await page.getByRole('tab', { name: 'History' }).click();
+  await expect(page.getByText('No item yet')).toBeVisible();
 });
