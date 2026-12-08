@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# RungVault server installer for a Debian or Ubuntu host, including an LXC container (Proxmox, Incus, LXD).
-# A step-by-step wizard builds the server from this source checkout and installs it as a systemd service.
+# RungVault server installer. A step-by-step wizard sets the server up from this source checkout, in one of two ways:
+#   docker  (default on a host or VM) installs Docker when it is missing, then runs the server with Docker Compose;
+#   native  (default in an LXC container) builds the server and installs it as a systemd service (Debian or Ubuntu).
+# The default port is 8741, a port few other programs use (change it with --port).
 #
 #   sudo scripts/install-linux.sh               interactive wizard (install, or upgrade when already installed)
 #   sudo scripts/install-linux.sh --help        every option, for unattended use
 #
-# Needs Internet access while it runs (packages, .NET SDK and Node.js if missing, NuGet and npm packages).
+# Needs Internet access while it runs (Docker or the .NET SDK and Node.js if missing, NuGet and npm packages, images).
 # The installed service itself needs none and sends no telemetry.
 set -Eeuo pipefail
 
@@ -27,6 +29,8 @@ INSTALL_DIR=""
 DATA_DIR=""
 PORT=""
 BIND=""
+MODE=""
+HTTPS_HOST=""
 DB=""
 PG_CONN=""
 PROXY=""
@@ -38,10 +42,23 @@ t() {
     case $key in
       title) echo "Assistant d'installation de RungVault (serveur)";;
       need_root) echo "Exécutez ce script en root (sudo).";;
-      need_apt) echo "Ce script gère Debian et Ubuntu (apt). Sur une autre distribution, utilisez Docker Compose (voir docs/wiki/Installation.md).";;
+      need_apt) echo "Le mode natif gère Debian et Ubuntu (apt). Sur une autre distribution, utilisez --mode docker.";;
+      need_curl) echo "curl est requis pour installer Docker: installez-le puis relancez.";;
+      docker_have) echo "Docker est déjà installé.";;
+      docker_fail) echo "Docker n'a pas pu être installé. Voir https://docs.docker.com/engine/install/ puis relancez.";;
+      step_docker) echo "Docker";;
+      step_compose) echo "Démarrage avec Docker Compose (la première fois, la compilation prend quelques minutes)";;
+      q_mode) echo "Mode: [1] Docker (recommandé, installe Docker au besoin)  [2] directement sur cette machine (service systemd)";;
+      q_host) echo "Nom de domaine pour HTTPS automatique avec Caddy (laisser vide = HTTP seulement)";;
+      s_mode) echo "Mode";;
+      port_busy) echo "Attention: le port %s semble déjà utilisé sur cette machine. Choisissez-en un autre avec --port.";;
+      gitpull) echo "Mise à jour: récupérez d'abord la dernière version du code (git pull).";;
+      purge_vol) echo "les volumes Docker (base et fichiers)";;
+      docker_open) echo "Le serveur démarre. Compte administrateur: premier écran du navigateur.";;
+      docker_health_fail) echo "Le serveur ne répond pas. Voir: docker compose logs app";;
       need_src) echo "Lancez le script depuis une copie du dépôt (web/ et src/ introuvables).";;
       need_tty) echo "Aucun terminal interactif: relancez avec --yes et les options voulues (voir --help).";;
-      lxc) echo "Conteneur détecté. Aucun Docker nécessaire: le service tourne directement dans ce conteneur.";;
+      lxc) echo "Conteneur détecté: le mode natif est proposé par défaut (Docker dans un conteneur LXC demande une configuration particulière).";;
       found) echo "Une installation existe déjà (%s).";;
       q_action) echo "Que faire? [u] mettre à jour  [r] réinstaller/reconfigurer  [d] désinstaller  [q] quitter";;
       q_dir) echo "Dossier d'installation";;
@@ -82,10 +99,23 @@ t() {
     case $key in
       title) echo "RungVault server installation wizard";;
       need_root) echo "Run this script as root (sudo).";;
-      need_apt) echo "This script supports Debian and Ubuntu (apt). On another distribution use Docker Compose (see docs/wiki/Installation.md).";;
+      need_apt) echo "Native mode supports Debian and Ubuntu (apt). On another distribution use --mode docker.";;
+      need_curl) echo "curl is required to install Docker: install it and run again.";;
+      docker_have) echo "Docker is already installed.";;
+      docker_fail) echo "Docker could not be installed. See https://docs.docker.com/engine/install/ and run again.";;
+      step_docker) echo "Docker";;
+      step_compose) echo "Starting with Docker Compose (the first time, the build takes a few minutes)";;
+      q_mode) echo "Mode: [1] Docker (recommended, installs Docker if missing)  [2] directly on this machine (systemd service)";;
+      q_host) echo "Domain name for automatic HTTPS with Caddy (leave empty = plain HTTP only)";;
+      s_mode) echo "Mode";;
+      port_busy) echo "Warning: port %s seems to be in use on this machine already. Pick another one with --port.";;
+      gitpull) echo "Upgrading: first fetch the latest code (git pull).";;
+      purge_vol) echo "the Docker volumes (database and files)";;
+      docker_open) echo "The server is starting. Administrator account: first screen of the browser.";;
+      docker_health_fail) echo "The server does not answer. See: docker compose logs app";;
       need_src) echo "Run the script from a checkout of the repository (web/ and src/ not found).";;
       need_tty) echo "No interactive terminal: run again with --yes and the options you need (see --help).";;
-      lxc) echo "Container detected. No Docker needed: the service runs directly inside this container.";;
+      lxc) echo "Container detected: native mode is the default (Docker inside an LXC container needs special setup).";;
       found) echo "An installation already exists (%s).";;
       q_action) echo "What now? [u] upgrade  [r] reinstall/reconfigure  [d] uninstall  [q] quit";;
       q_dir) echo "Installation folder";;
@@ -142,7 +172,7 @@ run() {
 
 usage() {
   cat <<'EOF'
-RungVault server installer (Debian/Ubuntu host or LXC container)
+RungVault server installer (Docker by default; native systemd service on Debian/Ubuntu or in an LXC container)
 
 Usage: sudo scripts/install-linux.sh [action] [options]
 
@@ -152,12 +182,15 @@ Actions (default: the wizard, which also offers an upgrade when already installe
 Options (for unattended use; any value you omit is asked by the wizard, or defaulted with --yes):
   --yes                  never ask; use defaults for everything not given
   --lang en|fr           language of the wizard (default: from the system language)
-  --install-dir DIR      default /opt/rungvault
-  --data-dir DIR         default /var/lib/rungvault
-  --db sqlite|local-postgres|external
+  --mode docker|native   docker: installs Docker if missing, runs Docker Compose (default)
+                         native: builds and installs a systemd service (default inside an LXC container)
+  --https-host NAME      docker mode: automatic HTTPS for this domain with Caddy (ports 80 and 443; needs a public name)
+  --install-dir DIR      native mode; default /opt/rungvault
+  --data-dir DIR         native mode; default /var/lib/rungvault
+  --db sqlite|local-postgres|external   native mode (Docker mode always uses its own PostgreSQL)
   --pg-conn STRING       PostgreSQL connection string, with --db external
   --bind ADDRESS         default 0.0.0.0 (127.0.0.1 behind a proxy)
-  --port N               default 8080
+  --port N               default 8741
   --proxy yes|no         a reverse proxy terminates HTTPS in front (trusts X-Forwarded-* headers)
   --no-start             install but do not start the service
   --purge                with uninstall: also delete the data folder (asks for confirmation unless --yes)
@@ -172,6 +205,8 @@ while [ $# -gt 0 ]; do
     install|upgrade|uninstall) ACTION=$1;;
     --yes|-y) YES=1;;
     --lang) LANG_UI=${2:-}; shift;;
+    --mode) MODE=${2:-}; shift;;
+    --https-host) HTTPS_HOST=${2:-}; shift;;
     --install-dir) INSTALL_DIR=${2:-}; shift;;
     --data-dir) DATA_DIR=${2:-}; shift;;
     --db) DB=${2:-}; shift;;
@@ -192,6 +227,7 @@ if [ -z "$LANG_UI" ]; then
   case "${LC_ALL:-${LANG:-en}}" in fr*) LANG_UI=fr;; *) LANG_UI=en;; esac
 fi
 case $LANG_UI in en|fr) ;; *) die "--lang: en or fr";; esac
+case $MODE in ""|docker|native) ;; *) die "--mode: docker or native";; esac
 
 # ---- helpers ----------------------------------------------------------------------------------------------------
 # ask VAR "prompt key" default : keeps a preset value, otherwise asks (or takes the default with --yes).
@@ -216,10 +252,16 @@ detect_arch() {
 
 preflight() {
   [ "$(id -u)" = 0 ] || die "$(t need_root)"
-  command -v apt-get >/dev/null || die "$(t need_apt)"
   if [ ! -f "$SRC_DIR/web/package.json" ] || [ ! -d "$SRC_DIR/src/RungVault.Api" ]; then die "$(t need_src)"; fi
-  detect_arch
-  if command -v systemd-detect-virt >/dev/null && systemd-detect-virt --container -q 2>/dev/null; then say "$(t lxc)"; fi
+  IN_CONTAINER=0
+  if command -v systemd-detect-virt >/dev/null && systemd-detect-virt --container -q 2>/dev/null; then IN_CONTAINER=1; say "$(t lxc)"; fi
+}
+
+require_apt() { command -v apt-get >/dev/null || die "$(t need_apt)"; detect_arch; }
+
+# Warns when something already listens on the port (never blocks: a reinstall keeps its own port).
+check_port() {
+  if command -v ss >/dev/null 2>&1 && ss -ltnH "sport = :$PORT" 2>/dev/null | grep -q .; then tf port_busy "$PORT"; fi
 }
 
 have_systemd() { [ -d /run/systemd/system ]; }
@@ -230,6 +272,30 @@ apt_install() { run env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-i
 wizard() {
   say ""; say "=== $(t title) ==="; say ""
   if [ "$YES" = 0 ] && [ ! -t 0 ]; then die "$(t need_tty)"; fi
+
+  if [ -z "$MODE" ]; then
+    local m=1
+    [ "$IN_CONTAINER" = 1 ] && m=2
+    if [ "$YES" = 0 ]; then read -r -p "$(t q_mode) [$m]: " m2; m=${m2:-$m}; fi
+    case $m in 2) MODE=native;; *) MODE=docker;; esac
+  fi
+
+  if [ "$MODE" = docker ]; then
+    ask PORT q_port 8741
+    case $PORT in ''|*[!0-9]*) die "$(t bad_val) --port";; esac
+    if [ -z "$HTTPS_HOST" ] && [ "$YES" = 0 ]; then read -r -p "$(t q_host): " HTTPS_HOST; fi
+    ask BIND q_bind 0.0.0.0
+    check_port
+    say ""; say "$(t summary):"
+    printf '  %-14s %s\n' "$(t s_mode)" "docker" "$(t s_listen)" "$BIND:$PORT" "$(t s_proxy)" "${HTTPS_HOST:-no}"
+    if [ "$YES" = 0 ]; then
+      local ok
+      read -r -p "$(t q_ok) " ok
+      case ${ok:-y} in n|N|non|no) exit 0;; esac
+    fi
+    return
+  fi
+  require_apt
 
   ask INSTALL_DIR q_dir /opt/rungvault
   ask DATA_DIR q_data /var/lib/rungvault
@@ -254,7 +320,8 @@ wizard() {
   local bind_default=0.0.0.0
   [ "$PROXY" = yes ] && bind_default=127.0.0.1
   ask BIND q_bind "$bind_default"
-  ask PORT q_port 8080
+  ask PORT q_port 8741
+  check_port
   case $PORT in ''|*[!0-9]*) die "$(t bad_val) --port";; esac
 
   say ""; say "$(t summary):"
@@ -342,6 +409,83 @@ setup_postgres() {
   $as_pg psql -tAc "SELECT 1 FROM pg_database WHERE datname='rungvault'" | grep -q 1 \
     || $as_pg createdb -O rungvault rungvault
   PG_CONN="Host=127.0.0.1;Database=rungvault;Username=rungvault;Password=$pw"
+}
+
+# ---- docker mode ------------------------------------------------------------------------------------------------
+COMPOSE=()  # filled by compose_args
+compose_args() {
+  COMPOSE=(docker compose --project-directory "$SRC_DIR" -f "$SRC_DIR/docker-compose.yml")
+  if [ -n "$HTTPS_HOST" ]; then COMPOSE+=(-f "$SRC_DIR/docker-compose.https.yml"); fi
+}
+
+docker_ok() { command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; }
+
+ensure_docker() {
+  step step_docker
+  if docker_ok; then say "$(t docker_have)"; return; fi
+  if ! command -v curl >/dev/null 2>&1; then
+    if command -v apt-get >/dev/null 2>&1; then
+      run apt-get update -qq
+      apt_install ca-certificates curl
+    elif [ "$DRY" = 0 ]; then
+      die "$(t need_curl)"
+    fi
+  fi
+  if [ "$DRY" = 1 ]; then run "install Docker with the official script from https://get.docker.com"; return; fi
+  WORK=$(mktemp -d)
+  curl -fsSL https://get.docker.com -o "$WORK/get-docker.sh"
+  sh "$WORK/get-docker.sh"
+  if have_systemd; then systemctl enable --now docker >/dev/null 2>&1 || true; fi
+  docker_ok || die "$(t docker_fail)"
+}
+
+# The Compose file reads these from .env next to it; the database password is generated once and kept.
+docker_write_env() {
+  local envf=$SRC_DIR/.env pw=""
+  if [ -f "$envf" ]; then pw=$(sed -n 's/^DB_PASSWORD=//p' "$envf" | head -1); fi
+  if [ -z "$pw" ]; then pw=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n'); fi
+  if [ "$DRY" = 1 ]; then run "write $envf (DB_PASSWORD, RV_PORT=$PORT, RV_BIND=$BIND)"; return; fi
+  (
+    umask 077
+    {
+      echo "DB_PASSWORD=$pw"
+      echo "RV_PORT=$PORT"
+      echo "RV_BIND=$BIND"
+      [ -n "$HTTPS_HOST" ] && echo "RUNGVAULT_HOST=$HTTPS_HOST"
+      true
+    } > "$envf"
+  )
+  install -d -m 0755 "$CONF_DIR"
+  cat > "$CONF_FILE" <<EOF
+MODE='docker'
+INSTALL_DIR='$SRC_DIR'
+PORT='$PORT'
+BIND='$BIND'
+HTTPS_HOST='$HTTPS_HOST'
+EOF
+  chmod 0644 "$CONF_FILE"
+}
+
+docker_up() {
+  step step_compose
+  compose_args
+  run "${COMPOSE[@]}" up -d --build
+  [ "$DRY" = 1 ] && return
+  if [ -n "$HTTPS_HOST" ]; then
+    say "$(t done_)"; tf open "https://$HTTPS_HOST"; return
+  fi
+  local host=$BIND
+  [ "$host" = 0.0.0.0 ] && host=127.0.0.1
+  for _ in $(seq 1 60); do
+    if curl -fsS "http://$host:$PORT/api/health" >/dev/null 2>&1; then
+      say "$(t done_)"
+      tf open "http://$host:$PORT"
+      say "$(t https)"
+      return
+    fi
+    sleep 2
+  done
+  die "$(t docker_health_fail)"
 }
 
 # ---- installation -----------------------------------------------------------------------------------------------
@@ -445,6 +589,12 @@ start_and_check() {
 
 do_install() {
   wizard
+  if [ "$MODE" = docker ]; then
+    ensure_docker
+    docker_write_env
+    docker_up
+    return
+  fi
   ensure_toolchain
   build
   [ "$DB" = local-postgres ] && setup_postgres
@@ -456,6 +606,13 @@ do_upgrade() {
   load_conf
   [ -n "${INSTALL_DIR:-}" ] || die "no installation found ($CONF_FILE)"
   say "$(t title): upgrade"
+  if [ "${MODE:-native}" = docker ]; then
+    say "$(t gitpull)"
+    ensure_docker
+    docker_up
+    return
+  fi
+  require_apt
   ensure_toolchain
   build
   step step_install
@@ -471,6 +628,25 @@ do_upgrade() {
 
 do_uninstall() {
   load_conf
+  if [ "${MODE:-native}" = docker ]; then
+    step step_stop
+    compose_args
+    run "${COMPOSE[@]}" down
+    run rm -f "$CONF_FILE"
+    if [ "$PURGE" = 1 ]; then
+      local ans=""
+      if [ "$YES" = 0 ]; then
+        printf '%s: ' "$(tf purge_ask "$(t purge_vol)")"
+        read -r ans
+        [ "$ans" = "$(t purge_word)" ] || exit 0
+      fi
+      run "${COMPOSE[@]}" down -v
+      run rm -f "$SRC_DIR/.env"
+    else
+      tf removed "$(t purge_vol)"
+    fi
+    return
+  fi
   step step_stop
   if have_systemd && [ "$DRY" = 0 ]; then
     systemctl disable --now rungvault 2>/dev/null || true

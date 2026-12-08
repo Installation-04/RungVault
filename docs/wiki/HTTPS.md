@@ -8,7 +8,7 @@ Sign-in sends the password and every action carries a session cookie. On plain H
 
 ## The two things the application needs
 
-1. **A proxy that terminates TLS** and forwards to port 8080.
+1. **A proxy that terminates TLS** and forwards to the application's port (**8741** by default; 8080 inside the Docker network).
 2. **Forwarded headers enabled**, so the application knows the original request was HTTPS and marks the session cookie `Secure`. In Docker, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`; outside Docker, set `ForwardedHeaders_Enabled=true` in the environment. The proxy must send `X-Forwarded-Proto` (Caddy, nginx and Traefik can).
 
 Only turn the setting on when the application is reachable **only** through that proxy. With it on, the application believes whatever `X-Forwarded-*` headers arrive; a client that could reach the port directly could lie about its address. Without the setting a stray header is ignored (this is tested).

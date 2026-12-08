@@ -1,29 +1,40 @@
 # Installation
 
-## Server edition (Docker Compose)
+## Server edition: the installation script (recommended)
 
-1. Create a `.env` file next to `docker-compose.yml` containing `DB_PASSWORD=<choose a password>` (never commit it).
+On a Linux machine or VM (Debian, Ubuntu and most other distributions for the Docker mode), from a checkout of this repository:
+
+```bash
+git clone <repository URL> && cd RungVault
+sudo scripts/install-linux.sh
+```
+
+The wizard speaks English or French and asks:
+
+1. **Mode**: *Docker* (default; installs Docker with Docker's official script when it is missing, then runs the server with Docker Compose) or *native* (default inside an LXC container; builds the server and installs a `systemd` service, Debian or Ubuntu only).
+2. **Port**: **8741** by default, a port few other programs use. `--port N` changes it. The wizard warns when something already listens on it.
+3. **Listen address**: `0.0.0.0` (the network) or `127.0.0.1` (this machine only, behind a proxy).
+4. **Domain name** (Docker mode, optional): when given, the Caddy proxy of `docker-compose.https.yml` is added and obtains a certificate automatically (ports 80 and 443; the name must resolve to this machine, see [HTTPS](HTTPS.md)).
+
+In Docker mode the script writes `.env` next to `docker-compose.yml` (mode 0600; it holds a generated database password, kept on re-runs), then runs `docker compose up -d --build`. Data lives in the `pgdata` (PostgreSQL) and `blobs` (files) volumes. Open `http://<machine>:8741`: the first screen creates the administrator account (10-character minimum password).
+
+Run the script again to upgrade (first fetch the latest code with `git pull`), or `uninstall`: it stops the containers and keeps the data; `uninstall --purge` also deletes the volumes after a typed confirmation. `--help` lists every option for unattended use, for example `--yes --mode docker --port 8741`, and `--dry-run` only prints what would be done. Back up before an upgrade.
+
+Tested: `--dry-run` in both modes and `shellcheck` (in CI). The Docker path has not been run end to end against a Docker daemon. The native path was tested earlier (build, install, start, upgrade and uninstall with SQLite, and with a local PostgreSQL) on Debian-family Linux without `systemd`; its `systemd` unit has not been run end to end.
+
+## Server edition (Docker Compose by hand)
+
+1. Create a `.env` file next to `docker-compose.yml` containing `DB_PASSWORD=<choose a password>` (never commit it). Optionally `RV_PORT=<port>` (default **8741**) and `RV_BIND=<address>` (default `0.0.0.0`).
 2. `docker compose up -d --build`
-3. Open <http://localhost:8080>.
+3. Open <http://localhost:8741>.
 
 Data lives in the `pgdata` (PostgreSQL) and `blobs` (files) volumes.
 
 > On first start the browser asks you to create the administrator account (10-character minimum password). Serve it over HTTPS before exposing it beyond a trusted network: see [HTTPS](HTTPS.md) (the session cookie is not marked Secure on plain HTTP, and a ready-made Caddy setup is included).
 
-## Server edition on a Linux host or LXC container (wizard)
+## Server edition: native install options
 
-For a Debian or Ubuntu host, VM or LXC container (Proxmox, Incus, LXD) where Docker is not wanted, a wizard builds the server from a checkout of this repository and installs it as a `systemd` service:
-
-```bash
-git clone <this repository> && cd RungVault
-sudo scripts/install-linux.sh
-```
-
-It asks, in English or French, for the install and data folders, the database (SQLite, a local PostgreSQL that it installs and provisions, or an existing PostgreSQL), whether an HTTPS reverse proxy sits in front, and the listen address and port. It installs the missing build tools (.NET SDK 10, Node.js 22, downloaded to a temporary folder and removed afterwards, the Node.js archive is checked against its published SHA-256), publishes a self-contained build, creates an unprivileged `rungvault` user, writes `/etc/rungvault/rungvault.env` (readable by root and the service only; it holds the database password), and starts a hardened `rungvault.service`. Internet access is needed while it runs; the installed service needs none.
-
-Run it again to upgrade (the previous program is kept in `app.prev`), or `--help` for every option for unattended use (`--yes --db sqlite --port 8080 ...`, `--dry-run`). `uninstall` keeps the data folder and the database; `uninstall --purge` also deletes the data folder after a typed confirmation. Back up the data folder (or use the encrypted backup in the application) before an upgrade.
-
-Tested: build, install, start, upgrade and uninstall with SQLite, and the local PostgreSQL path (role and database created, migrations applied, service answering), on Debian-family Linux without `systemd`. The `systemd` unit is written but has not been run end to end. It is not run in CI beyond `shellcheck`.
+The same script with `--mode native` (Debian or Ubuntu host, VM or LXC container such as Proxmox, Incus, LXD) builds the server from the checkout and installs a hardened `systemd` service. It asks for the install and data folders, the database (SQLite, a local PostgreSQL that it installs and provisions, or an existing PostgreSQL), whether an HTTPS reverse proxy sits in front, and the listen address and port. It installs the missing build tools (.NET SDK 10, Node.js 22, downloaded to a temporary folder and removed afterwards; the Node.js archive is checked against its published SHA-256), publishes a self-contained build, creates an unprivileged `rungvault` user and writes `/etc/rungvault/rungvault.env` (readable by root and the service only; it holds the database password). Internet access is needed while it runs; the installed service needs none. An upgrade keeps the previous program in `app.prev`; `uninstall` keeps the data folder and the database, `uninstall --purge` also deletes the data folder after a typed confirmation.
 
 ## Windows app (Local edition)
 

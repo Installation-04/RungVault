@@ -47,10 +47,21 @@ The interface follows classic Windows desktop conventions, in the local app and 
 | | **RungVault Local** | **RungVault Server** |
 | --- | --- | --- |
 | For | One technician and a laptop | A team |
-| Installation | Windows executable | Docker Compose, or Linux host / LXC wizard |
+| Installation | Windows executable | Installation script (installs Docker), Docker Compose, or native Linux / LXC |
 | Access | Application window | Web browser |
 | Database | SQLite | PostgreSQL |
 | Offline | Yes | Local network is enough |
+
+### Install the server (Linux)
+
+On a Linux machine or VM, one command installs everything, Docker included if it is missing:
+
+```bash
+git clone <repository URL> && cd RungVault
+sudo scripts/install-linux.sh
+```
+
+The wizard (English or French) asks for the port, the optional domain name for automatic HTTPS, and starts the server with Docker Compose. The default port is **8741**, a port few other programs use; change it with `--port`. In an LXC container it proposes a native `systemd` install instead (`--mode native`). Details, unattended options and uninstall: [Installation](docs/wiki/Installation.md). The installer's Docker path has been checked with `--dry-run` and `shellcheck` only; it has not been run end to end against a Docker daemon yet.
 
 The Windows executable has two modes, changeable at any time:
 

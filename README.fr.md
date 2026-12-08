@@ -71,10 +71,21 @@ L'interface reprend les repères d'une application Windows classique, dans la ve
 | | **RungVault Local** | **RungVault Serveur** |
 | --- | --- | --- |
 | Pour qui | Un technicien et son portable | Une équipe |
-| Installation | Exécutable Windows | Docker Compose, ou assistant pour hôte Linux / LXC |
+| Installation | Exécutable Windows | Script d'installation (installe Docker), Docker Compose, ou natif Linux / LXC |
 | Accès | Fenêtre d'application | Navigateur web |
 | Base de données | SQLite | PostgreSQL |
 | Hors ligne | Oui | Réseau local suffisant |
+
+### Installer le serveur (Linux)
+
+Sur une machine ou une VM Linux, une seule commande installe tout, y compris Docker s'il manque :
+
+```bash
+git clone <URL du dépôt> && cd RungVault
+sudo scripts/install-linux.sh
+```
+
+L'assistant (français ou anglais) demande le port et, au besoin, un nom de domaine pour le HTTPS automatique, puis démarre le serveur avec Docker Compose. Le port par défaut est le **8741**, peu utilisé par d'autres programmes; changez-le avec `--port`. Dans un conteneur LXC, il propose plutôt une installation native avec `systemd` (`--mode native`). Détails, options sans interaction et désinstallation : [Installation](docs/wiki/Installation.md) (en anglais). La partie Docker de l'installateur a été vérifiée seulement avec `--dry-run` et `shellcheck`; elle n'a pas encore été exécutée de bout en bout sur un démon Docker.
 
 L'exécutable Windows offre deux modes, modifiables en tout temps :
 
