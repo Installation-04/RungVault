@@ -83,8 +83,17 @@ jobs:
         run: |
           image=ghcr.io/$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
           v=${TAG#v}
-          docker build -t "$image:$v" .
+          docker build -t "$image:$v" \
+            --label "org.opencontainers.image.version=$v" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.title=RungVault" \
+            --label "org.opencontainers.image.licenses=LicenseRef-Proprietary" .
           docker push "$image:$v"
+          # "latest" follows stable releases only (a pre-release such as 0.3.0-rc.1 never moves it).
+          if [ "$v" = "${v%%-*}" ]; then
+            docker tag "$image:$v" "$image:latest"
+            docker push "$image:latest"
+          fi
   release:
     needs: [windows, docker]
     # The draft is made even if publishing the image failed; the failed docker job stays visible on the run.
@@ -97,6 +106,8 @@ jobs:
         run: echo "TAG=${GITHUB_REF_NAME#release/}" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v4
         with: { name: windows-dist, path: dist }
+      - name: Add the server install script
+        run: cp scripts/install-linux.sh dist/install-linux.sh
       - run: scripts/checksums.sh dist
       - name: Draft release
         # With the repository variable PUBLIC_REPO (and the secret PUBLIC_REPO_TOKEN), the release is made in the public

@@ -61,7 +61,7 @@ git clone <repository URL> && cd RungVault
 sudo scripts/install-linux.sh
 ```
 
-The wizard (English or French) asks for the port, the optional domain name for automatic HTTPS, and starts the server with Docker Compose. The default port is **8741**, a port few other programs use; change it with `--port`. In an LXC container it proposes a native `systemd` install instead (`--mode native`). Details, unattended options and uninstall: [Installation](docs/wiki/Installation.md). The installer's Docker path has been checked with `--dry-run` and `shellcheck` only; it has not been run end to end against a Docker daemon yet.
+The wizard (English or French) asks for the port, the optional domain name for automatic HTTPS, and starts the server with Docker Compose. The default port is **8741**, a port few other programs use; change it with `--port`. In an LXC container it proposes a native `systemd` install instead (`--mode native`). Without the source code (customers), the same script downloads the published Docker image instead (`--version X.Y.Z` to choose a version). Details, unattended options and uninstall: [Installation](docs/wiki/Installation.md). The installer's Docker path has been checked with `--dry-run` and `shellcheck` only; it has not been run end to end against a Docker daemon yet.
 
 The Windows executable has two modes, changeable at any time:
 
