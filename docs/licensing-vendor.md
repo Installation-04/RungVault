@@ -6,7 +6,7 @@ This document is for the vendor (the person who sells licenses). It is not publi
 
 A license is a JSON file (`.rvlic`) holding a payload and an ECDSA P-256 signature over its exact bytes. The application ships the **public** keys (`ProductInfo.TrustedPublicKeys`) and verifies licenses offline. The **private** key is the only thing that can create a valid license: it never goes in this repository.
 
-Rules in code: `src/RungVault.Domain/Licensing/LicensePolicy.cs` (states, grace, Community ceilings, trial), `LicenseFile.cs` (format and signature), `src/RungVault.Api/LicenseGate.cs` (enforcement). Constants to adjust for your business: `LicensePolicy.TrialDays`, `GraceDays`, `RenewalNoticeDays`, `Community` (ceilings).
+Rules in code: `src/RungVault.Domain/Licensing/LicensePolicy.cs` (states, grace, Community, trial), `LicenseFile.cs` (format and signature), `src/RungVault.Api/LicenseGate.cs` (enforcement). Constants to adjust for your business: `LicensePolicy.TrialDays`, `GraceDays`, `RenewalNoticeDays`, `Community` (ceilings).
 
 ## The signing key
 
@@ -90,4 +90,4 @@ Generate `k2`, add its public key next to `k1`, release, sign new licenses with 
 - The application is .NET and can be decompiled: a determined person can remove the check. The system keeps honest customers honest and gives you contracts, support and upgrades to sell; it is not copy protection. Do not spend effort on obfuscation.
 - The evaluation start is a file in the data directory: deleting it restarts the trial. That is accepted.
 - Settings can add extra trusted keys only in the Development environment (tests); in production only the compiled keys count.
-- The Docker image and releases are separate from the license: anyone with the files can run them under the Community ceilings or the evaluation.
+- The Docker image and releases are separate from the license: anyone with the files can run them: without a license the numbers are not limited, and only connected mode is closed after the evaluation.

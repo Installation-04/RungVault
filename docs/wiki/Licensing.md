@@ -13,7 +13,7 @@ Whatever the license state, **nothing is hidden or deleted**. You can always rea
 | Evaluation | The first 30 days after the first start, without a license | Everything is unlocked, with no limits |
 | Licensed | A valid license is installed | The limits and modules of the license |
 | Grace period | The license ended less than 30 days ago | Same as Licensed; the application asks you to renew |
-| Community | No license after the evaluation, or the license ended more than 30 days ago | 2 users, 1 customer, 10 devices, no connected mode |
+| Community | No license after the evaluation, or the license ended more than 30 days ago | No limit on users, customers or devices; no connected mode |
 
 The banner under the menu bar tells you where you are, and when the license is about to end (from 60 days before).
 

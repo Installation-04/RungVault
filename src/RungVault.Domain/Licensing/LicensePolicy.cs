@@ -35,8 +35,8 @@ public static class LicensePolicy
 {
     public const int TrialDays = 30, GraceDays = 30, RenewalNoticeDays = 60;
 
-    /// <summary>Ceilings without a license (after the trial). Reading, downloading, exporting and backups are never limited.</summary>
-    public static readonly EffectiveLimits Community = new(Users: 2, Clients: 1, Devices: 10);
+    /// <summary>Without a license (after the trial) the numbers are not limited: the code is free software. Only the paid modules stay closed.</summary>
+    public static readonly EffectiveLimits Community = new(Users: null, Clients: null, Devices: null);
 
     public sealed record Context(
         DateOnly Today,

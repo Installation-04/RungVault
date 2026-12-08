@@ -349,12 +349,12 @@ public sealed class LicenseApiTests : IDisposable
 
         var s = await StatusAsync(admin);
         Assert.Equal("community", s.GetProperty("state").GetString());
-        Assert.Equal(1, s.GetProperty("limits").GetProperty("clients").GetInt32());
+        Assert.Equal(JsonValueKind.Null, s.GetProperty("limits").GetProperty("clients").ValueKind);
         Assert.Empty(s.GetProperty("modules").EnumerateArray());
 
-        // Everything created before stays; creating more is refused (Community: one customer).
+        // Everything created before stays, and creating more is allowed: the numbers are not limited without a license.
         Assert.Contains(client.ToString(), await admin.GetStringAsync("/api/tree"));
-        Assert.Equal(HttpStatusCode.PaymentRequired, (await admin.PostAsJsonAsync("/api/clients", new { name = "Customer B" })).StatusCode);
+        (await admin.PostAsJsonAsync("/api/clients", new { name = "Customer B" })).EnsureSuccessStatusCode();
 
         // The connected module is closed, but looking at the status and exporting a backup still work.
         var connect = await admin.PostAsJsonAsync("/api/connection/connect", new { serverUrl = "http://example.invalid", username = "u", password = "p" });

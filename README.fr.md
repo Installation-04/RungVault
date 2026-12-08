@@ -143,7 +143,7 @@ RungVault accepte **tout type de fichier**. Les formats ci-dessous seront reconn
 - [x] **0.5** : mode connecté et synchronisation hors ligne : journal des changements, jetons d'appareil, fusion des modifications champ par champ, conflits de version, transferts reprenables, paquets `.rvpack` (les commentaires de revue se synchronisent; passations, notifications et verrous restent sur une seule installation, par conception)
 - [x] **0.6** : passation, revue par l'ingénierie et notifications (les commentaires se synchronisent; passations et notifications restent sur l'installation où elles sont faites)
 - [x] **0.7** : comparaison des formats texte (comparaison de lignes générique; aucune analyse propre à un format)
-- [x] **Licences** : fichiers de licence signés vérifiés hors ligne, évaluation de 30 jours, plafonds communautaires, activation en ligne facultative, postes flottants (connexions simultanées)
+- [x] **Licences** : fichiers de licence signés vérifiés hors ligne, évaluation de 30 jours, activation en ligne facultative, postes flottants (connexions simultanées)
 - [x] **Script d'installation du serveur** : installe Docker au besoin, port 8741 par défaut, installation client depuis l'image publiée (pas encore exécuté de bout en bout sur un démon Docker)
 - [x] **Logiciel libre** : le code est sous GNU AGPL v3; les clés de licence vendent les builds officiels, les mises à jour et le support
 - [ ] **1.0** : version stable et documentation complète (à faire : binaires signés, registre de formats : 6 extensions encore non vérifiées)
