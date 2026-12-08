@@ -26,4 +26,4 @@ The product source is meant to live in a **private** repository. Customers downl
 - Private repositories on a free GitHub plan have a monthly allowance of Actions minutes (Windows minutes count double). The CI is heavy (Linux, Windows, end-to-end tests); watch the usage under **Settings → Billing**.
 - The wiki of a private repository needs a paid plan, which is why the documentation is published to the showcase.
 - Making a repository private does not remove copies that were already cloned or forked, nor the published 0.1.0 release.
-- Update the wording of the license and of the About page when the source stops being publicly readable ("source-available" is no longer accurate).
+- The license and the About page say "proprietary, source code not published"; merge that wording only when you make the repository private.

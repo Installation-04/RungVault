@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### Changed
+- License wording: "proprietary, all rights reserved" with the source code not published (no longer "source-available"); new ban on reverse engineering (within what the law allows); production or commercial use needs a license key. README, README.fr, About, FAQ, CONTRIBUTING updated. To be merged when the repository becomes private.
 - The server default port is now **8741** (was 8080): the installation script, `docker-compose.yml` (`RV_PORT`, `RV_BIND` in `.env`) and the docs. The Docker image still listens on 8080 inside the container.
 
 ### Added

@@ -1,18 +1,24 @@
-RungVault Proprietary License (source-available, all rights reserved)
+RungVault Proprietary License (all rights reserved)
 
 Copyright (c) 2026 Marc-Olivier Millette. All rights reserved.
 
-This repository is published so that it can be read and evaluated. It is NOT
+RungVault is proprietary software. Its source code is not published and is not
 open-source software. No license is granted except the limited permission
 below.
 
 Permitted, without asking:
-  - Viewing and reading the source code and documentation.
-  - Running an unmodified build on your own computer for a personal,
-    non-commercial evaluation.
+  - Running an unmodified official build (as distributed by the copyright
+    holder) on your own computer for a personal, non-commercial evaluation.
+  - Reading the documentation published with the releases.
+
+Production or commercial use of the software requires a license key issued by
+the copyright holder, under the terms that come with that key.
 
 Not permitted without prior written permission from the copyright holder:
-  - Copying, reproducing or redistributing the source code, in whole or in part.
+  - Copying, reproducing or redistributing the software or its source code, in
+    whole or in part, including the installer and the documentation.
+  - Decompiling, disassembling or otherwise reverse engineering the software,
+    except to the extent that applicable law allows it despite this limit.
   - Modifying the software or creating derivative works, including
     re-implementations that reuse its code, structure, schema, documentation,
     text, interface design or other expressive content.
@@ -23,7 +29,7 @@ Not permitted without prior written permission from the copyright holder:
   - Using the name "RungVault" or its logo for other products.
 
 Contributions: unless a separate written agreement says otherwise, anything you
-submit to this repository (code, documents, issues, pull requests) is
+submit to the project (code, documents, issues, pull requests) is
 contributed under the terms of this license and you grant the copyright holder
 a perpetual, worldwide, irrevocable, royalty-free right to use, modify,
 sublicense and relicense it, and confirm you have the right to do so.

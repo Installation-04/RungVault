@@ -1,6 +1,6 @@
 # FAQ
 
-**Can I copy or reuse the code?** Not without written permission: the repository is source-available for reading and personal evaluation only. See [LICENSE](../../LICENSE).
+**Can I copy or reuse the code?** Not without written permission: the source code is not published, and the software is proprietary. See [LICENSE](../../LICENSE).
 
 **Can it read my .ACD or .zap file?** No. It stores and versions files intact; opening them needs the vendor's software.
 
