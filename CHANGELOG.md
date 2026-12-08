@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
 ### Changed
 - README, README.fr and the About page mention the licensing system and its honest limits.
 

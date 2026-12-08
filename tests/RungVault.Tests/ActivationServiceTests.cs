@@ -54,7 +54,7 @@ public sealed class ServiceHost : IDisposable
     }
 
     public Task<HttpResponseMessage> ActivateAsync(string code, string installation = "0123456789abcdef0123456789abcdef", string edition = "server") =>
-        Factory.CreateClient().PostAsJsonAsync("/activate", new { code, installationId = installation, edition, product = "RungVault", version = "0.1.0" });
+        Factory.CreateClient().PostAsJsonAsync("/activate", new { code, installationId = installation, edition, product = "RungVault", version = "0.2.0" });
 
     public void Dispose()
     {
