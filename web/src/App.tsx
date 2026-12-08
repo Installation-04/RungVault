@@ -18,6 +18,7 @@ import { Documents } from './Documents';
 import { ManifestView } from './ManifestView';
 import { Dialog, type Field } from './Dialog';
 import { DeviceWizard } from './DeviceWizard';
+import { Update } from './Update';
 import { detectLocale, locales, t, type Locale } from './i18n';
 
 const tabs = ['tab.details', 'tab.history', 'tab.documents', 'tab.audit'] as const;
@@ -48,6 +49,8 @@ export function App() {
   const [showUsers, setShowUsers] = useState(false);
   const [showBackups, setShowBackups] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [showUpdate, setShowUpdate] = useState(false);
+  const [filter, setFilter] = useState('');
   const [appVersion, setAppVersion] = useState('');
   const [edition, setEdition] = useState('');
   const [showConn, setShowConn] = useState(false);
@@ -207,6 +210,19 @@ export function App() {
   const lockText = (i: Item) => !i.lockedByUserId ? '' : `🔒 ${i.lockedByUserId === me?.id ? L('lock.you') : L('lock.by').replace('{name}', i.lockedByName ?? '')}${i.lockConfirmed === false ? ' ' + L('lock.unconfirmed') : ''}`;
   const download = () => { const v = versions[0]; if (v) location.href = api.downloadUrl(v.id); };
 
+  // Filter box above the tree: keeps the nodes whose name matches, with their parents; a matching parent keeps all its children.
+  const q = filter.trim().toLowerCase();
+  const has = (n: string) => n.toLowerCase().includes(q);
+  const shownTree: TreeClient[] = !q ? tree : tree.flatMap((c) => {
+    const sites = c.sites.flatMap((st) => {
+      const panels = st.panels.flatMap((p) => {
+        const eq = p.equipment.filter((e) => has(c.name) || has(st.name) || has(p.name) || has(e.name));
+        return eq.length || has(c.name) || has(st.name) || has(p.name) ? [{ ...p, equipment: eq }] : [];
+      });
+      return panels.length || has(c.name) || has(st.name) ? [{ ...st, panels }] : [];
+    });
+    return sites.length || has(c.name) ? [{ ...c, sites }] : [];
+  });
   const select = (s: Sel) => () => setSel(s);
   const cls = (k: string, id: string) => (sel?.kind === k && sel.id === id ? 'sel' : '');
 
@@ -252,6 +268,7 @@ export function App() {
         </Menu>
         <Menu label={L('menu.help')}>
           <MenuItem onClick={() => window.open('https://github.com/Installation-04/RungVault/tree/main/docs/wiki', '_blank', 'noopener')}>{L('help.docs')}</MenuItem>
+          {me?.role === 'Admin' && <MenuItem onClick={() => setShowUpdate(true)}>{L('upd.menu')}</MenuItem>}
           <MenuItem onClick={() => setShowAbout(true)}>{L('help.about')}</MenuItem>
         </Menu>
         <span className="who">{me?.displayName} · {me ? L(`role.${me.role}`) : ''}</span>
@@ -284,9 +301,10 @@ export function App() {
       <div className="main">
         <aside className="tree">
           <strong>{L('tree.title')}</strong>
+          <input className="treefilter" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={L('tree.filter')} aria-label={L('tree.filter')} />
           {!tree.length && <p className="hint">{L('msg.firstCustomer')}</p>}
           <ul>
-            {tree.map((c) => (
+            {shownTree.map((c) => (
               <li key={c.id}>
                 <div className={cls('client', c.id)} onClick={select({ kind: 'client', id: c.id, clientId: c.id })}>▾ {c.name}</div>
                 <ul>{c.sites.map((s) => (
@@ -365,6 +383,7 @@ export function App() {
       {showPack && <Pack locale={locale} onClose={() => setShowPack(false)} onImported={() => { void refreshAfterSync(); }} />}
       {showConn && <Connection locale={locale} onClose={() => setShowConn(false)} onSynced={() => { void refreshAfterSync(); }} />}
       {showConflicts && <Conflicts locale={locale} onClose={() => setShowConflicts(false)} onResolved={() => { void refreshAfterSync(); }} />}
+      {showUpdate && <Update locale={locale} current={appVersion} onClose={() => setShowUpdate(false)} />}
       {showAbout && <div className="overlay" role="dialog" aria-label={L('help.about')}><div className="dialog"><h3>RungVault</h3><p>{L('about.text')}</p><p>{L('about.version')} {appVersion}</p><div className="buttons"><button onClick={() => setShowAbout(false)}>{L('about.close')}</button></div></div></div>}
       {showBackups && <Backups locale={locale} onClose={() => setShowBackups(false)} onRestored={() => { setShowBackups(false); setMe(null); setTree([]); setSel(null); }} />}
       {manifestFor && <ManifestView versionId={manifestFor} locale={locale} onClose={() => setManifestFor(null)} />}

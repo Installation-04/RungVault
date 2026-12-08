@@ -58,6 +58,8 @@ const post = (url: string) => fetch(url, { method: 'POST' }).then(ok<void>);
 const put = (url: string, body: unknown) => fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(ok<unknown>);
 const del = (url: string) => fetch(url, { method: 'DELETE' }).then(ok<void>);
 
+export interface UpdateInfo { current: string; latest: string; available: boolean; url: string; notes: string; publishedAt: string | null; edition: string; applySupported: boolean; assets: { name: string; url: string }[] }
+
 export const packApi = {
   exportPack: async (clientIds: string[], password: string): Promise<Blob> => {
     const r = await fetch('/api/rvpack/export', json({ clientIds, password }));
@@ -126,6 +128,8 @@ export const api = {
   setup: (username: string, displayName: string, password: string) => fetch('/api/setup', json({ username, displayName, password })).then(ok<Me>),
   login: (username: string, password: string) => fetch('/api/login', json({ username, password })).then(ok<Me>),
   logout: () => post('/api/logout'),
+  updateCheck: () => fetch('/api/update/check').then(ok<UpdateInfo>),
+  updateApply: () => fetch('/api/update/apply', { method: 'POST' }).then(ok<{ requested: string }>),
   users: () => fetch('/api/users').then(ok<UserRow[]>),
   createUser: (b: Record<string, unknown>) => fetch('/api/users', json(b)).then(ok<Me>),
   setAccess: (id: string, clientIds: string[]) => fetch(`/api/users/${id}/access`, json({ clientIds })).then(ok<void>),

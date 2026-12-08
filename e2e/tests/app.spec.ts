@@ -120,3 +120,28 @@ test('the menus work and a file uploads from a selected device without creating 
   await page.getByRole('tab', { name: 'History' }).click();
   await expect(page.getByText('No item yet')).toBeVisible();
 });
+
+test('the update window checks only on request and filters the tree', async ({ page }) => {
+  let checks = 0;
+  await page.route('**/api/update/check', (route) => {
+    checks++;
+    return route.fulfill({ json: { current: '0.5.0', latest: '99.0.0', available: true, url: 'https://example.test/r', notes: 'Notes here', publishedAt: null, edition: 'server', applySupported: false, assets: [] } });
+  });
+  await page.goto('/');
+  await fill(page, 'Username', 'admin'); await fill(page, 'Password', CHANGED);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByText('Help', { exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Check for updates' }).click();
+  await expect(page.getByRole('dialog', { name: 'Updates' })).toBeVisible();
+  expect(checks).toBe(0); // opening the window contacts nobody
+  await page.getByRole('button', { name: 'Check now' }).click();
+  await expect(page.getByText('Version 99.0.0 is available.')).toBeVisible();
+  await expect(page.getByText('install-linux.sh upgrade')).toBeVisible(); // no self-update here: the command is shown
+  await page.getByRole('button', { name: 'Close' }).click();
+
+  await page.getByPlaceholder('Filter…').fill('nomatch-xyz');
+  await expect(page.getByText('Customer A')).toHaveCount(0);
+  await page.getByPlaceholder('Filter…').fill('plc-01');
+  await expect(page.getByText('Customer A')).toBeVisible();
+  await expect(page.getByText('PLC-01')).toBeVisible();
+});

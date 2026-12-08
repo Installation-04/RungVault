@@ -9,6 +9,8 @@ Settings use ASP.NET Core configuration (environment variables with `__`, or `ap
 | `RungVault:ConnectionString` | `Data Source=<DataDir>/rungvault.db` | Database connection |
 | `RungVault:BlobRoot` | `<DataDir>/blobs` | File storage folder |
 | `RungVault:License:Dir` | `<DataDir>/license` | License file, installation identifier, evaluation start, revocations (see [Licensing](Licensing.md)) |
+| `RungVault:Update:Url` | the project's latest-release address on GitHub | Where **Check for updates** looks (GitHub release JSON format). Empty turns the check off |
+| `RungVault:Update:RequestFile` | empty (the script sets `<DataDir>/update.request`) | File the application writes to ask the host's update service to upgrade; empty = no **Update now** button |
 | `RungVault:Sync:DeviceIdleDays` | 90 | Server: a device unseen for longer is refused (`device_expired`) |
 | `RungVault:Sync:MaxOfflineDays` | 90 | Connected installation: locks itself when offline for longer; `0` disables (see [Sync](Sync.md)) |
 | `ForwardedHeaders_Enabled` / `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | off | Trust the reverse proxy's `X-Forwarded-*` headers so the session cookie is `Secure` (see [HTTPS](HTTPS.md)) |
