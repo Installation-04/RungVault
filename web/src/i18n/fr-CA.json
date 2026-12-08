@@ -392,5 +392,22 @@
   "dlg.reason": "Raison de ce changement",
   "dlg.reasonRequired": "Indiquez la raison de ce changement.",
   "dlg.stateChange": "Changer l’état de « {from} » à « {to} »",
-  "col.author": "Auteur"
+  "col.author": "Auteur",
+  "ov.tool": "État des sauvegardes et recherche",
+  "ov.title": "État des sauvegardes et recherche",
+  "ov.summary": "{fresh} à jour · {stale} périmées · {never} jamais sauvegardés · {dup} avec une adresse IP en double",
+  "ov.search": "Chercher un appareil, une adresse IP, un numéro de série ou un programme",
+  "ov.staleAfter": "Périmée après",
+  "ov.days": "jours",
+  "ov.device": "Appareil",
+  "ov.where": "Client / site / panneau",
+  "ov.lastBackup": "Dernière sauvegarde",
+  "ov.fresh": "À jour",
+  "ov.stale": "Périmée",
+  "ov.never": "Jamais sauvegardé",
+  "ov.dup": "IP en double",
+  "ov.dupHint": "Un autre appareil du même site a la même adresse IP.",
+  "ov.programs": "Programmes trouvés",
+  "ov.none": "Rien à afficher.",
+  "ov.csv": "Télécharger l’inventaire (CSV)"
 }

@@ -95,6 +95,14 @@ The recipient is notified and finds it in **Notifications**:
 
 ![A technician's notifications](images/19-notifications-technician.png)
 
+## Reasons and traceability
+
+Every change asks **why**: changing the state of a version, editing a device sheet, renaming, deleting or forcing an unlock opens a prompt with a required *Reason*. The reason is recorded in the audit trail with your name and added as a **note on the version** (open *Comments* in the History tab), so the history of a program reads like a logbook. The History tab also shows who made each version. Administrators can filter the **Audit** window by user and dates and export it to CSV to follow a technician's work. `RungVault:Audit:RequireReason=false` makes the reason optional.
+
+## Backup status and search
+
+**Tools > Backup status and search** lists every device with its last backup (up to date, outdated after N days, never), flags devices that share an IP address within the same site, searches devices, IP addresses, serial numbers and programs, and downloads the inventory as CSV. You only see the customers you have access to.
+
 ## Audit
 
 The **Audit** tab lists every recorded action on the selected item (who, when, what).

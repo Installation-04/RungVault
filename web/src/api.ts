@@ -213,3 +213,13 @@ export async function uploadResumable(item: string, file: File, comment: string,
   localStorage.removeItem(key);
   return v;
 }
+
+export interface InventoryRow {
+  id: string; name: string; type: string; manufacturer: string | null; model: string | null; serialNumber: string | null; firmware: string | null; ipAddress: string | null;
+  client: string; site: string; panel: string; items: number; lastBackup: string | null; status: 'fresh' | 'stale' | 'never'; duplicateIp: boolean;
+}
+export const overviewApi = {
+  inventory: (days: number) => fetch(`/api/inventory?staleDays=${days}`).then(ok<InventoryRow[]>),
+  csvUrl: (days: number) => `/api/inventory.csv?staleDays=${days}`,
+  search: (q: string) => fetch(`/api/search?q=${encodeURIComponent(q)}`).then(ok<{ devices: InventoryRow[]; items: { id: string; name: string; device: string; client: string; site: string }[] }>),
+};

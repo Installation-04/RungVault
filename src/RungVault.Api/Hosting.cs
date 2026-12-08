@@ -152,6 +152,7 @@ public static class Hosting
         app.MapConnectionEndpoints();
         app.MapLicenseEndpoints();
         app.MapUpdateEndpoints();
+        app.MapInventoryEndpoints();
         app.MapFallbackToFile("index.html");
     }
 }

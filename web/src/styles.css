@@ -70,3 +70,8 @@ textarea { font:inherit; width:100%; box-sizing:border-box; }
 .review { padding:0; grid-template-columns:1fr 1fr; }
 .notes { background:var(--panel); border:1px solid var(--line); padding:8px; white-space:pre-wrap; max-height:220px; overflow:auto; margin:4px 0; }
 .treefilter { width:100%; box-sizing:border-box; margin:4px 0; }
+
+.badge { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; border:1px solid currentColor; }
+.badge.st-fresh { color:#1a7f37; }
+.badge.st-stale { color:#b35900; }
+.badge.st-never { color:#c62828; }

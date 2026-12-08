@@ -8,6 +8,7 @@ import { errorText } from './errors';
 import { Connection } from './Connection';
 import { Pack } from './Pack';
 import { Audit } from './Audit';
+import { Overview } from './Overview';
 import { Account } from './Account';
 import { Conflicts } from './Conflicts';
 import { DiffView } from './DiffView';
@@ -56,6 +57,7 @@ export function App() {
   const [showConn, setShowConn] = useState(false);
   const [showPack, setShowPack] = useState(false);
   const [showAudit, setShowAudit] = useState(false);
+  const [showOverview, setShowOverview] = useState(false);
   const [showAccount, setShowAccount] = useState(false);
   const [showConflicts, setShowConflicts] = useState(false);
   const [conflictCount, setConflictCount] = useState(0);
@@ -271,6 +273,7 @@ export function App() {
           <MenuItem onClick={() => setDark(!dark)}>{L('menu.theme')}</MenuItem>
         </Menu>
         <Menu label={L('menu.tools')}>
+          <MenuItem onClick={() => setShowOverview(true)}>{L('ov.tool')}</MenuItem>
           <MenuItem onClick={() => setShowNotes(true)}>{L('nt.tool')}{unread > 0 ? ` (${unread})` : ''}</MenuItem>
           <MenuItem onClick={() => setShowConflicts(true)}>{L('cf.tool')}{conflictCount > 0 ? ` (${conflictCount})` : ''}</MenuItem>
           {me?.role === 'Admin' && <MenuSep />}
@@ -391,6 +394,7 @@ export function App() {
       {commentsFor && <VersionComments versionId={commentsFor.id} number={commentsFor.number} locale={locale} canWrite={canWrite} onClose={() => setCommentsFor(null)} />}
       {diffFrom && <DiffView versions={versions} initialA={diffFrom} locale={locale} onClose={() => setDiffFrom(null)} />}
       {(showAccount || me?.mustChangePassword) && me && <Account locale={locale} forced={!!me.mustChangePassword} onDone={(m) => { setMe(m); setShowAccount(false); void loadTree(); }} onClose={() => setShowAccount(false)} />}
+      {showOverview && <Overview locale={locale} onClose={() => setShowOverview(false)} />}
       {showAudit && <Audit locale={locale} onClose={() => setShowAudit(false)} />}
       {showPack && <Pack locale={locale} onClose={() => setShowPack(false)} onImported={() => { void refreshAfterSync(); }} />}
       {showConn && <Connection locale={locale} onClose={() => setShowConn(false)} onSynced={() => { void refreshAfterSync(); }} />}

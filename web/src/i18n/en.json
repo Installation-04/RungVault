@@ -392,5 +392,22 @@
   "dlg.reason": "Reason for this change",
   "dlg.reasonRequired": "Give the reason for this change.",
   "dlg.stateChange": "Change the state from “{from}” to “{to}”",
-  "col.author": "Author"
+  "col.author": "Author",
+  "ov.tool": "Backup status and search",
+  "ov.title": "Backup status and search",
+  "ov.summary": "{fresh} up to date · {stale} outdated · {never} never backed up · {dup} with a duplicate IP address",
+  "ov.search": "Search a device, IP address, serial number or program",
+  "ov.staleAfter": "Outdated after",
+  "ov.days": "days",
+  "ov.device": "Device",
+  "ov.where": "Customer / site / panel",
+  "ov.lastBackup": "Last backup",
+  "ov.fresh": "Up to date",
+  "ov.stale": "Outdated",
+  "ov.never": "Never backed up",
+  "ov.dup": "Duplicate IP",
+  "ov.dupHint": "Another device of the same site has the same IP address.",
+  "ov.programs": "Programs found",
+  "ov.none": "Nothing to show.",
+  "ov.csv": "Download the inventory (CSV)"
 }

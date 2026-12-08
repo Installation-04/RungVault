@@ -578,8 +578,20 @@ public static class Endpoints
             var names = await db.Users.Where(u => authors.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.DisplayName);
             return Results.Ok(list.Select(v => new
             {
-                v.Id, v.ItemId, v.Number, v.ParentVersionId, v.AuthorId, AuthorName = names.GetValueOrDefault(v.AuthorId), v.CreatedAt, v.Comment,
-                v.Sha256, v.SizeBytes, v.OriginalName, v.State, v.ManifestJson, v.DeletedAt,
+                v.Id,
+                v.ItemId,
+                v.Number,
+                v.ParentVersionId,
+                v.AuthorId,
+                AuthorName = names.GetValueOrDefault(v.AuthorId),
+                v.CreatedAt,
+                v.Comment,
+                v.Sha256,
+                v.SizeBytes,
+                v.OriginalName,
+                v.State,
+                v.ManifestJson,
+                v.DeletedAt,
             }));
         });
 
