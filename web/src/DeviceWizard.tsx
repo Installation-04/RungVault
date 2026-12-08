@@ -44,8 +44,9 @@ export function DeviceWizard({ locale, edit, initial, onSubmit, onCancel }: {
     e.preventDefault();
     if (step < steps.length - 1) { next(); return; }
     for (let s = 0; s < steps.length - 1; s++) { const p = problem(s); if (p) { setErr(p); setStep(s); return; } }
+    if (edit && !(v.reason ?? '').trim()) { setErr(L('dlg.reasonRequired')); return; }
     setBusy(true);
-    try { await onSubmit({ ...v, name: v.name.trim() }); } catch (x) { setErr((x as Error).message); setBusy(false); }
+    try { await onSubmit({ ...v, name: v.name.trim(), reason: (v.reason ?? '').trim() }); } catch (x) { setErr((x as Error).message); setBusy(false); }
   };
 
   const field = (k: string, label: string, opts: { list?: string[]; type?: string; hint?: string; required?: boolean } = {}) => (
@@ -93,6 +94,7 @@ export function DeviceWizard({ locale, edit, initial, onSubmit, onCancel }: {
               <div key={k}><dt>{L(k)}</dt><dd>{val}</dd></div>))}
           </dl>
         )}
+        {step === 4 && edit && <label>{L('dlg.reason')}<textarea value={v.reason ?? ''} onChange={(e) => set('reason', e.target.value)} rows={2} required /></label>}
         {err && <div className="error" role="alert">{err}</div>}
         <div className="buttons">
           <button type="button" onClick={onCancel}>{L('dlg.cancel')}</button>

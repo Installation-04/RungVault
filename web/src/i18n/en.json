@@ -106,7 +106,7 @@
   "audit.details": "Details",
   "msg.checkedOut": "Item checked out.",
   "msg.checkedIn": "Check-in: upload a new version to release the lock.",
-  "msg.confirmForce": "Force unlock this item? The action is recorded in the audit trail.",
+  "msg.confirmForce": "Force unlock this item? Say why: the action is recorded in the audit trail and noted on the version.",
   "bk.title": "Backups",
   "bk.tool": "Backups",
   "bk.create": "Create backup",
@@ -261,7 +261,7 @@
   "dlg.editPanel": "Edit panel",
   "dlg.editEquipment": "Edit device",
   "dlg.editItem": "Rename item",
-  "msg.confirmDelete": "Delete “{name}”? It is hidden, not erased: the files and history are kept.",
+  "msg.confirmDelete": "Delete “{name}”? It is hidden, not erased: the files and history are kept. Say why:",
   "msg.deleteLocked": "This item is checked out; undo the check-out first.",
   "msg.saved": "Saved.",
   "cf.keep": "Keep this value",
@@ -388,5 +388,9 @@
   "upd.err.unsupported": "This installation cannot update itself. Use the command shown in this window.",
   "upd.err.none": "No newer stable version is available.",
   "upd.close": "Close",
-  "tree.filter": "Filter…"
+  "tree.filter": "Filter…",
+  "dlg.reason": "Reason for this change",
+  "dlg.reasonRequired": "Give the reason for this change.",
+  "dlg.stateChange": "Change the state from “{from}” to “{to}”",
+  "col.author": "Author"
 }

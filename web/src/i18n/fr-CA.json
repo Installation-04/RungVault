@@ -106,7 +106,7 @@
   "audit.details": "Détails",
   "msg.checkedOut": "Élément extrait.",
   "msg.checkedIn": "Archivage : téléversez une nouvelle version pour libérer le verrou.",
-  "msg.confirmForce": "Déverrouiller cet élément de force? L'action est inscrite dans la piste d'audit.",
+  "msg.confirmForce": "Forcer le déverrouillage de cet élément? Dites pourquoi : l’action est consignée au journal d’audit et notée sur la version.",
   "bk.title": "Sauvegardes",
   "bk.tool": "Sauvegardes",
   "bk.create": "Créer une sauvegarde",
@@ -261,7 +261,7 @@
   "dlg.editPanel": "Modifier le panneau",
   "dlg.editEquipment": "Modifier l'équipement",
   "dlg.editItem": "Renommer l'élément",
-  "msg.confirmDelete": "Supprimer « {name} »? Il est masqué, pas effacé : les fichiers et l'historique sont conservés.",
+  "msg.confirmDelete": "Supprimer « {name} »? Il est masqué, pas effacé : les fichiers et l’historique sont conservés. Dites pourquoi :",
   "msg.deleteLocked": "Cet élément est extrait; annulez d'abord l'extraction.",
   "msg.saved": "Enregistré.",
   "cf.keep": "Conserver cette valeur",
@@ -388,5 +388,9 @@
   "upd.err.unsupported": "Cette installation ne peut pas se mettre à jour toute seule. Utilisez la commande affichée dans cette fenêtre.",
   "upd.err.none": "Aucune version stable plus récente n’est disponible.",
   "upd.close": "Fermer",
-  "tree.filter": "Filtrer…"
+  "tree.filter": "Filtrer…",
+  "dlg.reason": "Raison de ce changement",
+  "dlg.reasonRequired": "Indiquez la raison de ce changement.",
+  "dlg.stateChange": "Changer l’état de « {from} » à « {to} »",
+  "col.author": "Auteur"
 }

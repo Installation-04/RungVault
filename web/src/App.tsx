@@ -98,6 +98,7 @@ export function App() {
 
   const open = (d: NonNullable<Dlg>) => setDlg({ ...d, onSubmit: async (v, f) => { await d.onSubmit(v, f); setDlg(null); } });
   const nameField: Field = { key: 'name', label: L('dlg.name'), required: true };
+  const reasonField: Field = { key: 'reason', label: L('dlg.reason'), required: true };
 
   const newClient = () => open({ title: L('dlg.newClient'), fields: [nameField], onSubmit: async (v) => { await api.createClient(v.name); await loadTree(); } });
   const needSel = (kinds: Sel['kind'][]) => { if (!sel || !kinds.includes(sel.kind)) { setStatus(L('msg.needParent')); return false; } return true; };
@@ -124,12 +125,12 @@ export function App() {
     return '';
   };
   const edit = () => {
-    if (item) { open({ title: L('dlg.editItem'), fields: [nameField], initial: { name: item.name }, onSubmit: async (v) => { await api.editItem(item.id, v.name); await reloadItem(); setStatus(L('msg.saved')); } }); return; }
+    if (item) { open({ title: L('dlg.editItem'), fields: [nameField, reasonField], initial: { name: item.name }, onSubmit: async (v) => { await api.editItem(item.id, v.name, v.reason); await reloadItem(); setStatus(L('msg.saved')); } }); return; }
     if (!sel) { setStatus(L('msg.needParent')); return; }
     const done = async (v?: unknown) => { void v; await loadTree(); setStatus(L('msg.saved')); };
-    if (sel.kind === 'client') open({ title: L('dlg.editClient'), fields: [nameField], initial: { name: nameInTree(sel) }, onSubmit: async (v) => { await api.editClient(sel.id, v.name); await done(); } });
-    else if (sel.kind === 'site') open({ title: L('dlg.editSite'), fields: [nameField], initial: { name: nameInTree(sel) }, onSubmit: async (v) => { await api.editSite(sel.id, v.name); await done(); } });
-    else if (sel.kind === 'panel') open({ title: L('dlg.editPanel'), fields: [nameField], initial: { name: nameInTree(sel) }, onSubmit: async (v) => { await api.editPanel(sel.id, v.name); await done(); } });
+    if (sel.kind === 'client') open({ title: L('dlg.editClient'), fields: [nameField, reasonField], initial: { name: nameInTree(sel) }, onSubmit: async (v) => { await api.editClient(sel.id, v.name, v.reason); await done(); } });
+    else if (sel.kind === 'site') open({ title: L('dlg.editSite'), fields: [nameField, reasonField], initial: { name: nameInTree(sel) }, onSubmit: async (v) => { await api.editSite(sel.id, v.name, v.reason); await done(); } });
+    else if (sel.kind === 'panel') open({ title: L('dlg.editPanel'), fields: [nameField, reasonField], initial: { name: nameInTree(sel) }, onSubmit: async (v) => { await api.editPanel(sel.id, v.name, v.reason); await done(); } });
     else if (eq) {
       const keys = ['manufacturer', 'model', 'catalogNumber', 'serialNumber', 'firmware', 'ipAddress', 'subnetMask', 'gateway', 'vlan', 'requiredSoftware', 'requiredSoftwareVersion', 'notes'];
       setWizard({
@@ -142,9 +143,13 @@ export function App() {
   const remove = () => {
     const target = item ? { kind: 'item' as const, id: item.id, name: item.name } : sel ? { kind: sel.kind, id: sel.id, name: nameInTree(sel) } : null;
     if (!target) { setStatus(L('msg.needParent')); return; }
-    if (!confirm(L('msg.confirmDelete').replace('{name}', target.name))) return;
-    run(api.deleteNode(target.kind, target.id).catch((e) => { if (e instanceof HttpError && e.code === 'locked') throw new Error(L('msg.deleteLocked')); throw e; }), async () => {
-      if (target.kind === 'item') { setItem(null); await refreshItems(); } else { setSel(null); await loadTree(); }
+    open({
+      title: L('msg.confirmDelete').replace('{name}', target.name), fields: [reasonField],
+      onSubmit: async (v) => {
+        try { await api.deleteNode(target.kind, target.id, v.reason); } catch (e) { if (e instanceof HttpError && e.code === 'locked') throw new Error(L('msg.deleteLocked')); throw e; }
+        if (target.kind === 'item') { setItem(null); await refreshItems(); } else { setSel(null); await loadTree(); }
+        setDlg(null);
+      },
     });
   };
   const newItem = () => needSel(['equipment']) && open({
@@ -206,8 +211,15 @@ export function App() {
   const reloadItem = async (id?: string) => { if (!sel) return; const list = await api.items(sel.id); setItems(list); setItem(list.find((i) => i.id === (id ?? item?.id)) ?? null); };
   const checkOut = () => item && run(api.checkOut(item.id), async () => { await reloadItem(); setStatus(L('msg.checkedOut')); });
   const undoCheckOut = () => item && run(api.undoCheckOut(item.id), reloadItem);
-  const forceUnlock = () => item && confirm(L('msg.confirmForce')) && run(api.forceUnlock(item.id), reloadItem);
+  const forceUnlock = () => item && open({ title: L('msg.confirmForce'), fields: [reasonField], onSubmit: async (v) => { await api.forceUnlock(item.id, v.reason); await reloadItem(); setDlg(null); } });
   const lockText = (i: Item) => !i.lockedByUserId ? '' : `🔒 ${i.lockedByUserId === me?.id ? L('lock.you') : L('lock.by').replace('{name}', i.lockedByName ?? '')}${i.lockConfirmed === false ? ' ' + L('lock.unconfirmed') : ''}`;
+  const changeState = (v: Version, to: string) => open({
+    title: L('dlg.stateChange').replace('{from}', L(`state.${stateOf(v)}`)).replace('{to}', L(`state.${to}`)), fields: [reasonField],
+    onSubmit: async (f) => {
+      try { await api.setState(v.id, to, f.reason); } catch (x) { if (x instanceof HttpError && x.code === 'invalid_transition') throw new Error(L('msg.invalidTransition')); throw x; }
+      setDlg(null); await refreshVersions(); countUnread();
+    },
+  });
   const download = () => { const v = versions[0]; if (v) location.href = api.downloadUrl(v.id); };
 
   // Filter box above the tree: keeps the nodes whose name matches, with their parents; a matching parent keeps all its children.
@@ -351,14 +363,14 @@ export function App() {
               </dl>) : <p className="hint">{L('msg.selectPanelOrDevice')}</p>)}
             {tab === 'tab.history' && (item ? (
               <table>
-                <thead><tr><th>{L('col.version')}</th><th>{L('col.file')}</th><th>{L('col.state')}</th><th>{L('col.date')}</th><th>{L('col.size')}</th><th>{L('col.comment')}</th><th>{L('col.sha')}</th><th /></tr></thead>
+                <thead><tr><th>{L('col.version')}</th><th>{L('col.file')}</th><th>{L('col.state')}</th><th>{L('col.author')}</th><th>{L('col.date')}</th><th>{L('col.size')}</th><th>{L('col.comment')}</th><th>{L('col.sha')}</th><th /></tr></thead>
                 <tbody>
                   {versions.map((v) => (
                     <tr key={v.id}>
                       <td>v{v.number}</td><td>{v.originalName}</td>
-                      <td><select value={stateOf(v)} disabled={!canWrite} onChange={(e) => run(api.setState(v.id, e.target.value).catch((x) => { if (x instanceof HttpError && x.code === 'invalid_transition') throw new Error(L('msg.invalidTransition')); throw x; }), () => { refreshVersions(); countUnread(); })}>
+                      <td><select value={stateOf(v)} disabled={!canWrite} onChange={(e) => changeState(v, e.target.value)}>
                         {stateOrder.map((s) => <option key={s} value={s} disabled={s !== stateOf(v) && (s === 'draft' || s === 'inreview' ? !canWrite : !canApprove)}>{L(`state.${s}`)}</option>)}</select></td>
-                      <td>{new Date(v.createdAt).toLocaleString(locale)}</td><td>{fmtSize(v.sizeBytes)}</td><td>{v.comment}</td>
+                      <td>{v.authorName ?? ''}</td><td>{new Date(v.createdAt).toLocaleString(locale)}</td><td>{fmtSize(v.sizeBytes)}</td><td>{v.comment}</td>
                       <td title={v.sha256}><code>{v.sha256.slice(0, 12)}…</code></td>
                       <td><a href={api.downloadUrl(v.id)}>{L('tb.download')}</a> · <button className="link" onClick={() => setCommentsFor(v)}>{L('vs.comments')}</button>{versions.length > 1 && <> · <button className="link" onClick={() => setDiffFrom(v.id)}>{L('cmp.pick')}</button></>}{v.manifestJson && <> · <button className="link" onClick={() => setManifestFor(v.id)}>{L('mf.view')}</button></>}</td>
                     </tr>))}
