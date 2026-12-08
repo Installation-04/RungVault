@@ -21,7 +21,7 @@
 RungVault centralizes the programs and configurations of your industrial equipment. Organize them by customer, site, panel and device, keep every version with its author and the reason for the change, and find the right file when troubleshooting.
 
 > [!NOTE]
-> **Version 0.1.0.** First release: the Windows app and the Server edition (Docker, or a Linux host or LXC container with an install wizard) work, with synchronization between installations. The Windows binaries are not code-signed yet and the release has had little real-world use, so treat it as early software. What is delivered and what is not is listed in the [wiki](docs/wiki/Home.md) and the [roadmap](#roadmap). Design: [`docs/phase-1-design.md`](docs/phase-1-design.md).
+> **Version 0.2.0.** Adds licensing (signed license files, 30-day evaluation, optional online activation, floating seats). First release (0.1.0): the Windows app and the Server edition (Docker, or a Linux host or LXC container with an install wizard) work, with synchronization between installations. The Windows binaries are not code-signed yet and the release has had little real-world use, so treat it as early software. What is delivered and what is not is listed in the [wiki](docs/wiki/Home.md) and the [roadmap](#roadmap). Design: [`docs/phase-1-design.md`](docs/phase-1-design.md).
 
 ![RungVault main window](docs/wiki/images/02-main-history.png)
 

@@ -29,7 +29,7 @@
 RungVault centralise les programmes et les configurations de vos équipements industriels. Classez-les par client, site, panneau et équipement, conservez chaque version avec son auteur et sa raison de modification, puis retrouvez le bon fichier au moment d'un dépannage.
 
 > [!NOTE]
-> **Version 0.1.0.** Première version : l'application Windows et l'édition Serveur (Docker, ou hôte Linux ou conteneur LXC avec un assistant d'installation) fonctionnent, avec la synchronisation entre installations. Les binaires Windows ne sont pas encore signés et la version a peu servi en conditions réelles : considérez-la comme un logiciel jeune. Ce qui est livré et ce qui ne l'est pas figure dans le [wiki](docs/wiki/Home.md) (en anglais) et la [feuille de route](#feuille-de-route).
+> **Version 0.2.0.** Ajoute les licences (fichiers signés, évaluation de 30 jours, activation en ligne facultative, postes flottants). Première version (0.1.0) : l'application Windows et l'édition Serveur (Docker, ou hôte Linux ou conteneur LXC avec un assistant d'installation) fonctionnent, avec la synchronisation entre installations. Les binaires Windows ne sont pas encore signés et la version a peu servi en conditions réelles : considérez-la comme un logiciel jeune. Ce qui est livré et ce qui ne l'est pas figure dans le [wiki](docs/wiki/Home.md) (en anglais) et la [feuille de route](#feuille-de-route).
 
 ![Fenêtre principale de RungVault en français](docs/wiki/images/17-main-fr.png)
 

@@ -4,13 +4,13 @@ namespace RungVault.Domain.Licensing;
 public static class ProductInfo
 {
     /// <summary>Product version. Keep it equal to &lt;Version&gt; in Directory.Build.props.</summary>
-    public const string Version = "0.1.0";
+    public const string Version = "0.2.0";
 
     /// <summary>
     /// Release date of this build. A license with a "maintenance until" date covers builds released on or before it.
     /// Update it with <c>Directory.Build.props</c> when a version is released.
     /// </summary>
-    public static readonly DateOnly ReleaseDate = new(2026, 12, 7);
+    public static readonly DateOnly ReleaseDate = new(2026, 12, 8);
 
     /// <summary>
     /// Public keys that license files must be signed with (key id → SubjectPublicKeyInfo, base64). Created with
