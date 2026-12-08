@@ -39,7 +39,7 @@ export interface BackupSummary { createdAt: string; sourceProvider: string; tota
 export class HttpError extends Error { constructor(public status: number, msg: string, public code?: string) { super(msg); } }
 export interface Version {
   id: string; number: number; comment: string; sha256: string; sizeBytes: number;
-  originalName: string; state: number | string; createdAt: string; manifestJson?: string | null;
+  originalName: string; state: number | string; createdAt: string; authorName?: string | null; manifestJson?: string | null;
 }
 
 async function ok<T>(r: Response): Promise<T> {
@@ -86,12 +86,12 @@ export const auditApi = {
 };
 
 export const api = {
-  editClient: (id: string, name: string) => put(`/api/clients/${id}`, { name }),
-  editSite: (id: string, name: string) => put(`/api/sites/${id}`, { name }),
-  editPanel: (id: string, name: string) => put(`/api/panels/${id}`, { name }),
+  editClient: (id: string, name: string, reason: string) => put(`/api/clients/${id}`, { name, reason }),
+  editSite: (id: string, name: string, reason: string) => put(`/api/sites/${id}`, { name, reason }),
+  editPanel: (id: string, name: string, reason: string) => put(`/api/panels/${id}`, { name, reason }),
   editEquipment: (id: string, body: Record<string, unknown>) => put(`/api/equipment/${id}`, body),
-  editItem: (id: string, name: string) => put(`/api/items/${id}`, { name }),
-  deleteNode: (kind: 'client' | 'site' | 'panel' | 'equipment' | 'item', id: string) => del(`/api/${kind === 'equipment' ? 'equipment' : kind + 's'}/${id}`),
+  editItem: (id: string, name: string, reason: string) => put(`/api/items/${id}`, { name, reason }),
+  deleteNode: (kind: 'client' | 'site' | 'panel' | 'equipment' | 'item', id: string, reason: string) => del(`/api/${kind === 'equipment' ? 'equipment' : kind + 's'}/${id}?reason=${encodeURIComponent(reason)}`),
   comments: (v: string) => fetch(`/api/versions/${v}/comments`).then(ok<ReviewComment[]>),
   addComment: (v: string, text: string) => fetch(`/api/versions/${v}/comments`, json({ text })).then(ok<unknown>),
   notices: () => fetch('/api/notifications').then(ok<Notice[]>),
@@ -139,7 +139,7 @@ export const api = {
   itemAudit: (item: string) => fetch(`/api/items/${item}/audit`).then(ok<AuditRow[]>),
   checkOut: (item: string) => post(`/api/items/${item}/checkout`),
   undoCheckOut: (item: string) => post(`/api/items/${item}/undo-checkout`),
-  forceUnlock: (item: string) => post(`/api/items/${item}/force-unlock`),
+  forceUnlock: (item: string, reason: string) => fetch(`/api/items/${item}/force-unlock`, json({ reason })).then(ok<void>),
   tree: () => fetch('/api/tree').then(ok<TreeClient[]>),
   equipment: (id: string) => fetch(`/api/equipment/${id}`).then(ok<Equipment>),
   items: (eq: string) => fetch(`/api/equipment/${eq}/items`).then(ok<Item[]>),
@@ -160,7 +160,7 @@ export const api = {
       headers: { 'X-File-Name': encodeURIComponent(file.name), 'X-Comment': encodeURIComponent(comment), 'X-Operation-Id': crypto.randomUUID() },
       body: file,
     }).then(ok<Version>),
-  setState: (version: string, state: string) => fetch(`/api/versions/${version}/state`, json({ state })).then(ok<void>),
+  setState: (version: string, state: string, reason: string) => fetch(`/api/versions/${version}/state`, json({ state, reason })).then(ok<void>),
   downloadUrl: (version: string) => `/api/versions/${version}/download`,
 };
 
@@ -213,3 +213,13 @@ export async function uploadResumable(item: string, file: File, comment: string,
   localStorage.removeItem(key);
   return v;
 }
+
+export interface InventoryRow {
+  id: string; name: string; type: string; manufacturer: string | null; model: string | null; serialNumber: string | null; firmware: string | null; ipAddress: string | null;
+  client: string; site: string; panel: string; items: number; lastBackup: string | null; status: 'fresh' | 'stale' | 'never'; duplicateIp: boolean;
+}
+export const overviewApi = {
+  inventory: (days: number) => fetch(`/api/inventory?staleDays=${days}`).then(ok<InventoryRow[]>),
+  csvUrl: (days: number) => `/api/inventory.csv?staleDays=${days}`,
+  search: (q: string) => fetch(`/api/search?q=${encodeURIComponent(q)}`).then(ok<{ devices: InventoryRow[]; items: { id: string; name: string; device: string; client: string; site: string }[] }>),
+};

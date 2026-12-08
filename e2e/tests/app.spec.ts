@@ -145,3 +145,15 @@ test('the update window checks only on request and filters the tree', async ({ p
   await expect(page.getByText('Customer A')).toBeVisible();
   await expect(page.getByText('PLC-01')).toBeVisible();
 });
+
+test('backup status window lists and searches devices', async ({ page }) => {
+  await page.goto('/');
+  await fill(page, 'Username', 'admin'); await fill(page, 'Password', CHANGED);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByText('Tools', { exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Backup status and search' }).click();
+  await expect(page.getByRole('dialog', { name: 'Backup status and search' })).toContainText('PLC-01');
+  await page.getByLabel('Search a device', { exact: false }).fill('10.0.0.10');
+  await expect(page.getByRole('dialog', { name: 'Backup status and search' })).toContainText('PLC-01');
+  await page.getByRole('button', { name: 'Close' }).click();
+});

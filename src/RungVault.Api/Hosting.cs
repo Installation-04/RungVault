@@ -69,6 +69,7 @@ public static class Hosting
             var cfg = sp.GetRequiredService<IConfiguration>();
             return new UpdateOptions { Url = cfg["RungVault:Update:Url"] ?? UpdateEndpoints.DefaultUrl, RequestFile = cfg["RungVault:Update:RequestFile"] ?? "" };
         });
+        builder.Services.AddSingleton(sp => new ReasonOptions { Required = !string.Equals(sp.GetRequiredService<IConfiguration>()["RungVault:Audit:RequireReason"], "false", StringComparison.OrdinalIgnoreCase) });
         builder.Services.AddSingleton<LicenseService>();
         builder.Services.AddSingleton<SeatTracker>();
         builder.Services.AddScoped<LicenseGate>();
@@ -151,6 +152,7 @@ public static class Hosting
         app.MapConnectionEndpoints();
         app.MapLicenseEndpoints();
         app.MapUpdateEndpoints();
+        app.MapInventoryEndpoints();
         app.MapFallbackToFile("index.html");
     }
 }
