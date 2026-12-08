@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # RungVault server installer. A step-by-step wizard sets the server up from this source checkout, in one of two ways:
-#   docker  (default on a host or VM) installs Docker when it is missing, then runs the server with Docker Compose;
+#   docker  (default on a host or VM) installs Docker when it is missing, then runs the server with Docker Compose.
+#           From a checkout of the source it builds the image; without the source (customers) it pulls the published image;
 #   native  (default in an LXC container) builds the server and installs it as a systemd service (Debian or Ubuntu).
 # The default port is 8741, a port few other programs use (change it with --port).
 #
@@ -31,6 +32,11 @@ PORT=""
 BIND=""
 MODE=""
 HTTPS_HOST=""
+IMAGE=""
+IMG_VERSION=""
+IMAGE_MODE=0
+DOCKER_DIR=""
+DEFAULT_IMAGE=ghcr.io/installation-04/rungvault
 DB=""
 PG_CONN=""
 PROXY=""
@@ -56,6 +62,8 @@ t() {
       purge_vol) echo "les volumes Docker (base et fichiers)";;
       docker_open) echo "Le serveur démarre. Compte administrateur: premier écran du navigateur.";;
       docker_health_fail) echo "Le serveur ne répond pas. Voir: docker compose logs app";;
+      img_mode) echo "Aucune copie du code ici: l'image Docker publiée sera téléchargée (%s).";;
+      step_pull) echo "Téléchargement de l'image Docker";;
       need_src) echo "Lancez le script depuis une copie du dépôt (web/ et src/ introuvables).";;
       need_tty) echo "Aucun terminal interactif: relancez avec --yes et les options voulues (voir --help).";;
       lxc) echo "Conteneur détecté: le mode natif est proposé par défaut (Docker dans un conteneur LXC demande une configuration particulière).";;
@@ -113,6 +121,8 @@ t() {
       purge_vol) echo "the Docker volumes (database and files)";;
       docker_open) echo "The server is starting. Administrator account: first screen of the browser.";;
       docker_health_fail) echo "The server does not answer. See: docker compose logs app";;
+      img_mode) echo "No source code here: the published Docker image will be downloaded (%s).";;
+      step_pull) echo "Downloading the Docker image";;
       need_src) echo "Run the script from a checkout of the repository (web/ and src/ not found).";;
       need_tty) echo "No interactive terminal: run again with --yes and the options you need (see --help).";;
       lxc) echo "Container detected: native mode is the default (Docker inside an LXC container needs special setup).";;
@@ -184,6 +194,8 @@ Options (for unattended use; any value you omit is asked by the wizard, or defau
   --lang en|fr           language of the wizard (default: from the system language)
   --mode docker|native   docker: installs Docker if missing, runs Docker Compose (default)
                          native: builds and installs a systemd service (default inside an LXC container)
+  --image NAME           docker mode: image to download instead of building (default ghcr.io/installation-04/rungvault)
+  --version TAG          docker mode with an image: version tag (default latest, for example 0.2.0)
   --https-host NAME      docker mode: automatic HTTPS for this domain with Caddy (ports 80 and 443; needs a public name)
   --install-dir DIR      native mode; default /opt/rungvault
   --data-dir DIR         native mode; default /var/lib/rungvault
@@ -207,6 +219,8 @@ while [ $# -gt 0 ]; do
     --lang) LANG_UI=${2:-}; shift;;
     --mode) MODE=${2:-}; shift;;
     --https-host) HTTPS_HOST=${2:-}; shift;;
+    --image) IMAGE=${2:-}; shift;;
+    --version) IMG_VERSION=${2:-}; shift;;
     --install-dir) INSTALL_DIR=${2:-}; shift;;
     --data-dir) DATA_DIR=${2:-}; shift;;
     --db) DB=${2:-}; shift;;
@@ -252,12 +266,12 @@ detect_arch() {
 
 preflight() {
   [ "$(id -u)" = 0 ] || die "$(t need_root)"
-  if [ ! -f "$SRC_DIR/web/package.json" ] || [ ! -d "$SRC_DIR/src/RungVault.Api" ]; then die "$(t need_src)"; fi
   IN_CONTAINER=0
   if command -v systemd-detect-virt >/dev/null && systemd-detect-virt --container -q 2>/dev/null; then IN_CONTAINER=1; say "$(t lxc)"; fi
 }
 
-require_apt() { command -v apt-get >/dev/null || die "$(t need_apt)"; detect_arch; }
+require_src() { if [ ! -f "$SRC_DIR/web/package.json" ] || [ ! -d "$SRC_DIR/src/RungVault.Api" ]; then die "$(t need_src)"; fi; }
+require_apt() { require_src; command -v apt-get >/dev/null || die "$(t need_apt)"; detect_arch; }
 
 # Warns when something already listens on the port (never blocks: a reinstall keeps its own port).
 check_port() {
@@ -281,6 +295,15 @@ wizard() {
   fi
 
   if [ "$MODE" = docker ]; then
+    if [ -n "$IMAGE" ] || [ ! -f "$SRC_DIR/web/package.json" ] || [ ! -f "$SRC_DIR/docker-compose.yml" ]; then
+      IMAGE_MODE=1
+      IMAGE=${IMAGE:-$DEFAULT_IMAGE}
+      IMG_VERSION=${IMG_VERSION:-latest}
+      DOCKER_DIR=${INSTALL_DIR:-/opt/rungvault}
+      tf img_mode "$IMAGE:$IMG_VERSION"
+    else
+      DOCKER_DIR=$SRC_DIR
+    fi
     ask PORT q_port 8741
     case $PORT in ''|*[!0-9]*) die "$(t bad_val) --port";; esac
     if [ -z "$HTTPS_HOST" ] && [ "$YES" = 0 ]; then read -r -p "$(t q_host): " HTTPS_HOST; fi
@@ -414,8 +437,9 @@ setup_postgres() {
 # ---- docker mode ------------------------------------------------------------------------------------------------
 COMPOSE=()  # filled by compose_args
 compose_args() {
-  COMPOSE=(docker compose --project-directory "$SRC_DIR" -f "$SRC_DIR/docker-compose.yml")
-  if [ -n "$HTTPS_HOST" ]; then COMPOSE+=(-f "$SRC_DIR/docker-compose.https.yml"); fi
+  local d=${DOCKER_DIR:-$SRC_DIR}
+  COMPOSE=(docker compose --project-directory "$d" -f "$d/docker-compose.yml")
+  if [ -n "$HTTPS_HOST" ]; then COMPOSE+=(-f "$d/docker-compose.https.yml"); fi
 }
 
 docker_ok() { command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; }
@@ -439,11 +463,67 @@ ensure_docker() {
   docker_ok || die "$(t docker_fail)"
 }
 
+# Without the source, the Compose files are written here (same services as the ones in the repository, with a published image).
+write_image_files() {
+  if [ "$DRY" = 1 ]; then run "write the Compose files in $DOCKER_DIR"; return; fi
+  install -d -m 0755 "$DOCKER_DIR"
+  cat > "$DOCKER_DIR/docker-compose.yml" <<'EOF'
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rungvault
+      POSTGRES_USER: rungvault
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  app:
+    image: ${RV_IMAGE:-ghcr.io/installation-04/rungvault}:${RV_VERSION:-latest}
+    restart: unless-stopped
+    depends_on: [db]
+    ports: ["${RV_BIND:-0.0.0.0}:${RV_PORT:-8741}:8080"]
+    environment:
+      RungVault__Provider: postgres
+      RungVault__ConnectionString: "Host=db;Database=rungvault;Username=rungvault;Password=${DB_PASSWORD}"
+    volumes: [blobs:/data/blobs]
+volumes:
+  pgdata:
+  blobs:
+EOF
+  cat > "$DOCKER_DIR/docker-compose.https.yml" <<'EOF'
+services:
+  app:
+    ports: !reset []
+    environment:
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    ports: ["80:80", "443:443"]
+    environment:
+      RUNGVAULT_HOST: ${RUNGVAULT_HOST:?set RUNGVAULT_HOST in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+volumes:
+  caddy_data:
+EOF
+  cat > "$DOCKER_DIR/Caddyfile" <<'EOF'
+{$RUNGVAULT_HOST} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy app:8080
+}
+EOF
+}
+
 # The Compose file reads these from .env next to it; the database password is generated once and kept.
 docker_write_env() {
-  local envf=$SRC_DIR/.env pw=""
+  local envf=$DOCKER_DIR/.env pw=""
   if [ -f "$envf" ]; then pw=$(sed -n 's/^DB_PASSWORD=//p' "$envf" | head -1); fi
   if [ -z "$pw" ]; then pw=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n'); fi
+  if [ "$IMAGE_MODE" = 1 ]; then write_image_files; fi
   if [ "$DRY" = 1 ]; then run "write $envf (DB_PASSWORD, RV_PORT=$PORT, RV_BIND=$BIND)"; return; fi
   (
     umask 077
@@ -452,13 +532,16 @@ docker_write_env() {
       echo "RV_PORT=$PORT"
       echo "RV_BIND=$BIND"
       [ -n "$HTTPS_HOST" ] && echo "RUNGVAULT_HOST=$HTTPS_HOST"
+      [ "$IMAGE_MODE" = 1 ] && { echo "RV_IMAGE=$IMAGE"; echo "RV_VERSION=$IMG_VERSION"; }
       true
     } > "$envf"
   )
   install -d -m 0755 "$CONF_DIR"
   cat > "$CONF_FILE" <<EOF
 MODE='docker'
-INSTALL_DIR='$SRC_DIR'
+INSTALL_DIR='$DOCKER_DIR'
+DOCKER_DIR='$DOCKER_DIR'
+IMAGE_MODE='$IMAGE_MODE'
 PORT='$PORT'
 BIND='$BIND'
 HTTPS_HOST='$HTTPS_HOST'
@@ -469,7 +552,12 @@ EOF
 docker_up() {
   step step_compose
   compose_args
-  run "${COMPOSE[@]}" up -d --build
+  if [ "$IMAGE_MODE" = 1 ]; then
+    run "${COMPOSE[@]}" pull
+    run "${COMPOSE[@]}" up -d
+  else
+    run "${COMPOSE[@]}" up -d --build
+  fi
   [ "$DRY" = 1 ] && return
   if [ -n "$HTTPS_HOST" ]; then
     say "$(t done_)"; tf open "https://$HTTPS_HOST"; return
@@ -607,7 +695,7 @@ do_upgrade() {
   [ -n "${INSTALL_DIR:-}" ] || die "no installation found ($CONF_FILE)"
   say "$(t title): upgrade"
   if [ "${MODE:-native}" = docker ]; then
-    say "$(t gitpull)"
+    [ "${IMAGE_MODE:-0}" = 1 ] || say "$(t gitpull)"
     ensure_docker
     docker_up
     return
@@ -641,7 +729,7 @@ do_uninstall() {
         [ "$ans" = "$(t purge_word)" ] || exit 0
       fi
       run "${COMPOSE[@]}" down -v
-      run rm -f "$SRC_DIR/.env"
+      run rm -f "${DOCKER_DIR:-$SRC_DIR}/.env"
     else
       tf removed "$(t purge_vol)"
     fi

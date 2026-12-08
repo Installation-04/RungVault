@@ -85,7 +85,7 @@ git clone <URL du dépôt> && cd RungVault
 sudo scripts/install-linux.sh
 ```
 
-L'assistant (français ou anglais) demande le port et, au besoin, un nom de domaine pour le HTTPS automatique, puis démarre le serveur avec Docker Compose. Le port par défaut est le **8741**, peu utilisé par d'autres programmes; changez-le avec `--port`. Dans un conteneur LXC, il propose plutôt une installation native avec `systemd` (`--mode native`). Détails, options sans interaction et désinstallation : [Installation](docs/wiki/Installation.md) (en anglais). La partie Docker de l'installateur a été vérifiée seulement avec `--dry-run` et `shellcheck`; elle n'a pas encore été exécutée de bout en bout sur un démon Docker.
+L'assistant (français ou anglais) demande le port et, au besoin, un nom de domaine pour le HTTPS automatique, puis démarre le serveur avec Docker Compose. Le port par défaut est le **8741**, peu utilisé par d'autres programmes; changez-le avec `--port`. Dans un conteneur LXC, il propose plutôt une installation native avec `systemd` (`--mode native`). Sans le code source (cas des clients), le même script télécharge l'image Docker publiée au lieu de la compiler (`--version X.Y.Z` pour choisir une version). Détails, options sans interaction et désinstallation : [Installation](docs/wiki/Installation.md) (en anglais). La partie Docker de l'installateur a été vérifiée seulement avec `--dry-run` et `shellcheck`; elle n'a pas encore été exécutée de bout en bout sur un démon Docker.
 
 L'exécutable Windows offre deux modes, modifiables en tout temps :
 

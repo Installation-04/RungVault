@@ -22,6 +22,17 @@ Run the script again to upgrade (first fetch the latest code with `git pull`), o
 
 Tested: `--dry-run` in both modes and `shellcheck` (in CI). The Docker path has not been run end to end against a Docker daemon. The native path was tested earlier (build, install, start, upgrade and uninstall with SQLite, and with a local PostgreSQL) on Debian-family Linux without `systemd`; its `systemd` unit has not been run end to end.
 
+### For customers: without the source code
+
+When the script is not next to the source code, it downloads the published Docker image instead of building it. Download `install-linux.sh` from the release page (it is one of the release files, covered by `SHA256SUMS`), then:
+
+```bash
+sudo bash install-linux.sh                     # latest stable version
+sudo bash install-linux.sh --version 0.2.0     # a specific version
+```
+
+It writes `docker-compose.yml`, `.env` and, with a domain name, the Caddy files in `/opt/rungvault` (`--install-dir` changes it), then runs `docker compose pull` and `up -d`. Upgrade by running it again (it pulls the newest image for the tag in `.env`; edit `RV_VERSION` there to move to another version). The image is `ghcr.io/installation-04/rungvault`; for the customer to pull it without signing in, the package must be public (see [Publishing the image](#publishing-the-docker-image-maintainers)).
+
 ## Server edition (Docker Compose by hand)
 
 1. Create a `.env` file next to `docker-compose.yml` containing `DB_PASSWORD=<choose a password>` (never commit it). Optionally `RV_PORT=<port>` (default **8741**) and `RV_BIND=<address>` (default `0.0.0.0`).
@@ -64,6 +75,9 @@ Open <http://127.0.0.1:5080>. For UI development run `npm run dev` in `web/` (pr
 
 ## Code signing (maintainers)
 The release workflow signs `RungVault.exe` and the installer with Authenticode when two repository secrets exist: `WINDOWS_CERT_PFX` (the certificate as a base64-encoded `.pfx`) and `WINDOWS_CERT_PASSWORD`. Signatures are timestamped and verified (`scripts/sign.ps1`). Without the secrets the build still succeeds and the files stay unsigned. No certificate is stored in the repository. This path has not been exercised yet because no certificate has been supplied.
+
+## Publishing the Docker image (maintainers)
+The *Release* workflow builds the image and pushes `ghcr.io/<owner>/rungvault:X.Y.Z` (and `latest` for a stable release). A package starts private. To let customers pull it without an account, open the package on GitHub (**Packages > rungvault > Package settings > Change visibility > Public**). This is a one-time step; it does not expose the source code, only the compiled image. The image contains the compiled application, not the repository.
 
 ## Publishing a release (maintainers)
 Pushing the tag `vX.Y.Z` (or the branch `release/vX.Y.Z`) builds a **draft** release. To publish it, either run **Actions > Publish release** and enter the version, or `scripts/publish-release.sh X.Y.Z` with the GitHub CLI. Both check that the installer, the portable zip and `SHA256SUMS` are attached, then publish; a version with a suffix (`0.2.0-rc.1`) is published as a pre-release.
