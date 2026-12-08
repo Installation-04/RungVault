@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-08
+
 ### Added
 - Device wizard: New device and Edit device are now a five-step assistant (identity, make and model, software and firmware, network, review). Manufacturer, model, required software and software version are drop-down suggestions (common manufacturers and families of PLCs, HMIs, drives and managed switches, and their engineering software) that also accept free text; the IP address, subnet mask, gateway and VLAN are checked before saving. The suggestions are built into the application (nothing is fetched online); firmware versions are typed in, because manufacturers publish them per exact catalog number.
 
