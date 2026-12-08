@@ -21,6 +21,7 @@ public static class ProductInfo
     public static readonly IReadOnlyDictionary<string, string> TrustedPublicKeys = new Dictionary<string, string>
     {
         ["k1"] = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAElkH3hzXg9GMR4c7xZdUZ4irrv0eZ1Z1l3FXq2EzMwqW3YxJnSm1ws5ktysVvEGp6VR9713If41WIM94OrvEJEg==",
+        ["k2"] = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEPHgQXN2jNTwvDkOPt3+Zf3Okq4d5q2CZrJ1zPLOOpY97V/TmyOR4+VFoJLWRnWUWtKz8ovtHcJmB8K9ukYSsnQ==",
     };
 
     /// <summary>
