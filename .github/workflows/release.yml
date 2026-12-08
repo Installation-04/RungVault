@@ -87,7 +87,7 @@ jobs:
             --label "org.opencontainers.image.version=$v" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --label "org.opencontainers.image.title=RungVault" \
-            --label "org.opencontainers.image.licenses=LicenseRef-Proprietary" .
+            --label "org.opencontainers.image.licenses=AGPL-3.0-only" .
           docker push "$image:$v"
           # "latest" follows stable releases only (a pre-release such as 0.3.0-rc.1 never moves it).
           if [ "$v" = "${v%%-*}" ]; then

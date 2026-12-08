@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### Changed
+- License: the source code is now free software under the **GNU AGPL v3** (`LICENSE`, `NOTICE`), replacing the proprietary, source-available license of 0.2.0 and 0.3.0. A commercial license may be offered by the copyright holder. License keys now sell official builds, updates and support; the key checks stay in the application but are not copy protection. Contributions are accepted under the AGPL with a right for the copyright holder to relicense them. README, README.fr, About, FAQ, Licensing, CONTRIBUTING and the image label are updated.
 - README and README.fr: the install section now starts with the download of `install-linux.sh` from the latest release (the showcase build points the link at the showcase repository).
 
 ## [0.3.0] - 2026-12-08

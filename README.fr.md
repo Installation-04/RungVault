@@ -13,7 +13,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/statut-en%20conception-f2a900" alt="Statut : en conception">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-propri%C3%A9taire%20(code%20visible)-c92a2a" alt="Licence propriétaire, code visible"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-AGPL--3.0-blue" alt="Licence AGPL-3.0"></a>
   <img src="https://img.shields.io/badge/Windows-exe%20local-0078d4" alt="Application Windows locale">
   <img src="https://img.shields.io/badge/serveur-Docker-2496ed" alt="Serveur Docker">
 </p>
@@ -143,7 +143,9 @@ RungVault accepte **tout type de fichier**. Les formats ci-dessous seront reconn
 - [x] **0.5** : mode connecté et synchronisation hors ligne : journal des changements, jetons d'appareil, fusion des modifications champ par champ, conflits de version, transferts reprenables, paquets `.rvpack` (les commentaires de revue se synchronisent; passations, notifications et verrous restent sur une seule installation, par conception)
 - [x] **0.6** : passation, revue par l'ingénierie et notifications (les commentaires se synchronisent; passations et notifications restent sur l'installation où elles sont faites)
 - [x] **0.7** : comparaison des formats texte (comparaison de lignes générique; aucune analyse propre à un format)
-- [x] **Licences** (non publié) : fichiers de licence signés vérifiés hors ligne, évaluation de 30 jours, plafonds communautaires, activation en ligne facultative, postes flottants (connexions simultanées)
+- [x] **Licences** (`v0.2.0`) : fichiers de licence signés vérifiés hors ligne, évaluation de 30 jours, plafonds communautaires, activation en ligne facultative, postes flottants (connexions simultanées)
+- [x] **Script d'installation du serveur** (`v0.3.0`) : installe Docker au besoin, port 8741 par défaut, installation client depuis l'image publiée (pas encore exécuté de bout en bout sur un démon Docker)
+- [x] **Logiciel libre** (non publié) : le code est sous GNU AGPL v3; les clés de licence vendent les builds officiels, les mises à jour et le support
 - [ ] **1.0** : version stable et documentation complète (à faire : binaires signés, registre de formats : 6 extensions encore non vérifiées)
 - [ ] **Après 1.0** : collecte planifiée depuis les équipements (FTP/SFTP, SSH pour les commutateurs), détection des écarts
 
@@ -155,6 +157,6 @@ RungVault accepte **tout type de fichier**. Les formats ci-dessous seront reconn
 
 ## Licence
 
-Propriétaire, code visible : le code peut être lu et évalué, mais le copier, le modifier, le redistribuer ou l'utiliser commercialement exige une permission écrite. Voir [LICENSE](LICENSE). La licence du produit lui-même (évaluation, plafonds communautaires, clés de licence, activation) est décrite dans la page *Licensing* du wiki (en anglais). Les versions publiées avant ce changement l'ont été sous licence MIT.
+Logiciel libre sous [GNU AGPL v3](LICENSE) : vous pouvez l'utiliser, l'étudier, le modifier et le partager; si vous offrez une version modifiée à d'autres par le réseau, vous devez publier vos modifications. Une licence commerciale sans ces obligations peut être offerte par le titulaire des droits (voir [NOTICE](NOTICE)). La licence du produit lui-même (évaluation, plafonds communautaires, clés de licence, activation) est décrite dans la page *Licensing* du wiki (en anglais). Les versions jusqu'à la 0.1.0 ont été publiées sous licence MIT.
 
 <sub>RungVault est un projet indépendant, sans affiliation avec les fabricants mentionnés. Les noms de produits et marques appartiennent à leurs propriétaires respectifs.</sub>

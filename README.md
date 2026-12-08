@@ -13,7 +13,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/status-early%20development-f2a900" alt="Status: early development">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-proprietary%20(source--available)-c92a2a" alt="Proprietary, source-available license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="AGPL-3.0 license"></a>
   <img src="https://img.shields.io/badge/Windows-local%20exe-0078d4" alt="Local Windows application">
   <img src="https://img.shields.io/badge/server-Docker-2496ed" alt="Docker server">
 </p>
@@ -113,7 +113,9 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 - [x] **0.5**: connected mode and offline synchronization: change log, device tokens, field-level merge of edits, version conflicts, resumable transfers, `.rvpack` transfer packages (review comments synchronize; handovers, notifications and lock state stay on one installation by design)
 - [x] **0.6**: handover, engineering review and notifications (comments synchronize; handovers and notifications stay on the installation where they were made)
 - [x] **0.7**: text comparison of versions (generic line diff; no format-aware parsing)
-- [x] **Licensing** (unreleased): signed license files checked offline, 30-day evaluation, Community ceilings, optional online activation, floating (simultaneous sign-in) seats
+- [x] **Licensing** (`v0.2.0`): signed license files checked offline, 30-day evaluation, Community ceilings, optional online activation, floating (simultaneous sign-in) seats
+- [x] **Server install script** (`v0.3.0`): installs Docker if missing, default port 8741, customer install from the published image (not yet run end to end against a Docker daemon)
+- [x] **Open source** (unreleased): the code is under the GNU AGPL v3; license keys sell official builds, updates and support
 - [ ] **1.0**: stable release and complete documentation (open: signed binaries, format registry: 6 extensions still unverified)
 - [ ] **After 1.0**: scheduled collection from devices (FTP/SFTP, SSH for switches), drift detection
 
@@ -125,6 +127,6 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 
 ## License
 
-Proprietary, source-available: the code can be read and evaluated, but copying, modifying, redistributing or commercial use requires written permission. See [LICENSE](LICENSE). How the product itself is licensed (evaluation, Community ceilings, license keys, activation) is in the wiki page *Licensing*. Versions published before this change were released under the MIT License.
+Free software under the [GNU AGPL v3](LICENSE): you may use, study, modify and share it; if you offer a modified version to others over a network, you must publish your changes. A commercial license without these obligations may be available from the copyright holder (see [NOTICE](NOTICE)). How the product itself is licensed (evaluation, Community ceilings, license keys, activation) is in the wiki page *Licensing*. Versions up to 0.1.0 were released under the MIT License.
 
 <sub>RungVault is an independent project, not affiliated with the manufacturers mentioned. Product names and trademarks belong to their respective owners.</sub>

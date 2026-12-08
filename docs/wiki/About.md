@@ -26,7 +26,7 @@ Version **0.1.0** is the first release. The Windows binaries are not code-signed
 
 ## License
 
-Proprietary and **source-available**: the code can be read and a build can be run for personal, non-commercial evaluation, and everything else needs written permission. See the [LICENSE](../../LICENSE) file for the exact terms. The product also runs under a license key system (30-day evaluation, then Community ceilings, then a license you buy): see [Licensing](Licensing.md). Vulnerabilities are reported as described in [SECURITY.md](../../SECURITY.md).
+Free software under the **GNU AGPL v3**: use, study, modify and share it; a modified version offered over a network must have its source published. A commercial license may be available from the copyright holder. See the [LICENSE](../../LICENSE) and [NOTICE](../../NOTICE) files. The product also runs under a license key system (30-day evaluation, then Community ceilings, then a license you buy): see [Licensing](Licensing.md). Vulnerabilities are reported as described in [SECURITY.md](../../SECURITY.md).
 
 ## Where to go next
 

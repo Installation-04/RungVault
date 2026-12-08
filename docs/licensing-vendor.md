@@ -86,6 +86,7 @@ Generate `k2`, add its public key next to `k1`, release, sign new licenses with 
 
 ## Limits of the protection
 
+- The source code is published under the GNU AGPL v3, so anyone can build a copy without the checks. What a license key sells is the official build, updates, support and a commercial license without the AGPL obligations (see `NOTICE`). Say so plainly to customers.
 - The application is .NET and can be decompiled: a determined person can remove the check. The system keeps honest customers honest and gives you contracts, support and upgrades to sell; it is not copy protection. Do not spend effort on obfuscation.
 - The evaluation start is a file in the data directory: deleting it restarts the trial. That is accepted.
 - Settings can add extra trusted keys only in the Development environment (tests); in production only the compiled keys count.

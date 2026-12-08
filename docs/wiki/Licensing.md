@@ -1,6 +1,6 @@
 # Licensing
 
-RungVault is commercial software. This page explains what a license does, what happens without one, and how to activate one, including on a computer without Internet.
+The RungVault source code is free software under the GNU AGPL v3 (see [About](About.md)). The license keys described here are how the project sells **official builds, updates and support**: the application enforces its limits (evaluation, Community ceilings, modules) and a license key lifts them. Because the source is open, anyone who builds their own copy can change those checks; the key system is not copy protection, and the AGPL, not the key, is what governs your right to use and modify the code. This page explains what a license does, what happens without one, and how to activate one, including on a computer without Internet.
 
 ## What you can always do
 
