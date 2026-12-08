@@ -1,6 +1,6 @@
 # FAQ
 
-**Can I copy or reuse the code?** Not without written permission: the repository is source-available for reading and personal evaluation only. See [LICENSE](../../LICENSE).
+**Can I copy or reuse the code?** Yes, under the GNU AGPL v3: you may use, modify and share it. If you let others use a modified version over a network, you must publish your changes under the same license. For use without those obligations, ask the copyright holder about a commercial license. See [LICENSE](../../LICENSE) and [NOTICE](../../NOTICE).
 
 **Can it read my .ACD or .zap file?** No. It stores and versions files intact; opening them needs the vendor's software.
 

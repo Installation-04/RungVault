@@ -1,0 +1,14 @@
+RungVault
+Copyright (c) 2026 Marc-Olivier Millette
+
+RungVault is free software: you can redistribute it and modify it under the terms of the GNU Affero General Public License, version 3 only, as published by the Free Software Foundation (see LICENSE). It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+If you modify RungVault and let people use it over a network (for example as a hosted service), the AGPL requires you to offer them the source code of your modified version.
+
+A commercial license, without the AGPL obligations, may be available from the copyright holder. Contact them through the repository.
+
+Earlier versions: the versions published up to and including 0.1.0 were released under the MIT License. Versions 0.2.0 and 0.3.0 were released under a proprietary, source-available license; for the source code, the AGPL replaces that license from the moment this file was added, and it grants more rights than that license did.
+
+Third-party components are distributed under their own licenses (for example .NET, ASP.NET Core, Entity Framework Core, React, Npgsql, Konscious.Security.Cryptography), which this notice does not change.
+
+"RungVault" and its logo are the name of this project; the license does not grant the right to use them for other products.

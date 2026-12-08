@@ -1,5 +1,7 @@
 # Private source, public showcase
 
+> **Note:** the source is now published under the GNU AGPL v3 and the repository stays public, so this showcase setup is optional. It is kept for the case where the source is hidden again (then rewrite the License and About wording first).
+
 The product source is meant to live in a **private** repository. Customers download releases and read the documentation from a small **public showcase** repository. The workflows already support this: they act on the showcase when the repository variable `PUBLIC_REPO` is set, and on this repository when it is not.
 
 ## One-time setup
