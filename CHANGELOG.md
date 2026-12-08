@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-08
+
 ### Added
 - Updates from the web interface (Help > Check for updates…, administrators): checks the latest release only when asked, shows the release notes, and on a Linux install made with the script (`systemd`) updates the server in place through a root-owned update service (the application only writes a request file; the script accepts a plain `x.y.z` and verifies the download against `SHA256SUMS`). The Windows app links to the installer; other installations show the command. `RungVault:Update:Url` (empty turns the check off) and `RungVault:Update:RequestFile` configure it.
 - Traceability by technician: every change (version state, device sheet edit, rename, deletion, forced unlock) now asks for a reason. The reason goes into the audit trail with the person who made it and is added as a note on the version(s) concerned; the History tab shows the author of each version. `RungVault:Audit:RequireReason=false` relaxes the rule (default: required). The API answers `422 reason_required` when the reason is missing.
