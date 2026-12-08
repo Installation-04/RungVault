@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Fixed
+- Check-in and upload failed with "crypto.randomUUID is not a function" when the server is reached over plain HTTP (for example by its LAN address): the browser only offers that function on HTTPS or localhost. The web interface now builds the identifier itself and skips the optional SHA-256 pre-check where the browser does not provide it.
+
 ## [0.6.0] - 2026-12-08
 
 ### Added
