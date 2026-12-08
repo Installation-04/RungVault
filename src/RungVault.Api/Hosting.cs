@@ -137,7 +137,7 @@ public static class Hosting
         app.UseDefaultFiles();
         app.UseStaticFiles();
         app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
-        app.MapGet("/api/version", () => Results.Ok(new { version = ProductInfo.Version, syncApi = SyncModel.Protocol }));
+        app.MapGet("/api/version", (LicenseOptions lo) => Results.Ok(new { version = ProductInfo.Version, syncApi = SyncModel.Protocol, edition = lo.Edition }));
         app.MapVaultEndpoints();
         app.MapCollabEndpoints();
         app.MapEditEndpoints();

@@ -48,6 +48,7 @@ export function App() {
   const [showBackups, setShowBackups] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [appVersion, setAppVersion] = useState('');
+  const [edition, setEdition] = useState('');
   const [showConn, setShowConn] = useState(false);
   const [showPack, setShowPack] = useState(false);
   const [showAudit, setShowAudit] = useState(false);
@@ -64,7 +65,7 @@ export function App() {
   const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
 
   useEffect(() => { api.me().then(setMe).catch(() => setMe(null)); }, []);
-  useEffect(() => { fetch('/api/version').then((r) => r.json()).then((v) => setAppVersion(String(v.version ?? ''))).catch(() => undefined); }, []);
+  useEffect(() => { fetch('/api/version').then((r) => r.json()).then((v) => { setAppVersion(String(v.version ?? '')); setEdition(String(v.edition ?? '')); }).catch(() => undefined); }, []);
   const expired = (e: unknown) => { if (e instanceof HttpError && e.status === 401) { setMe(null); return true; } return false; };
 
   const loadTree = useCallback(() => me ? api.tree().then(setTree).catch((e) => { if (!expired(e)) setStatus(`${L('msg.error')}: ${e.message}`); }) : Promise.resolve(), [me]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -261,7 +262,7 @@ export function App() {
           {me?.role === 'Admin' && <MenuSep />}
           {me?.role === 'Admin' && <MenuItem onClick={() => setShowUsers(true)}>{L('tb.users')}</MenuItem>}
           {me?.role === 'Admin' && <MenuItem onClick={() => setShowAudit(true)}>{L('au.tool')}</MenuItem>}
-          {me?.role === 'Admin' && <MenuItem onClick={() => setShowConn(true)}>{L('cx.tool')}</MenuItem>}
+          {me?.role === 'Admin' && edition === 'local' && <MenuItem onClick={() => setShowConn(true)}>{L('cx.tool')}</MenuItem>}
         </Menu>
         <Menu label={L('menu.help')}>
           <MenuItem onClick={() => window.open('https://github.com/Installation-04/RungVault/tree/main/docs/wiki', '_blank', 'noopener')}>{L('help.docs')}</MenuItem>

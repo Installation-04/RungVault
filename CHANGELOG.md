@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Changed
 - Web interface: the License window, the evaluation/limits banner and the license strings are removed (the license API stays, see the Licensing page). The menu bar (File, Edit, View, Tools, Help) now works; Tools holds notifications, conflicts and the administration windows; Help has the documentation link and About. A first-run hint explains where to start. The limit message no longer points to a License window.
 
+### Changed (edition)
+- The Connection screen (connect to a server, synchronize) is shown in the Windows app only, no longer in the web interface of the Server edition. `GET /api/version` also returns the edition.
+
 ### Changed (limits)
 - Without a license, users, customers and devices are no longer limited (the former Community ceilings of 2, 1 and 10 are gone); only connected mode stays closed after the evaluation. A license can still set limits.
 
