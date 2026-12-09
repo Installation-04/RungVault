@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-09
+
 ### Added
 - Drive backup files of several brands (ABB, Yaskawa verified; Rockwell unverified) are labelled, and a new **Instrument (HART / FDT)** device type with PACTware / AMS suggestions. Files are stored as-is.
 - Comparison of two versions of a **project folder** (ZIP): the files added, removed or changed, and a line-by-line comparison of any text file inside.
