@@ -248,6 +248,11 @@ export interface InventoryRow {
   id: string; name: string; type: string; manufacturer: string | null; model: string | null; serialNumber: string | null; firmware: string | null; ipAddress: string | null;
   client: string; site: string; panel: string; items: number; lastBackup: string | null; status: 'fresh' | 'stale' | 'never'; duplicateIp: boolean; outOfReference: number;
 }
+export interface ComplianceResult { total: number; compliant: number; counts: Record<string, number>; devices: { id: string; name: string; client: string; site: string; panel: string; issues: string[] }[]; staleDays: number; lockDays: number }
+export const complianceApi = {
+  get: (stale: number) => fetch(`/api/compliance?staleDays=${stale}`).then(ok<ComplianceResult>),
+  reportUrl: (stale: number, lang: string) => `/api/compliance/report?staleDays=${stale}&lang=${encodeURIComponent(lang)}`,
+};
 export const overviewApi = {
   inventory: (days: number) => fetch(`/api/inventory?staleDays=${days}`).then(ok<InventoryRow[]>),
   csvUrl: (days: number) => `/api/inventory.csv?staleDays=${days}`,

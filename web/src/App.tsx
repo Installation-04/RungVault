@@ -9,6 +9,7 @@ import { Connection } from './Connection';
 import { Pack } from './Pack';
 import { Audit } from './Audit';
 import { Overview } from './Overview';
+import { Compliance } from './Compliance';
 
 // The documentation (the whole wiki and its screenshots) is a separate chunk, loaded when it is first opened.
 const Docs = lazy(() => import('./Docs').then((m) => ({ default: m.Docs })));
@@ -64,6 +65,7 @@ export function App() {
   const [showPack, setShowPack] = useState(false);
   const [showAudit, setShowAudit] = useState(false);
   const [showOverview, setShowOverview] = useState(false);
+  const [showCompliance, setShowCompliance] = useState(false);
   const [showDocs, setShowDocs] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showLabels, setShowLabels] = useState(false);
@@ -87,12 +89,16 @@ export function App() {
   const loadTree = useCallback(() => me ? api.tree().then(setTree).catch((e) => { if (!expired(e)) setStatus(`${L('msg.error')}: ${e.message}`); }) : Promise.resolve(), [me]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { loadTree(); }, [loadTree]);
   // A scanned label opens /?device=<id>: select that device as soon as the tree is there.
+  const openDevice = useCallback((id: string) => {
+    for (const c of tree) for (const st of c.sites) for (const p of st.panels) for (const e of p.equipment)
+      if (e.id === id) { setSel({ kind: 'equipment', id, clientId: c.id, siteId: st.id, panelId: p.id }); return true; }
+    return false;
+  }, [tree]);
   useEffect(() => {
     const id = new URLSearchParams(location.search).get('device');
     if (!id || tree.length === 0) return;
-    for (const c of tree) for (const st of c.sites) for (const p of st.panels) for (const e of p.equipment)
-      if (e.id === id) { setSel({ kind: 'equipment', id, clientId: c.id, siteId: st.id, panelId: p.id }); history.replaceState(null, '', location.pathname); return; }
-  }, [tree]);
+    if (openDevice(id)) history.replaceState(null, '', location.pathname);
+  }, [tree, openDevice]);
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
 
   useEffect(() => {
@@ -304,6 +310,7 @@ export function App() {
         </Menu>
         <Menu label={L('menu.tools')}>
           <MenuItem onClick={() => setShowOverview(true)}>{L('ov.tool')}</MenuItem>
+          <MenuItem onClick={() => setShowCompliance(true)}>{L('cp.tool')}</MenuItem>
           <MenuItem onClick={() => setShowNotes(true)}>{L('nt.tool')}{unread > 0 ? ` (${unread})` : ''}</MenuItem>
           <MenuItem onClick={() => setShowConflicts(true)}>{L('cf.tool')}{conflictCount > 0 ? ` (${conflictCount})` : ''}</MenuItem>
           {me?.role === 'Admin' && <MenuSep />}
@@ -429,6 +436,7 @@ export function App() {
       {showLabels && sel && (sel.panelId || sel.kind === 'panel') && <Labels locale={locale} tree={tree} panelId={sel.panelId ?? sel.id} onClose={() => setShowLabels(false)} />}
       {showTwoFactor && me && <TwoFactor locale={locale} me={me} onChange={setMe} onClose={() => setShowTwoFactor(false)} />}
       {showDocs && <Suspense fallback={null}><Docs locale={locale} onClose={() => setShowDocs(false)} /></Suspense>}
+      {showCompliance && <Compliance locale={locale} onOpenDevice={(id) => { if (openDevice(id)) setShowCompliance(false); }} onClose={() => setShowCompliance(false)} />}
       {showOverview && <Overview locale={locale} onClose={() => setShowOverview(false)} />}
       {showAudit && <Audit locale={locale} onClose={() => setShowAudit(false)} />}
       {showPack && <Pack locale={locale} onClose={() => setShowPack(false)} onImported={() => { void refreshAfterSync(); }} />}

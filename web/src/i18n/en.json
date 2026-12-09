@@ -482,5 +482,22 @@
   "rs.title": "Prepare the restore sheet for v{v}",
   "nt.backup.failed": "The automatic backup of the vault failed: {reason}",
   "bk.lastOk": "Last automatic backup: {date}, created and verified.",
-  "bk.lastFail": "Last automatic backup FAILED on {date}."
+  "bk.lastFail": "Last automatic backup FAILED on {date}.",
+  "cp.tool": "Compliance",
+  "cp.title": "Compliance",
+  "cp.summary": "{ok} of {total} devices have nothing to report.",
+  "cp.filter": "Filter",
+  "cp.all": "All issues",
+  "cp.none": "Every device is compliant.",
+  "cp.review": "To review",
+  "cp.print": "Printable report",
+  "cp.k.never": "Never backed up",
+  "cp.k.stale": "Backup too old",
+  "cp.k.noReference": "A program has no reference version",
+  "cp.k.outOfReference": "Latest version differs from the reference",
+  "cp.k.noProduction": "A program has no version in production",
+  "cp.k.duplicateIp": "IP address used twice in the site",
+  "cp.k.noIp": "No IP address",
+  "cp.k.noSerial": "No serial number",
+  "cp.k.longLock": "A program is checked out for too long"
 }
