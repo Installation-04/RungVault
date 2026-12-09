@@ -44,6 +44,8 @@ curl -X POST http://localhost:8741/api/items/<itemId>/versions \
 
 ## Uploads, folders and attachments
 
+Attachments (`POST /api/equipment/{id}/attachments`) accept `X-Version-Id` (tie the file to a version of one of this device's programs; 404 otherwise) and `X-Operation-Id` (a retry with the same id returns the stored attachment, `200`, instead of storing it twice). `GET /api/backup-schedule` also returns `last: {ok, at, details}`, the result of the last automatic backup. `POST /api/users/{id}/access` takes `{clientIds, siteIds?}`; a customer with no site listed is open to all its sites, and a call that does not mention `siteIds` leaves the sites unchanged.
+
 | Endpoint | Purpose |
 |---|---|
 | `POST /api/uploads` | Start a resumable upload (`fileName`, `totalSize`, `itemId`) |
@@ -100,7 +102,9 @@ Header `X-RungVault-Sync: 1` on every call; `Authorization: Bearer <deviceId>.<s
 | `GET /api/handovers?box=inbox\|sent` | Own handovers |
 | `POST /api/handovers/{id}/acknowledge` | Recipient confirms |
 | `GET /api/notifications[?unread=true]`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` | Own notifications |
-| `GET /api/versions/{a}/compare/{b}` | Line diff of two versions of the same item; `422 not_text`, `413 too_large` |
+| `GET /api/versions/{a}/compare/{b}` | Two versions of the same item. `kind: "text"`: line diff (`added`, `removed`, `unchanged`, `hunks`); `422 not_text`, `413 too_large`. `kind: "archive"` for project folders: `files:[{path, status: added\|removed\|changed, sizeA, sizeB}]` and the counts |
+| `GET /api/versions/{a}/compare/{b}/file?path=` | Line diff of one text file inside two project-folder versions (a file missing on one side reads as empty) |
+| `POST /api/versions/{id}/restore-sheet` | `{reason, lang}`: returns the printable restore sheet (HTML); needs the write right; the reason is audited and added as a note on the version |
 
 ## Audit trail (administrators)
 
@@ -135,6 +139,8 @@ Header `X-RungVault-Sync: 1` on every call; `Authorization: Bearer <deviceId>.<s
 | `POST /api/panels/{id}/equipment/import[?dryRun=true]` | CSV body (`text/csv`, up to 2 MB and 1,000 lines). Answers `{created, failed, lines:[{line, name, errors, warnings}]}`; all or nothing (422 when a line has an error) |
 | `POST /api/items/{id}/reference` | `{versionId, reason}`: the version known to run on the machine (`versionId: null` clears it); needs the approval right |
 | `GET /api/equipment/{id}/report?lang=en\|fr-CA` | Printable HTML report of a device: sheet, versions, notes and reasons |
+| `GET /api/compliance[?staleDays&lockDays]`, `/api/compliance/report?lang=` | What each device lacks for an audit (`never`, `stale`, `noReference`, `outOfReference`, `noProduction`, `duplicateIp`, `noIp`, `noSerial`, `longLock`) and a printable report |
+| `POST /api/directory/test` | Administrator: `{username?, password?}`; steps `connect`, `tls`, `bind`, `lookup`, `role` with `ok` and the server's words; read only |
 | `GET /api/inventory`, `/api/inventory.csv`, `/api/search?q` | Last backup of each device, duplicate addresses, devices out of their reference version; search; CSV inventory |
 
 ## Transfer packages

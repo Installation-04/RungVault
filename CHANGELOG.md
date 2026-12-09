@@ -4,6 +4,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Added
+- Comparison of two versions of a **project folder** (ZIP): the files added, removed or changed, and a line-by-line comparison of any text file inside.
+- **Restore sheet** for a version: a printable procedure with the device identity, the file and its SHA-256, warnings (not the reference, not the latest, not in production, checked out), a checklist and a sign-off. It asks for a reason (audit trail and a note on the version). RungVault still never writes to equipment.
+- **Compliance** window and printable report: backups, reference and production versions, addresses, serial numbers, programs left checked out.
+- Photos and documents can be tied to a version of a program; **Take a photo** opens the camera; a repeated upload with the same operation id is stored once.
+- The page can be **installed** and opens without a network (service worker: application shell only, nothing from the API is cached); **Scan a device label** reads QR labels with the camera; photos taken without a network wait in the browser and are sent later.
+- Access can be limited to **some sites** of a customer; everything below the other sites reads as missing, and whole-customer features (synchronization, packs) do not open a customer seen only in part.
+- **Test the directory** in Users: connection, secure channel, sign-in, lookup and role, step by step. The directory client is now tested against a real OpenLDAP (the Linux CI job starts one).
+- Each automatic backup is read back and verified; the result of the last one is shown, and a failure notifies the administrators and is audited.
+
+### Changed
+- Database schema version 10 (two migrations: attachment link to a version, site access).
+
 ## [0.7.1] - 2026-12-09
 
 ### Changed

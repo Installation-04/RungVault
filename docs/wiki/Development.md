@@ -25,6 +25,10 @@ The wiki (`docs/wiki/*.md` and `docs/wiki/images/`) is bundled into the web buil
 
 Conventions are in [`CLAUDE.md`](../../CLAUDE.md) and [CONTRIBUTING](../../CONTRIBUTING.md): English text, Conventional Commits, fictitious demo data only, clean-room rule. CI (`.github/workflows/ci.yml`) runs tests, lint, the Docker build on Linux and the Windows publish.
 
+## Directory tests against a real OpenLDAP
+
+`tests/ldap/start.sh` starts a throw-away `slapd` on `127.0.0.1:3389` with two fictitious people (needs the `slapd` and `ldap-utils` packages). With `RV_TEST_LDAP=127.0.0.1:3389` set, `RealDirectoryTests` run the directory client against it; without the variable they return at once. CI installs `slapd` and sets the variable in the Linux job.
+
 ## Browser tests (end to end)
 
 `e2e/` holds Playwright tests that drive the real interface against a running server: first-run setup, building the hierarchy, upload and download, switching to French, the audit viewer and changing a password. CI runs them in the `e2e` job.

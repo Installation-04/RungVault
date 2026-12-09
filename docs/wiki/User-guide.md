@@ -79,6 +79,12 @@ Every version has a state: **Draft → In review → Approved → In production*
 
 ![Comparison of two versions](images/07-compare.png)
 
+For a **project folder** (a ZIP), Compare lists the files that were added, removed or changed between the two versions; **Compare** on a line shows that file line by line when it is text. Binary files are only reported as changed.
+
+## Restore sheet
+
+**Restore** on a version prepares a printable sheet for putting that version back on a machine: the device and its identity (model, serial number, firmware, address), the file with its SHA-256 to check after the download, warnings (not the reference version, not the latest, not in production, checked out by someone), a checklist, and a sign-off. It asks for a reason, which goes to the audit trail and onto the version as a note. RungVault never writes to equipment: the sheet is a procedure to follow with the manufacturer's software.
+
 ## Photos and documents
 
 The **Documents** tab of a device holds the photos and documents that belong to it (panel photos, drawings, PDFs). **Add file…** uploads one; images show as thumbnails.
@@ -119,6 +125,14 @@ On a program's **History** tab, **Set as reference** marks the version known to 
 
 When a device has programs but no new version for 30 days (`RungVault:Reminders:StaleDays`), the administrators and the engineers of that customer get a notification (and an e-mail if SMTP is configured), again every 30 days while it stays that way.
 
+## Compliance
+
+**Tools > Compliance** shows what an audit would ask for, device by device: never backed up, backup too old, a program with no reference version or with no version in production, a latest version that differs from the reference, an address used twice in a site, no address, no serial number, a program checked out for too long. Pick a kind to filter, open a device from the list, or open the **printable report** (save it as PDF from the browser).
+
+## On a phone
+
+The page can be installed from the browser menu (*Install app* or *Add to Home screen*) and then opens like an application, and the page itself opens without a network (it needs HTTPS or `localhost`: on plain HTTP the browser does not allow it). **Tools > Scan a device label** reads a QR label with the camera (Chrome and Edge; on other browsers use the phone's camera app, which opens the same link). In **Photos and documents**, **Take a photo** opens the camera and a photo can be tied to one version (*Goes with*). A photo taken without a network waits in the browser and is sent when the server answers again, once only even if the answer was lost. Nothing else is stored offline: programs and device data are not kept in the browser.
+
 ## Two-step verification
 
 **Two-step** (top right) turns on a code from an authenticator app for your account; see [Security](Security.md).
@@ -135,7 +149,7 @@ Administrators also open **Audit** (top right) for the whole trail, with filters
 
 ## Backups
 
-Administrators open **Backups** to create a backup (optionally encrypted), download it, upload one made elsewhere, verify it and restore it. The same dialog sets the **automatic daily backup**: on or off, time, and how many to keep.
+Administrators open **Backups** to create a backup (optionally encrypted), download it, upload one made elsewhere, verify it and restore it. The same dialog sets the **automatic daily backup**: on or off, time, and how many to keep. Each automatic backup is read back and verified right after it is made; the dialog shows the result of the last one, and when one fails the administrators get a notification (and an e-mail if SMTP is configured) and the audit trail records it.
 
 ![Backups](images/11-backups.png)
 
