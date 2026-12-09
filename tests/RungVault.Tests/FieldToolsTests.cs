@@ -105,3 +105,35 @@ public sealed class FieldToolsTests : IDisposable
         Assert.Contains("Rapport d", await admin.GetStringAsync($"/api/equipment/{e}/report?lang=fr-CA"));
     }
 }
+
+public sealed class RestoreSheetTests : IDisposable
+{
+    private readonly TestApp _app = new(extraSettings: new Dictionary<string, string?> { ["RungVault:Audit:RequireReason"] = "true" });
+    public void Dispose() => _app.Dispose();
+
+    [Fact]
+    public async Task A_restore_sheet_needs_a_reason_leaves_a_trace_and_encodes_values()
+    {
+        var admin = await _app.AdminAsync();
+        var (client, item) = await TestApp.BuildAsync(admin);
+        await _app.NewUserAsync(admin, "viewer", "ReadOnly", client);
+        (await TestApp.UploadAsync(admin, item, "one", "first", "prog<b>.l5k")).EnsureSuccessStatusCode();
+        var v = (await admin.GetFromJsonAsync<JsonElement>($"/api/items/{item}/versions"))[0].GetProperty("id").GetGuid();
+
+        Assert.Equal(422, (int)(await admin.PostAsJsonAsync($"/api/versions/{v}/restore-sheet", new { reason = " " })).StatusCode);
+        var r = await admin.PostAsJsonAsync($"/api/versions/{v}/restore-sheet", new { reason = "Drive replaced <script>", lang = "fr-CA" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var html = await r.Content.ReadAsStringAsync();
+        Assert.Contains("Feuille de restauration", html);
+        Assert.Contains("prog&lt;b&gt;.l5k", html);
+        Assert.Contains("Drive replaced &lt;script&gt;", html);
+        Assert.DoesNotContain("<script>", html);
+        Assert.Contains(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("one"u8)), html);
+        Assert.Contains("Aucune version de référence", WebUtility.HtmlDecode(html));
+
+        Assert.Contains("version.restore-sheet", await admin.GetStringAsync("/api/audit"));
+        Assert.Contains("Restore sheet prepared", await admin.GetStringAsync($"/api/versions/{v}/comments"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await _app.LoginAsync("viewer")).PostAsJsonAsync($"/api/versions/{v}/restore-sheet", new { reason = "x" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsJsonAsync($"/api/versions/{Guid.NewGuid()}/restore-sheet", new { reason = "x" })).StatusCode);
+    }
+}

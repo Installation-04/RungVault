@@ -477,5 +477,7 @@
   "cmp.open": "Comparer",
   "cmp.st.added": "Ajouté",
   "cmp.st.removed": "Retiré",
-  "cmp.st.changed": "Modifié"
+  "cmp.st.changed": "Modifié",
+  "rs.link": "Restaurer",
+  "rs.title": "Préparer la feuille de restauration de la v{v}"
 }

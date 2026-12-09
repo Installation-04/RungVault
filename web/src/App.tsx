@@ -240,6 +240,10 @@ export function App() {
       setDlg(null); await refreshVersions(); countUnread();
     },
   });
+  const restoreSheet = (v: Version) => open({
+    title: L('rs.title').replace('{v}', String(v.number)), fields: [reasonField],
+    onSubmit: async (f) => { const url = await api.restoreSheet(v.id, f.reason, locale); window.open(url, '_blank'); setDlg(null); },
+  });
   const setReference = (v: Version) => open({
     title: L('ref.title').replace('{v}', String(v.number)), fields: [reasonField],
     onSubmit: async (f) => { await api.setReference(item!.id, v.id, f.reason); setDlg(null); await reloadItem(); },
@@ -402,7 +406,7 @@ export function App() {
                         {stateOrder.map((s) => <option key={s} value={s} disabled={s !== stateOf(v) && (s === 'draft' || s === 'inreview' ? !canWrite : !canApprove)}>{L(`state.${s}`)}</option>)}</select></td>
                       <td>{v.authorName ?? ''}</td><td>{new Date(v.createdAt).toLocaleString(locale)}</td><td>{fmtSize(v.sizeBytes)}</td><td>{v.comment}</td>
                       <td title={v.sha256}><code>{v.sha256.slice(0, 12)}…</code></td>
-                      <td><a href={api.downloadUrl(v.id)}>{L('tb.download')}</a> · <button className="link" onClick={() => setCommentsFor(v)}>{L('vs.comments')}</button>{canApprove && item && item.referenceVersionId !== v.id && <> · <button className="link" onClick={() => setReference(v)}>{L('ref.set')}</button></>}{versions.length > 1 && <> · <button className="link" onClick={() => setDiffFrom(v.id)}>{L('cmp.pick')}</button></>}{v.manifestJson && <> · <button className="link" onClick={() => setManifestFor(v.id)}>{L('mf.view')}</button></>}</td>
+                      <td><a href={api.downloadUrl(v.id)}>{L('tb.download')}</a> · <button className="link" onClick={() => setCommentsFor(v)}>{L('vs.comments')}</button>{canApprove && item && item.referenceVersionId !== v.id && <> · <button className="link" onClick={() => setReference(v)}>{L('ref.set')}</button></>}{canWrite && <> · <button className="link" onClick={() => restoreSheet(v)}>{L('rs.link')}</button></>}{versions.length > 1 && <> · <button className="link" onClick={() => setDiffFrom(v.id)}>{L('cmp.pick')}</button></>}{v.manifestJson && <> · <button className="link" onClick={() => setManifestFor(v.id)}>{L('mf.view')}</button></>}</td>
                     </tr>))}
                 </tbody>
               </table>) : <p className="hint">{L('msg.selectItem')}</p>)}

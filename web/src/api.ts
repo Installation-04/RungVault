@@ -151,6 +151,11 @@ export const api = {
   importDevices: (panel: string, csv: string, dryRun: boolean) =>
     fetch(`/api/panels/${panel}/equipment/import${dryRun ? '?dryRun=true' : ''}`, { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: csv }).then(async (r) => (r.status === 422 ? ((await r.json()) as ImportResult) : ok<ImportResult>(r))),
   setReference: (item: string, versionId: string | null, reason: string) => fetch(`/api/items/${item}/reference`, json({ versionId, reason })).then(ok<void>),
+  restoreSheet: async (version: string, reason: string, lang: string) => {
+    const r = await fetch(`/api/versions/${version}/restore-sheet`, json({ reason, lang }));
+    if (!r.ok) return ok<string>(r);
+    return URL.createObjectURL(await r.blob());
+  },
   reportUrl: (equipment: string, lang: string) => `/api/equipment/${equipment}/report?lang=${encodeURIComponent(lang)}`,
   logout: () => post('/api/logout'),
   updateCheck: () => fetch('/api/update/check').then(ok<UpdateInfo>),

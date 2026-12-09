@@ -477,5 +477,7 @@
   "cmp.open": "Compare",
   "cmp.st.added": "Added",
   "cmp.st.removed": "Removed",
-  "cmp.st.changed": "Changed"
+  "cmp.st.changed": "Changed",
+  "rs.link": "Restore",
+  "rs.title": "Prepare the restore sheet for v{v}"
 }
