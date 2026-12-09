@@ -42,7 +42,7 @@ export function Overview({ locale, onClose }: { locale: Locale; onClose: () => v
                 <td>{r.client} / {r.site} / {r.panel}</td>
                 <td>{r.ipAddress ?? ''}{r.duplicateIp && <span className="badge st-stale" title={L('ov.dupHint')}> ⚠ {L('ov.dup')}</span>}</td>
                 <td>{r.lastBackup ? new Date(r.lastBackup).toLocaleString(locale) : '—'}</td>
-                <td>{badge(r.status)}</td>
+                <td>{badge(r.status)}{r.outOfReference > 0 && <span className="badge st-stale" title={L('ref.hint')}> ⚠ {L('ref.out')}</span>}</td>
               </tr>))}
           </tbody>
         </table>

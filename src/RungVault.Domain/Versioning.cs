@@ -11,6 +11,8 @@ public sealed class VersionedItem : ISoftDeletable
     public required string Name { get; set; }
     public ItemKind Kind { get; init; } = ItemKind.File;
     public Guid? CurrentVersionId { get; set; }
+    /// <summary>The version known to run in production, set on purpose by an engineer; the item is flagged when its current version differs.</summary>
+    public Guid? ReferenceVersionId { get; set; }
     public bool LocalOnly { get; set; }
     public Guid? LockedByUserId { get; set; }
     public DateTimeOffset? LockedAt { get; set; }

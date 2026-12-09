@@ -75,3 +75,8 @@ textarea { font:inherit; width:100%; box-sizing:border-box; }
 .badge.st-fresh { color:#1a7f37; }
 .badge.st-stale { color:#b35900; }
 .badge.st-never { color:#c62828; }
+
+.label-sheet { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; }
+.label { display:flex; gap:8px; align-items:center; border:1px dashed #888; padding:6px; break-inside:avoid; }
+@media print { body * { visibility:hidden; } .labels, .labels * { visibility:visible; } .labels { position:absolute; inset:0; background:#fff; } .no-print { display:none !important; } }
+.warning { color:#b35900; font-size:13px; margin:2px 0 6px; }

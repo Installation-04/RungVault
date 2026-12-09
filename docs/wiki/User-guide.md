@@ -103,6 +103,26 @@ Every change asks **why**: changing the state of a version, editing a device she
 
 **Tools > Backup status and search** lists every device with its last backup (up to date, outdated after N days, never), flags devices that share an IP address within the same site, searches devices, IP addresses, serial numbers and programs, and downloads the inventory as CSV. You only see the customers you have access to.
 
+## Importing devices from a CSV file
+
+Select a panel, then **File > Import devices (CSV)…**. The first line names the columns: `name` (required), `type`, `manufacturer`, `model`, `catalog`, `serial`, `firmware`, `ip`, `mask`, `gateway`, `vlan`, `software`, `softwareVersion`, `notes` (commas or semicolons; the French names `nom`, `fabricant`, `modèle`, `série`, `masque`, `passerelle` also work). The file is checked first and every problem is listed by line; nothing is created until all lines are valid, then **Import** creates everything at once. A device whose IP address is already used in the same site is flagged with a warning (the wizard shows the same warning on the network step).
+
+## Reference version
+
+On a program's **History** tab, **Set as reference** marks the version known to run on the machine (engineers and administrators, with a reason). When a later version is uploaded, the program shows *differs from reference* in the list and in **Tools > Backup status and search**, so an untested change does not go unnoticed.
+
+## Device report and QR labels
+
+**File > Device report** opens a printable page (use *Print* to get a PDF): the device sheet, every program with its versions, authors, states, notes and the reasons of each change. **File > Print QR labels…** prints one label per device of the selected panel; scanning it opens the server on that device (the person signs in as usual).
+
+## Reminders
+
+When a device has programs but no new version for 30 days (`RungVault:Reminders:StaleDays`), the administrators and the engineers of that customer get a notification (and an e-mail if SMTP is configured), again every 30 days while it stays that way.
+
+## Two-step verification
+
+**Two-step** (top right) turns on a code from an authenticator app for your account; see [Security](Security.md).
+
 ## Audit
 
 The **Audit** tab lists every recorded action on the selected item (who, when, what).

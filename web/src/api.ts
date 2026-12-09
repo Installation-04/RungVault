@@ -27,11 +27,14 @@ export interface DiffLine { op: string; text: string; a: number | null; b: numbe
 export interface DiffHunk { aStart: number; bStart: number; lines: DiffLine[] }
 export interface Compare { a: { id: string; number: number }; b: { id: string; number: number }; added: number; removed: number; unchanged: number; identical: boolean; hunks: DiffHunk[] }
 export interface Item {
-  id: string; name: string; kind?: string; currentVersionId?: string | null;
+  id: string; name: string; kind?: string; currentVersionId?: string | null; referenceVersionId?: string | null;
   lockedByUserId?: string | null; lockedByName?: string | null; lockedAt?: string | null; lockConfirmed?: boolean;
 }
-export interface Me { id: string; username: string; displayName: string; role: 'Admin' | 'Engineering' | 'Technician' | 'ReadOnly'; mustChangePassword?: boolean }
+export interface Me { id: string; username: string; displayName: string; role: 'Admin' | 'Engineering' | 'Technician' | 'ReadOnly'; mustChangePassword?: boolean; totpEnabled?: boolean; external?: boolean }
 export interface UserRow extends Me { isActive: boolean; clientIds: string[]; email?: string }
+export interface ImportLine { line: number; name: string; errors: string[]; warnings: string[] }
+export interface ImportResult { created: number; failed: number; lines: ImportLine[] }
+export interface IpClash { id: string; name: string; panel: string }
 export interface AuditRow { seq: number; at: string; username: string; action: string; details?: string }
 export interface BackupInfo { name: string; size: number; createdAt: string; encrypted: boolean }
 export interface BackupSchedule { enabled: boolean; timeOfDay: string; keep: number; passwordConfigured: boolean }
@@ -113,7 +116,7 @@ export const api = {
   compare: (a: string, b: string) => fetch(`/api/versions/${a}/compare/${b}`).then(ok<Compare>),
   clientList: () => fetch('/api/clients').then(ok<ClientRow[]>),
   connStatus: () => fetch('/api/connection/status').then(ok<ConnStatus>),
-  connect: (b: { serverUrl: string; username: string; password: string; deviceName: string; allowInsecure: boolean }) => fetch('/api/connection/connect', json(b)).then(ok<ConnStatus>),
+  connect: (b: { serverUrl: string; username: string; password: string; totp?: string; deviceName: string; allowInsecure: boolean }) => fetch('/api/connection/connect', json(b)).then(ok<ConnStatus>),
   connPreview: () => fetch('/api/connection/preview', { method: 'POST' }).then(ok<SyncPreview>),
   connSync: () => fetch('/api/connection/sync', { method: 'POST' }).then(ok<SyncResult>),
   connScope: (clientIds: string[]) => fetch('/api/connection/scope', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientIds }) }).then(ok<ConnStatus>),
@@ -135,7 +138,16 @@ export const api = {
   me: () => fetch('/api/me').then(ok<Me>),
   needsSetup: () => fetch('/api/setup').then(ok<{ needsSetup: boolean }>),
   setup: (username: string, displayName: string, password: string) => fetch('/api/setup', json({ username, displayName, password })).then(ok<Me>),
-  login: (username: string, password: string) => fetch('/api/login', json({ username, password })).then(ok<Me>),
+  login: (username: string, password: string, totp?: string) => fetch('/api/login', json({ username, password, totp: totp || undefined })).then(ok<Me>),
+  totpSetup: () => fetch('/api/me/totp/setup', { method: 'POST' }).then(ok<{ secret: string; uri: string }>),
+  totpEnable: (code: string) => fetch('/api/me/totp/enable', json({ code })).then(ok<Me>),
+  totpDisable: (password: string, code: string) => fetch('/api/me/totp/disable', json({ password, code })).then(ok<Me>),
+  resetTotp: (user: string) => post(`/api/users/${user}/totp/reset`),
+  ipCheck: (panel: string, ip: string, exclude?: string) => fetch(`/api/panels/${panel}/ip-check?ip=${encodeURIComponent(ip)}${exclude ? `&exclude=${exclude}` : ''}`).then(ok<IpClash[]>),
+  importDevices: (panel: string, csv: string, dryRun: boolean) =>
+    fetch(`/api/panels/${panel}/equipment/import${dryRun ? '?dryRun=true' : ''}`, { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: csv }).then(async (r) => (r.status === 422 ? ((await r.json()) as ImportResult) : ok<ImportResult>(r))),
+  setReference: (item: string, versionId: string | null, reason: string) => fetch(`/api/items/${item}/reference`, json({ versionId, reason })).then(ok<void>),
+  reportUrl: (equipment: string, lang: string) => `/api/equipment/${equipment}/report?lang=${encodeURIComponent(lang)}`,
   logout: () => post('/api/logout'),
   updateCheck: () => fetch('/api/update/check').then(ok<UpdateInfo>),
   updateApply: () => fetch('/api/update/apply', { method: 'POST' }).then(ok<{ requested: string }>),
@@ -225,7 +237,7 @@ export async function uploadResumable(item: string, file: File, comment: string,
 
 export interface InventoryRow {
   id: string; name: string; type: string; manufacturer: string | null; model: string | null; serialNumber: string | null; firmware: string | null; ipAddress: string | null;
-  client: string; site: string; panel: string; items: number; lastBackup: string | null; status: 'fresh' | 'stale' | 'never'; duplicateIp: boolean;
+  client: string; site: string; panel: string; items: number; lastBackup: string | null; status: 'fresh' | 'stale' | 'never'; duplicateIp: boolean; outOfReference: number;
 }
 export const overviewApi = {
   inventory: (days: number) => fetch(`/api/inventory?staleDays=${days}`).then(ok<InventoryRow[]>),

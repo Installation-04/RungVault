@@ -19,7 +19,7 @@ public sealed class DefaultSyncHttp(IConfiguration cfg) : ISyncHttp
     public HttpClient Create(string serverUrl) => CustomCa.CreateClient(serverUrl, cfg["RungVault:Sync:CaFile"]);
 }
 
-public sealed record ConnectDto(string? ServerUrl, string? Username, string? Password, string? DeviceName, bool AllowInsecure);
+public sealed record ConnectDto(string? ServerUrl, string? Username, string? Password, string? DeviceName, bool AllowInsecure, string? Totp = null);
 public sealed record ScopeDto(List<Guid>? ClientIds);
 
 /// <summary>The local installation's own controls for connected mode (administrator only).</summary>
@@ -42,6 +42,7 @@ public static class ConnectionEndpoints
             "not_connected" => 409,
             "already_connected" => 409,
             "bad_credentials" => 401,
+            "totp_required" => 401,
             "sync_incompatible" => 426,
             "network" => 502,
             _ => 400,
@@ -56,7 +57,7 @@ public static class ConnectionEndpoints
         {
             var (deny, c) = await Open(z, db, blobs, prot, f, d.ServerUrl ?? "");
             if (deny is not null) return deny;
-            try { await c!.ConnectAsync(d.ServerUrl ?? "", d.Username ?? "", d.Password ?? "", d.DeviceName ?? Environment.MachineName, d.AllowInsecure); }
+            try { await c!.ConnectAsync(d.ServerUrl ?? "", d.Username ?? "", d.Password ?? "", d.DeviceName ?? Environment.MachineName, d.AllowInsecure, d.Totp); }
             catch (SyncException e) { return Fail(e); }
             await audit.LogAsync(await z.UserAsync(), "connection.connect", details: d.ServerUrl);
             return Results.Ok(await c.StatusAsync());

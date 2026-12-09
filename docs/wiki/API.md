@@ -117,6 +117,26 @@ Header `X-RungVault-Sync: 1` on every call; `Authorization: Bearer <deviceId>.<s
 | `POST /api/me/password` | `{current, newPassword}` (10+ characters, different from the current one); 403 `wrong_password`, 429 when locked out; the calling session stays signed in, others end |
 | `POST /api/users/{id}/password` | Administrator: `{password}` temporary; the person must change it (`password_change_required` 403 on every other call until they do, `mustChangePassword` in `/api/me`) |
 
+## Second factor
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/login` | `{username, password, totp?}`; 401 `{code:"totp_required"}` when the account has a second factor and no code was sent, 401 `totp_invalid` for a wrong or reused code |
+| `POST /api/me/totp/setup` | New secret `{secret, uri}` (`otpauth://`), not active yet; 409 when already on |
+| `POST /api/me/totp/enable` | `{code}`; 403 `totp_invalid` |
+| `POST /api/me/totp/disable` | `{password, code}` (no password for directory accounts) |
+| `POST /api/users/{id}/totp/reset` | Administrator: removes the person's second factor |
+
+## Devices, reference version, reports
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/panels/{id}/ip-check?ip&exclude` | Other devices of the same site that already use the address |
+| `POST /api/panels/{id}/equipment/import[?dryRun=true]` | CSV body (`text/csv`, up to 2 MB and 1,000 lines). Answers `{created, failed, lines:[{line, name, errors, warnings}]}`; all or nothing (422 when a line has an error) |
+| `POST /api/items/{id}/reference` | `{versionId, reason}`: the version known to run on the machine (`versionId: null` clears it); needs the approval right |
+| `GET /api/equipment/{id}/report?lang=en\|fr-CA` | Printable HTML report of a device: sheet, versions, notes and reasons |
+| `GET /api/inventory`, `/api/inventory.csv`, `/api/search?q` | Last backup of each device, duplicate addresses, devices out of their reference version; search; CSV inventory |
+
 ## Transfer packages
 
 | Endpoint | Purpose |
