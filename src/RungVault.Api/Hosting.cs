@@ -111,9 +111,16 @@ public static class Hosting
             var c = sp.GetRequiredService<IConfiguration>().GetSection("RungVault:Ldap");
             return new LdapOptions
             {
-                Host = c["Host"] ?? "", Port = int.TryParse(c["Port"], out var port) ? port : 0, Security = c["Security"] ?? "ldaps",
-                UserDnTemplate = c["UserDnTemplate"] ?? "", SearchBase = c["SearchBase"] ?? "", SearchFilter = c["SearchFilter"] ?? new LdapOptions().SearchFilter,
-                AdminGroup = c["AdminGroup"] ?? "", EngineeringGroup = c["EngineeringGroup"] ?? "", TechnicianGroup = c["TechnicianGroup"] ?? "", DefaultRole = c["DefaultRole"] ?? "ReadOnly",
+                Host = c["Host"] ?? "",
+                Port = int.TryParse(c["Port"], out var port) ? port : 0,
+                Security = c["Security"] ?? "ldaps",
+                UserDnTemplate = c["UserDnTemplate"] ?? "",
+                SearchBase = c["SearchBase"] ?? "",
+                SearchFilter = c["SearchFilter"] ?? new LdapOptions().SearchFilter,
+                AdminGroup = c["AdminGroup"] ?? "",
+                EngineeringGroup = c["EngineeringGroup"] ?? "",
+                TechnicianGroup = c["TechnicianGroup"] ?? "",
+                DefaultRole = c["DefaultRole"] ?? "ReadOnly",
             };
         });
         builder.Services.TryAddSingleton<ILdapDirectory>(sp => new LdapDirectory(sp.GetRequiredService<LdapOptions>()));

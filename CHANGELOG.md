@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Added
+- Two-step verification (TOTP, RFC 6238) for each account: enrolment with a QR code drawn locally, a code asked at sign-in (and on the Connection screen), one use per code, administrator reset.
+- Directory sign-in (LDAP / Active Directory, `RungVault:Ldap:*`): read-only bind, accounts created at first sign-in, role from groups, local accounts kept as a fallback.
+- Import devices from a CSV file (File menu; checked first, all or nothing), with duplicate IP warnings in the import and in the device wizard.
+- Reference version of a program (the one known to run on the machine) and a flag when the latest version differs.
+- Printable device report (sheet, versions, notes, reasons) and printable QR labels that open a device.
+- Reminders for devices without a recent backup (`RungVault:Reminders:StaleDays`, default 30; e-mail only when SMTP is configured).
+
 ## [0.6.1] - 2026-12-08
 
 ### Fixed

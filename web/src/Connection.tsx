@@ -10,7 +10,7 @@ export function Connection({ locale, onClose, onSynced }: { locale: Locale; onCl
   const [st, setSt] = useState<ConnStatus | null>(null);
   const [clients, setClients] = useState<ClientRow[]>([]);
   const [scope, setScope] = useState<Set<string>>(new Set());
-  const [form, setForm] = useState({ serverUrl: 'https://', username: '', password: '', deviceName: '', allowInsecure: false });
+  const [form, setForm] = useState({ serverUrl: 'https://', username: '', password: '', totp: '', deviceName: '', allowInsecure: false });
   const [preview, setPreview] = useState<SyncPreview | null>(null);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -32,7 +32,7 @@ export function Connection({ locale, onClose, onSynced }: { locale: Locale; onCl
     try { await p(); } catch (e) { setErr(explain(e)); } finally { setBusy(false); }
   };
 
-  const connect = () => guard(async () => { setSt(await api.connect({ ...form, deviceName: form.deviceName || 'RungVault' })); setForm({ ...form, password: '' }); await load(); });
+  const connect = () => guard(async () => { setSt(await api.connect({ ...form, deviceName: form.deviceName || 'RungVault' })); setForm({ ...form, password: '', totp: '' }); await load(); });
   const doPreview = () => guard(async () => setPreview(await api.connPreview()));
   const sync = () => guard(async () => {
     const r = await api.connSync();
@@ -59,6 +59,7 @@ export function Connection({ locale, onClose, onSynced }: { locale: Locale; onCl
             <label>{L('cx.server')}<input value={form.serverUrl} onChange={(e) => setForm({ ...form, serverUrl: e.target.value })} /></label>
             <label>{L('cx.user')}<input value={form.username} autoComplete="off" onChange={(e) => setForm({ ...form, username: e.target.value })} /></label>
             <label>{L('cx.pass')}<input type="password" value={form.password} autoComplete="new-password" onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
+            <label>{L('tf.codeOptional')}<input inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={form.totp} onChange={(e) => setForm({ ...form, totp: e.target.value })} /></label>
             <label>{L('cx.device')}<input value={form.deviceName} onChange={(e) => setForm({ ...form, deviceName: e.target.value })} /></label>
             <label className="inline"><input type="checkbox" checked={form.allowInsecure} onChange={(e) => setForm({ ...form, allowInsecure: e.target.checked })} /> {L('cx.insecure')}</label>
             <div className="buttons"><button disabled={busy} onClick={connect}>{L('cx.connect')}</button></div>

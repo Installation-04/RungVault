@@ -9,6 +9,9 @@ import { Connection } from './Connection';
 import { Pack } from './Pack';
 import { Audit } from './Audit';
 import { Overview } from './Overview';
+import { ImportDevices } from './ImportDevices';
+import { Labels } from './Labels';
+import { TwoFactor } from './TwoFactor';
 import { Account } from './Account';
 import { Conflicts } from './Conflicts';
 import { DiffView } from './DiffView';
@@ -44,7 +47,7 @@ export function App() {
   const [versions, setVersions] = useState<Version[]>([]);
   const [tab, setTab] = useState<(typeof tabs)[number]>('tab.details');
   const [dlg, setDlg] = useState<Dlg>(null);
-  const [wizard, setWizard] = useState<{ edit: boolean; initial?: Record<string, string>; onSubmit: (v: Record<string, string>) => Promise<void> } | null>(null);
+  const [wizard, setWizard] = useState<{ edit: boolean; initial?: Record<string, string>; ipClashes?: (ip: string) => Promise<string[]>; onSubmit: (v: Record<string, string>) => Promise<void> } | null>(null);
   const [status, setStatus] = useState('');
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [showUsers, setShowUsers] = useState(false);
@@ -58,6 +61,9 @@ export function App() {
   const [showPack, setShowPack] = useState(false);
   const [showAudit, setShowAudit] = useState(false);
   const [showOverview, setShowOverview] = useState(false);
+  const [showImport, setShowImport] = useState(false);
+  const [showLabels, setShowLabels] = useState(false);
+  const [showTwoFactor, setShowTwoFactor] = useState(false);
   const [showAccount, setShowAccount] = useState(false);
   const [showConflicts, setShowConflicts] = useState(false);
   const [conflictCount, setConflictCount] = useState(0);
@@ -76,6 +82,13 @@ export function App() {
 
   const loadTree = useCallback(() => me ? api.tree().then(setTree).catch((e) => { if (!expired(e)) setStatus(`${L('msg.error')}: ${e.message}`); }) : Promise.resolve(), [me]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { loadTree(); }, [loadTree]);
+  // A scanned label opens /?device=<id>: select that device as soon as the tree is there.
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get('device');
+    if (!id || tree.length === 0) return;
+    for (const c of tree) for (const st of c.sites) for (const p of st.panels) for (const e of p.equipment)
+      if (e.id === id) { setSel({ kind: 'equipment', id, clientId: c.id, siteId: st.id, panelId: p.id }); history.replaceState(null, '', location.pathname); return; }
+  }, [tree]);
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
 
   useEffect(() => {
@@ -112,7 +125,7 @@ export function App() {
     for (const k of Object.keys(body)) if (body[k] === '') body[k] = null;
     return body;
   };
-  const newEquipment = () => needSel(['panel', 'equipment']) && setWizard({ edit: false, onSubmit: async (v) => { await api.createEquipment(sel!.panelId ?? sel!.id, toBody(v)); await loadTree(); setWizard(null); } });
+  const newEquipment = () => needSel(['panel', 'equipment']) && setWizard({ edit: false, ipClashes: (ip) => api.ipCheck(sel!.panelId ?? sel!.id, ip).then((r) => r.map((x) => x.name)), onSubmit: async (v) => { await api.createEquipment(sel!.panelId ?? sel!.id, toBody(v)); await loadTree(); setWizard(null); } });
   const nameInTree = (s: Sel): string => {
     for (const c of tree) {
       if (s.kind === 'client' && c.id === s.id) return c.name;
@@ -137,6 +150,7 @@ export function App() {
       const keys = ['manufacturer', 'model', 'catalogNumber', 'serialNumber', 'firmware', 'ipAddress', 'subnetMask', 'gateway', 'vlan', 'requiredSoftware', 'requiredSoftwareVersion', 'notes'];
       setWizard({
         edit: true,
+        ipClashes: (ip) => api.ipCheck(sel.panelId ?? '', ip, eq.id).then((r) => r.map((x) => x.name)),
         initial: Object.fromEntries([['name', eq.name], ['type', eq.type], ...keys.map((k) => [k, String((eq as unknown as Record<string, unknown>)[k] ?? '')])]),
         onSubmit: async (v) => { await api.editEquipment(sel.id, toBody(v)); await loadTree(); setEq(await api.equipment(sel.id)); setStatus(L('msg.saved')); setWizard(null); },
       });
@@ -222,6 +236,10 @@ export function App() {
       setDlg(null); await refreshVersions(); countUnread();
     },
   });
+  const setReference = (v: Version) => open({
+    title: L('ref.title').replace('{v}', String(v.number)), fields: [reasonField],
+    onSubmit: async (f) => { await api.setReference(item!.id, v.id, f.reason); setDlg(null); await reloadItem(); },
+  });
   const download = () => { const v = versions[0]; if (v) location.href = api.downloadUrl(v.id); };
 
   // Filter box above the tree: keeps the nodes whose name matches, with their parents; a matching parent keeps all its children.
@@ -255,6 +273,10 @@ export function App() {
           <MenuSep />
           <MenuItem onClick={() => upload()} disabled={!canUpload}>{L('tb.upload')}</MenuItem>
           <MenuItem onClick={download} disabled={!versions.length}>{L('tb.download')}</MenuItem>
+          <MenuSep />
+          <MenuItem onClick={() => setShowImport(true)} disabled={!canWrite || !sel?.panelId && sel?.kind !== 'panel'}>{L('im.tool')}</MenuItem>
+          <MenuItem onClick={() => setShowLabels(true)} disabled={!sel?.panelId && sel?.kind !== 'panel'}>{L('lb.tool')}</MenuItem>
+          <MenuItem onClick={() => sel?.kind === 'equipment' && window.open(api.reportUrl(sel.id, locale), '_blank', 'noopener')} disabled={sel?.kind !== 'equipment'}>{L('rp.tool')}</MenuItem>
           <MenuSep />
           <MenuItem onClick={() => setShowPack(true)}>{L('pk.tool')}</MenuItem>
           {me?.role === 'Admin' && <MenuItem onClick={() => setShowBackups(true)}>{L('bk.tool')}</MenuItem>}
@@ -290,6 +312,7 @@ export function App() {
         <button className="link" onClick={() => setShowNotes(true)}>{L('nt.tool')}{unread > 0 ? ` (${unread})` : ''}</button>
         {conflictCount > 0 && <button className="link" onClick={() => setShowConflicts(true)}>{L('cf.tool')} ({conflictCount})</button>}
         <button className="link" onClick={() => setShowAccount(true)}>{L('pw.tool')}</button>
+        <button className="link" onClick={() => setShowTwoFactor(true)}>{L('tf.tool')}</button>
         <button className="link" onClick={() => run(api.logout(), () => { setMe(null); setTree([]); setSel(null); })}>{L('auth.signOut')}</button>
         <button className="link" onClick={() => setDark(!dark)} aria-label="theme">{dark ? '☀' : '☾'}</button>
         <select aria-label={L('lang.label')} value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
@@ -348,7 +371,7 @@ export function App() {
                 <tbody>
                   {items.map((i) => (
                     <tr key={i.id} className={item?.id === i.id ? 'sel' : ''} onClick={() => setItem(i)}>
-                      <td>{i.name}</td><td>{i.id === item?.id && versions[0] ? `v${versions[0].number}` : ''}</td><td>{lockText(i)}</td>
+                      <td>{i.name}{i.referenceVersionId && i.referenceVersionId !== i.currentVersionId && <span className="badge st-stale" title={L('ref.hint')}> ⚠ {L('ref.out')}</span>}</td><td>{i.id === item?.id && versions[0] ? `v${versions[0].number}` : ''}</td><td>{lockText(i)}</td>
                     </tr>))}
                 </tbody>
               </table>
@@ -370,12 +393,12 @@ export function App() {
                 <tbody>
                   {versions.map((v) => (
                     <tr key={v.id}>
-                      <td>v{v.number}</td><td>{v.originalName}</td>
+                      <td>v{v.number}{item?.referenceVersionId === v.id && <span title={L('ref.hint')}> ★ {L('ref.is')}</span>}</td><td>{v.originalName}</td>
                       <td><select value={stateOf(v)} disabled={!canWrite} onChange={(e) => changeState(v, e.target.value)}>
                         {stateOrder.map((s) => <option key={s} value={s} disabled={s !== stateOf(v) && (s === 'draft' || s === 'inreview' ? !canWrite : !canApprove)}>{L(`state.${s}`)}</option>)}</select></td>
                       <td>{v.authorName ?? ''}</td><td>{new Date(v.createdAt).toLocaleString(locale)}</td><td>{fmtSize(v.sizeBytes)}</td><td>{v.comment}</td>
                       <td title={v.sha256}><code>{v.sha256.slice(0, 12)}…</code></td>
-                      <td><a href={api.downloadUrl(v.id)}>{L('tb.download')}</a> · <button className="link" onClick={() => setCommentsFor(v)}>{L('vs.comments')}</button>{versions.length > 1 && <> · <button className="link" onClick={() => setDiffFrom(v.id)}>{L('cmp.pick')}</button></>}{v.manifestJson && <> · <button className="link" onClick={() => setManifestFor(v.id)}>{L('mf.view')}</button></>}</td>
+                      <td><a href={api.downloadUrl(v.id)}>{L('tb.download')}</a> · <button className="link" onClick={() => setCommentsFor(v)}>{L('vs.comments')}</button>{canApprove && item && item.referenceVersionId !== v.id && <> · <button className="link" onClick={() => setReference(v)}>{L('ref.set')}</button></>}{versions.length > 1 && <> · <button className="link" onClick={() => setDiffFrom(v.id)}>{L('cmp.pick')}</button></>}{v.manifestJson && <> · <button className="link" onClick={() => setManifestFor(v.id)}>{L('mf.view')}</button></>}</td>
                     </tr>))}
                 </tbody>
               </table>) : <p className="hint">{L('msg.selectItem')}</p>)}
@@ -394,6 +417,9 @@ export function App() {
       {commentsFor && <VersionComments versionId={commentsFor.id} number={commentsFor.number} locale={locale} canWrite={canWrite} onClose={() => setCommentsFor(null)} />}
       {diffFrom && <DiffView versions={versions} initialA={diffFrom} locale={locale} onClose={() => setDiffFrom(null)} />}
       {(showAccount || me?.mustChangePassword) && me && <Account locale={locale} forced={!!me.mustChangePassword} onDone={(m) => { setMe(m); setShowAccount(false); void loadTree(); }} onClose={() => setShowAccount(false)} />}
+      {showImport && sel && (sel.panelId || sel.kind === 'panel') && <ImportDevices locale={locale} panelId={sel.panelId ?? sel.id} onDone={() => { setShowImport(false); void loadTree(); }} onClose={() => setShowImport(false)} />}
+      {showLabels && sel && (sel.panelId || sel.kind === 'panel') && <Labels locale={locale} tree={tree} panelId={sel.panelId ?? sel.id} onClose={() => setShowLabels(false)} />}
+      {showTwoFactor && me && <TwoFactor locale={locale} me={me} onChange={setMe} onClose={() => setShowTwoFactor(false)} />}
       {showOverview && <Overview locale={locale} onClose={() => setShowOverview(false)} />}
       {showAudit && <Audit locale={locale} onClose={() => setShowAudit(false)} />}
       {showPack && <Pack locale={locale} onClose={() => setShowPack(false)} onImported={() => { void refreshAfterSync(); }} />}
@@ -404,7 +430,7 @@ export function App() {
       {showBackups && <Backups locale={locale} onClose={() => setShowBackups(false)} onRestored={() => { setShowBackups(false); setMe(null); setTree([]); setSel(null); }} />}
       {manifestFor && <ManifestView versionId={manifestFor} locale={locale} onClose={() => setManifestFor(null)} />}
       {showUsers && <Users locale={locale} clients={tree} onClose={() => setShowUsers(false)} />}
-      {wizard && <DeviceWizard locale={locale} edit={wizard.edit} initial={wizard.initial} onSubmit={wizard.onSubmit} onCancel={() => setWizard(null)} />}
+      {wizard && <DeviceWizard locale={locale} edit={wizard.edit} initial={wizard.initial} ipClashes={wizard.ipClashes} onSubmit={wizard.onSubmit} onCancel={() => setWizard(null)} />}
       {dlg && <Dialog title={dlg.title} fields={dlg.fields} initial={dlg.initial} locale={locale} onCancel={() => setDlg(null)} onSubmit={dlg.onSubmit} />}
     </div>
   );

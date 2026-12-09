@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isIPv4, isMask, makersFor, modelsFor, sameSubnet, softwareFor } from './catalog';
 import { t, type Locale } from './i18n';
 
@@ -10,8 +10,10 @@ const keys = ['name', 'type', 'manufacturer', 'model', 'catalogNumber', 'serialN
  * Step-by-step creation (or edit) of a device. Manufacturer, model and software are drop-down suggestions that also accept free text,
  * so an unlisted product is never blocked. The network step checks the address, the mask and the gateway before the summary.
  */
-export function DeviceWizard({ locale, edit, initial, onSubmit, onCancel }: {
+export function DeviceWizard({ locale, edit, initial, ipClashes, onSubmit, onCancel }: {
   locale: Locale; edit: boolean; initial?: Record<string, string>;
+  /** Devices of the same site that already use this address (asked of the server; the check never blocks the wizard). */
+  ipClashes?: (ip: string) => Promise<string[]>;
   onSubmit: (v: Record<string, string>) => Promise<void>; onCancel: () => void;
 }) {
   const L = (k: string) => t(k, locale);
@@ -19,6 +21,13 @@ export function DeviceWizard({ locale, edit, initial, onSubmit, onCancel }: {
   const [v, setV] = useState<Record<string, string>>(() => ({ type: 'plc', ...Object.fromEntries(keys.map((k) => [k, initial?.[k] ?? ''])), ...(initial?.type ? {} : { type: 'plc' }) }));
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [clash, setClash] = useState<string[]>([]);
+  useEffect(() => {
+    const ip = v.ipAddress.trim();
+    if (!ipClashes || !isIPv4(ip)) { setClash([]); return; }
+    const h = setTimeout(() => { ipClashes(ip).then(setClash).catch(() => setClash([])); }, 300);
+    return () => clearTimeout(h);
+  }, [v.ipAddress, ipClashes]);
   const set = (k: string, val: string) => setV((p) => ({ ...p, [k]: val }));
   const typeLabel = (k: string) => { const s = L(`type.${k}`); return s === `type.${k}` ? k : s; };
 
@@ -83,6 +92,7 @@ export function DeviceWizard({ locale, edit, initial, onSubmit, onCancel }: {
         </>}
         {step === 3 && <>
           {field('ipAddress', L('f.ipAddress'), { hint: '192.168.1.10' })}
+          {clash.length > 0 && <div className="warning" role="status">⚠ {L('wz.ipClash').replace('{names}', clash.join(', '))}</div>}
           {field('subnetMask', L('f.subnetMask'), { list: ['255.255.255.0', '255.255.0.0', '255.255.255.128', '255.255.255.192', '255.255.254.0'] })}
           {field('gateway', L('f.gateway'))}
           {field('vlan', L('f.vlan'), { type: 'number' })}

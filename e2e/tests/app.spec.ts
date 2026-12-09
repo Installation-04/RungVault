@@ -157,3 +157,61 @@ test('backup status window lists and searches devices', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Backup status and search' })).toContainText('PLC-01');
   await page.getByRole('button', { name: 'Close' }).click();
 });
+
+const signIn = async (page: Page, password: string, code?: string) => {
+  await page.goto('/');
+  await fill(page, 'Username', 'admin'); await fill(page, 'Password', password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  if (code) { await fill(page, '6-digit code', code); await page.getByRole('button', { name: 'Sign in' }).click(); }
+};
+
+test('importing devices from a CSV file checks the file first, then creates them; QR labels list them', async ({ page }) => {
+  await signIn(page, CHANGED);
+  await page.getByText('Panel P1').click();
+  await page.getByText('File', { exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Import devices (CSV)' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import devices from a CSV file' });
+  await dialog.locator('input[type=file]').setInputFiles({ name: 'bad.csv', mimeType: 'text/csv', buffer: Buffer.from('name,ip\nHMI-01,10.0.0.20\nBAD,300.1.1.1\n') });
+  await expect(dialog).toContainText('1 with an error');
+  await expect(dialog.getByRole('button', { name: 'Import', exact: true })).toBeDisabled();
+  await dialog.locator('input[type=file]').setInputFiles({ name: 'ok.csv', mimeType: 'text/csv', buffer: Buffer.from('name;type;ip\nHMI-01;hmi;10.0.0.20\nDrive-01;drive;10.0.0.10\n') });
+  await expect(dialog).toContainText('2 devices in the file');
+  await expect(dialog).toContainText('already used in the site'); // 10.0.0.10 belongs to PLC-01
+  await dialog.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('HMI-01')).toBeVisible();
+  await expect(page.getByText('Drive-01')).toBeVisible();
+
+  await page.getByText('File', { exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Print QR labels' }).click();
+  const labels = page.getByRole('dialog', { name: 'QR labels' });
+  await expect(labels.getByRole('img')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Close' }).click();
+});
+
+test('two-step verification: enrolling makes the next sign-in ask for a code', async ({ page }) => {
+  const { createHmac } = await import('node:crypto');
+  const totp = (secret: string, offset = 0) => {
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0, value = 0; const bytes: number[] = [];
+    for (const ch of secret) { value = (value << 5) | alphabet.indexOf(ch); bits += 5; if (bits >= 8) { bytes.push((value >>> (bits - 8)) & 255); bits -= 8; } }
+    const counter = Buffer.alloc(8); counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + offset));
+    const h = createHmac('sha1', Buffer.from(bytes)).update(counter).digest(); const o = h[h.length - 1] & 15;
+    const n = ((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
+    return String(n % 1_000_000).padStart(6, '0');
+  };
+  await signIn(page, CHANGED);
+  await page.getByRole('button', { name: 'Two-step' }).click();
+  await page.getByRole('button', { name: 'Turn on' }).click();
+  const secret = (await page.locator('code').first().innerText()).trim();
+  await fill(page, '6-digit code', totp(secret));
+  await page.getByRole('button', { name: 'Confirm and turn on' }).click();
+  await expect(page.getByText('Two-step verification is on')).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+
+  await signIn(page, CHANGED); // password only: the form now asks for the code
+  await expect(page.getByLabel('6-digit code')).toBeVisible();
+  await fill(page, '6-digit code', totp(secret, 1)); // the next step: the enrolment code is already spent
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+});

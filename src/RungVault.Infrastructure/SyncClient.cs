@@ -33,7 +33,7 @@ public sealed class SyncClient(RungVaultDb db, IBlobStore blobs, ISecretProtecto
 
     // ---------- Connection ----------
 
-    public async Task ConnectAsync(string serverUrl, string username, string password, string deviceName, bool allowInsecure = false, CancellationToken ct = default)
+    public async Task ConnectAsync(string serverUrl, string username, string password, string deviceName, bool allowInsecure = false, string? totp = null, CancellationToken ct = default)
     {
         if (!IsAllowedUrl(serverUrl, allowInsecure))
             throw new SyncException("https_required", "The server address must use HTTPS.");
@@ -45,7 +45,8 @@ public sealed class SyncClient(RungVaultDb db, IBlobStore blobs, ISecretProtecto
         if (proto != SyncModel.Protocol)
             throw new SyncException("sync_incompatible", $"The server uses synchronization protocol {proto}; this application uses {SyncModel.Protocol}. Update the older side.");
 
-        var reg = await SendRawAsync(HttpMethod.Post, "api/sync/v1/devices", JsonContent.Create(new { username, password, deviceName }), null, ct);
+        var reg = await SendRawAsync(HttpMethod.Post, "api/sync/v1/devices", JsonContent.Create(new { username, password, deviceName, totp }), null, ct);
+        if (reg.StatusCode == HttpStatusCode.Unauthorized && (await reg.Content.ReadAsStringAsync(ct)).Contains("totp_required")) throw new SyncException("totp_required", "This account uses a second factor: enter the code.");
         if (reg.StatusCode == HttpStatusCode.Unauthorized) throw new SyncException("bad_credentials", "Wrong user name or password.");
         if (reg.StatusCode == HttpStatusCode.TooManyRequests) throw new SyncException("locked_out", "Too many attempts; try again later.");
         await EnsureOkAsync(reg);
