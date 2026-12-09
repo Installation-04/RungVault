@@ -331,6 +331,37 @@ public sealed class AttachmentTests : IDisposable
     }
 
     [Fact]
+    public async Task A_photo_can_be_linked_to_a_version_of_a_program_of_the_same_device_only()
+    {
+        var admin = await _app.AdminAsync();
+        var (_, item) = await TestApp.BuildAsync(admin);
+        (await TestApp.UploadAsync(admin, item, "one")).EnsureSuccessStatusCode();
+        var v = (await admin.GetFromJsonAsync<JsonElement>($"/api/items/{item}/versions"))[0].GetProperty("id").GetGuid();
+        var eq = await EquipmentOf(admin);
+
+        async Task<HttpResponseMessage> Post(Guid equipment, Guid? version)
+        {
+            var req = new HttpRequestMessage(HttpMethod.Post, $"/api/equipment/{equipment}/attachments") { Content = new ByteArrayContent([1, 2, 3]) };
+            req.Headers.Add("X-File-Name", "panel.jpg");
+            if (version is { } g) req.Headers.Add("X-Version-Id", g.ToString());
+            return await admin.SendAsync(req);
+        }
+        Assert.Equal(HttpStatusCode.Created, (await Post(eq, v)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await Post(eq, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Post(eq, Guid.NewGuid())).StatusCode);
+
+        var (_, other) = await TestApp.BuildAsync(admin, "Customer B");
+        (await TestApp.UploadAsync(admin, other, "zzz")).EnsureSuccessStatusCode();
+        var foreign = (await admin.GetFromJsonAsync<JsonElement>($"/api/items/{other}/versions"))[0].GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.NotFound, (await Post(eq, foreign)).StatusCode); // a version of another device
+
+        var list = await admin.GetFromJsonAsync<JsonElement>($"/api/equipment/{eq}/attachments");
+        var linked = list.EnumerateArray().Single(a => a.GetProperty("versionId").ValueKind == JsonValueKind.String);
+        Assert.Equal(v, linked.GetProperty("versionId").GetGuid());
+        Assert.Equal("Line1.ACD v1", linked.GetProperty("versionLabel").GetString());
+    }
+
+    [Fact]
     public async Task Photos_show_inline_everything_else_is_a_forced_download()
     {
         var admin = await _app.AdminAsync(); await TestApp.BuildAsync(admin);

@@ -417,7 +417,7 @@ export function App() {
                     </tr>))}
                 </tbody>
               </table>) : <p className="hint">{L('msg.selectItem')}</p>)}
-            {tab === 'tab.documents' && <Documents equipmentId={sel?.kind === 'equipment' ? sel.id : null} locale={locale} canWrite={canWrite} onError={(m) => setStatus(`${L('msg.error')}: ${m}`)} />}
+            {tab === 'tab.documents' && <Documents equipmentId={sel?.kind === 'equipment' ? sel.id : null} locale={locale} canWrite={canWrite} linkable={item ? versions.map((v) => ({ id: v.id, label: `${item.name} v${v.number}` })) : []} onError={(m) => setStatus(`${L('msg.error')}: ${m}`)} />}
             {tab === 'tab.audit' && (item ? (
               <table>
                 <thead><tr><th>{L('audit.when')}</th><th>{L('audit.who')}</th><th>{L('audit.action')}</th><th>{L('audit.details')}</th></tr></thead>

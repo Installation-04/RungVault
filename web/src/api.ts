@@ -8,7 +8,7 @@ export interface TreeEquipment { id: string; name: string; type: string }
 export interface TreePanel { id: string; name: string; equipment: TreeEquipment[] }
 export interface TreeSite { id: string; name: string; panels: TreePanel[] }
 export interface TreeClient { id: string; name: string; sites: TreeSite[] }
-export interface Attachment { id: string; kind: 'photo' | 'document'; originalName: string; mediaType: string; sizeBytes: number; createdAt: string }
+export interface Attachment { id: string; kind: 'photo' | 'document'; originalName: string; mediaType: string; sizeBytes: number; createdAt: string; versionId?: string | null; versionLabel?: string | null }
 export interface ManifestEntry { path: string; size: number; sha256: string }
 export interface Manifest { count: number; totalSize: number; entries: ManifestEntry[] }
 export interface ConnStatus { connected: boolean; serverUrl: string | null; deviceId: string | null; lastSyncAt: string | null; pendingChanges: number; scope: string[] }
@@ -180,7 +180,7 @@ export const api = {
   createEquipment: (panel: string, body: Record<string, unknown>) => fetch(`/api/panels/${panel}/equipment`, json(body)).then(ok<{ id: string }>),
   createItem: (eq: string, name: string, kind: string) => fetch(`/api/equipment/${eq}/items`, json({ name, kind })).then(ok<{ id: string }>),
   attachments: (eq: string) => fetch(`/api/equipment/${eq}/attachments`).then(ok<Attachment[]>),
-  addAttachment: (eq: string, file: File) => fetch(`/api/equipment/${eq}/attachments`, { method: 'POST', headers: { 'X-File-Name': encodeURIComponent(file.name) }, body: file }).then(ok<Attachment>),
+  addAttachment: (eq: string, file: File, versionId?: string) => fetch(`/api/equipment/${eq}/attachments`, { method: 'POST', headers: { 'X-File-Name': encodeURIComponent(file.name), ...(versionId ? { 'X-Version-Id': versionId } : {}) }, body: file }).then(ok<Attachment>),
   deleteAttachment: (id: string) => fetch(`/api/attachments/${id}`, { method: 'DELETE' }).then(ok<void>),
   attachmentUrl: (id: string, inline = false) => `/api/attachments/${id}/download${inline ? '?inline=true' : ''}`,
   manifest: (version: string) => fetch(`/api/versions/${version}/manifest`).then(ok<Manifest>),

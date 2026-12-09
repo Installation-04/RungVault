@@ -568,7 +568,11 @@ public static class Endpoints
         api.MapGet("/equipment/{id:guid}/attachments", async (Guid id, Authz z, RungVaultDb db) =>
         {
             if (await z.CheckAsync(Need.Read, await z.ClientOfEquipment(id), true) is { } deny) return deny;
-            return Results.Ok(await db.Attachments.Where(a => a.EquipmentId == id).OrderByDescending(a => a.Id).ToListAsync());
+            var list = await db.Attachments.Where(a => a.EquipmentId == id).OrderByDescending(a => a.Id).ToListAsync();
+            var vIds = list.Where(a => a.VersionId != null).Select(a => a.VersionId!.Value).Distinct().ToList();
+            var labels = (await (from v in db.Versions join i in db.Items on v.ItemId equals i.Id where vIds.Contains(v.Id) select new { v.Id, v.Number, i.Name }).ToListAsync())
+                .ToDictionary(x => x.Id, x => $"{x.Name} v{x.Number}");
+            return Results.Ok(list.Select(a => new { a.Id, a.EquipmentId, a.Kind, a.OriginalName, a.MediaType, a.SizeBytes, a.AuthorId, a.VersionId, VersionLabel = a.VersionId is { } g ? labels.GetValueOrDefault(g) : null, a.CreatedAt }));
         });
         // Raw body. Headers: X-File-Name (URL-encoded). The kind (photo or document) is derived from the file type.
         api.MapPost("/equipment/{id:guid}/attachments", async (Guid id, HttpRequest req, Authz z, IBlobStore blobs, RungVaultDb db, AuditService audit) =>
@@ -578,12 +582,20 @@ public static class Endpoints
             var name = Path.GetFileName(Uri.UnescapeDataString(req.Headers["X-File-Name"].ToString()).Replace('\\', '/'));
             if (string.IsNullOrWhiteSpace(name)) return Results.BadRequest("X-File-Name required");
             var (kind, mediaType) = ClassifyAttachment(name);
+            // Optional link to a version of one of this device's programs; a version of anything else is refused.
+            Guid? versionId = null;
+            if (Guid.TryParse(req.Headers["X-Version-Id"].ToString(), out var vg))
+            {
+                var ok = await (from v in db.Versions join i in db.Items on v.ItemId equals i.Id where v.Id == vg && i.EquipmentId == id select v.Id).AnyAsync();
+                if (!ok) return Results.NotFound();
+                versionId = vg;
+            }
             var sha = await blobs.PutAsync(req.Body);
             long size; await using (var st = await blobs.OpenReadAsync(sha)) size = st.Length;
             var user = (await z.UserAsync())!;
-            var a = new EquipmentAttachment { EquipmentId = id, Kind = kind, Sha256 = sha, OriginalName = name, MediaType = mediaType, SizeBytes = size, AuthorId = user.Id };
+            var a = new EquipmentAttachment { EquipmentId = id, Kind = kind, Sha256 = sha, OriginalName = name, MediaType = mediaType, SizeBytes = size, AuthorId = user.Id, VersionId = versionId };
             db.Attachments.Add(a); await db.SaveChangesAsync();
-            await audit.LogAsync(user, "attachment.add", "equipment", id, cid, $"{kind}: {name}");
+            await audit.LogAsync(user, "attachment.add", "equipment", id, cid, versionId is null ? $"{kind}: {name}" : $"{kind}: {name} (version {versionId})");
             return Results.Created($"/api/attachments/{a.Id}", a);
         }).DisableAntiforgery();
         // Photos in raster formats are shown inline; everything else is a download. Nothing is ever executed or rendered as HTML.

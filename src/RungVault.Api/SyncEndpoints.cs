@@ -296,7 +296,7 @@ public static partial class SyncEndpoints
                 if (string.IsNullOrWhiteSpace(name)) return R("invalid");
                 var (kind, media) = Endpoints.ClassifyAttachment(name);
                 long asize; await using (var st = await blobs.OpenReadAsync(a.Sha256, ct)) asize = st.Length;
-                db.Attachments.Add(new EquipmentAttachment { Id = a.Id, EquipmentId = a.EquipmentId, Kind = kind, Sha256 = a.Sha256, OriginalName = name, MediaType = media, SizeBytes = asize, AuthorId = user.Id, CreatedAt = a.CreatedAt });
+                db.Attachments.Add(new EquipmentAttachment { Id = a.Id, EquipmentId = a.EquipmentId, Kind = kind, Sha256 = a.Sha256, OriginalName = name, MediaType = media, SizeBytes = asize, AuthorId = user.Id, VersionId = a.VersionId, CreatedAt = a.CreatedAt });
                 break;
             case ReviewComment rc:
                 if (await z.ClientOfVersion(rc.VersionId) is not { } rcc) return R("parent_missing");

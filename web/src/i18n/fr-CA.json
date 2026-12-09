@@ -499,5 +499,9 @@
   "cp.k.duplicateIp": "Adresse IP utilisée deux fois dans le site",
   "cp.k.noIp": "Aucune adresse IP",
   "cp.k.noSerial": "Aucun numéro de série",
-  "cp.k.longLock": "Un programme est réservé depuis trop longtemps"
+  "cp.k.longLock": "Un programme est réservé depuis trop longtemps",
+  "att.linkTo": "Va avec",
+  "att.noLink": "L’appareil seulement",
+  "att.camera": "Prendre une photo",
+  "att.of": "pour"
 }

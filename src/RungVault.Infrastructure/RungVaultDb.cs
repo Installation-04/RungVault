@@ -105,6 +105,7 @@ public sealed class RungVaultDb(DbContextOptions<RungVaultDb> options) : DbConte
             e.Property(x => x.OriginalName).IsRequired().HasMaxLength(500);
             e.Property(x => x.MediaType).IsRequired().HasMaxLength(100);
             e.HasIndex(x => x.EquipmentId);
+            e.HasIndex(x => x.VersionId);
             e.HasQueryFilter(x => x.DeletedAt == null);
         });
         b.Entity<ReviewComment>(e => { e.HasKey(x => x.Id); e.Property(x => x.Text).IsRequired(); e.HasIndex(x => x.VersionId); });

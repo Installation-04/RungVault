@@ -499,5 +499,9 @@
   "cp.k.duplicateIp": "IP address used twice in the site",
   "cp.k.noIp": "No IP address",
   "cp.k.noSerial": "No serial number",
-  "cp.k.longLock": "A program is checked out for too long"
+  "cp.k.longLock": "A program is checked out for too long",
+  "att.linkTo": "Goes with",
+  "att.noLink": "The device only",
+  "att.camera": "Take a photo",
+  "att.of": "for"
 }

@@ -60,6 +60,8 @@ public sealed class EquipmentAttachment : ISoftDeletable
     public required string MediaType { get; init; }
     public required long SizeBytes { get; init; }
     public required Guid AuthorId { get; init; }
+    /// <summary>Optional: the version of a program this photo or document goes with (a panel photo taken during that backup, say).</summary>
+    public Guid? VersionId { get; init; }
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? DeletedAt { get; set; }
 }

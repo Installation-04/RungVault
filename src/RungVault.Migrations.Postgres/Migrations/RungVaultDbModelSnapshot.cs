@@ -348,9 +348,14 @@ namespace RungVault.Migrations.Postgres.Migrations
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
 
+                    b.Property<Guid?>("VersionId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EquipmentId");
+
+                    b.HasIndex("VersionId");
 
                     b.ToTable("Attachments");
                 });
