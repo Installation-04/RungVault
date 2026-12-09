@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -40,5 +41,40 @@ public sealed class InventoryTests : IDisposable
         var v = await _app.LoginAsync("viewer");
         Assert.Equal(0, (await v.GetFromJsonAsync<JsonElement>("/api/inventory")).GetArrayLength());
         Assert.Equal(0, (await v.GetFromJsonAsync<JsonElement>("/api/search?q=plc")).GetProperty("devices").GetArrayLength());
+    }
+}
+
+public sealed class ComplianceTests : IDisposable
+{
+    private readonly TestApp _app = new();
+    public void Dispose() => _app.Dispose();
+
+    [Fact]
+    public async Task Devices_missing_what_an_audit_asks_for_are_listed_and_scoped_to_the_customer()
+    {
+        var admin = await _app.AdminAsync();
+        var (clientA, item) = await TestApp.BuildAsync(admin, "Customer A"); // PLC-01: no IP, no serial
+        (await TestApp.UploadAsync(admin, item, "one")).EnsureSuccessStatusCode();
+        var (clientB, _) = await TestApp.BuildAsync(admin, "Customer B"); // never backed up
+        await _app.NewUserAsync(admin, "tech", "Technician", clientA);
+
+        var r = await admin.GetFromJsonAsync<JsonElement>("/api/compliance");
+        Assert.Equal(2, r.GetProperty("total").GetInt32());
+        Assert.Equal(0, r.GetProperty("compliant").GetInt32());
+        var byClient = r.GetProperty("devices").EnumerateArray().ToDictionary(d => d.GetProperty("client").GetString()!, d => d.GetProperty("issues").EnumerateArray().Select(x => x.GetString()).ToList());
+        Assert.Contains("noReference", byClient["Customer A"]);
+        Assert.Contains("noProduction", byClient["Customer A"]);
+        Assert.Contains("noSerial", byClient["Customer A"]);
+        Assert.DoesNotContain("never", byClient["Customer A"]);
+        Assert.Contains("never", byClient["Customer B"]);
+        Assert.Equal(1, r.GetProperty("counts").GetProperty("never").GetInt32());
+
+        var mine = await (await _app.LoginAsync("tech")).GetFromJsonAsync<JsonElement>("/api/compliance");
+        Assert.Equal(1, mine.GetProperty("total").GetInt32()); // only the customer they can see
+
+        var html = await admin.GetStringAsync("/api/compliance/report?lang=en");
+        Assert.Contains("Compliance report", html);
+        Assert.DoesNotContain("<script>", html);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _app.Factory.CreateClient().GetAsync("/api/compliance")).StatusCode);
     }
 }

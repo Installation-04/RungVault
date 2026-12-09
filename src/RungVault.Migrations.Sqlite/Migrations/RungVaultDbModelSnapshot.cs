@@ -339,9 +339,14 @@ namespace RungVault.Migrations.Sqlite.Migrations
                     b.Property<long>("SizeBytes")
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid?>("VersionId")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EquipmentId");
+
+                    b.HasIndex("VersionId");
 
                     b.ToTable("Attachments");
                 });
@@ -764,6 +769,24 @@ namespace RungVault.Migrations.Sqlite.Migrations
                     b.HasKey("UserId", "ClientId");
 
                     b.ToTable("UserAccess");
+                });
+
+            modelBuilder.Entity("RungVault.Domain.UserSiteAccess", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId", "SiteId");
+
+                    b.HasIndex("ClientId");
+
+                    b.ToTable("UserSiteAccess");
                 });
 
             modelBuilder.Entity("RungVault.Domain.VersionedItem", b =>

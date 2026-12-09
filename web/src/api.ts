@@ -8,7 +8,7 @@ export interface TreeEquipment { id: string; name: string; type: string }
 export interface TreePanel { id: string; name: string; equipment: TreeEquipment[] }
 export interface TreeSite { id: string; name: string; panels: TreePanel[] }
 export interface TreeClient { id: string; name: string; sites: TreeSite[] }
-export interface Attachment { id: string; kind: 'photo' | 'document'; originalName: string; mediaType: string; sizeBytes: number; createdAt: string }
+export interface Attachment { id: string; kind: 'photo' | 'document'; originalName: string; mediaType: string; sizeBytes: number; createdAt: string; versionId?: string | null; versionLabel?: string | null }
 export interface ManifestEntry { path: string; size: number; sha256: string }
 export interface Manifest { count: number; totalSize: number; entries: ManifestEntry[] }
 export interface ConnStatus { connected: boolean; serverUrl: string | null; deviceId: string | null; lastSyncAt: string | null; pendingChanges: number; scope: string[] }
@@ -25,19 +25,21 @@ export interface HandoverRow { id: string; equipmentId: string; equipmentName?: 
 export interface Recipient { id: string; displayName: string; role: string }
 export interface DiffLine { op: string; text: string; a: number | null; b: number | null }
 export interface DiffHunk { aStart: number; bStart: number; lines: DiffLine[] }
-export interface Compare { a: { id: string; number: number }; b: { id: string; number: number }; added: number; removed: number; unchanged: number; identical: boolean; hunks: DiffHunk[] }
+export interface FileChange { path: string; status: 'added' | 'removed' | 'changed'; sizeA?: number | null; sizeB?: number | null }
+export interface Compare { kind?: 'text' | 'archive'; a: { id: string; number: number }; b: { id: string; number: number }; added: number; removed: number; unchanged: number; changed?: number; identical: boolean; hunks: DiffHunk[]; files?: FileChange[] }
 export interface Item {
   id: string; name: string; kind?: string; currentVersionId?: string | null; referenceVersionId?: string | null;
   lockedByUserId?: string | null; lockedByName?: string | null; lockedAt?: string | null; lockConfirmed?: boolean;
 }
+export interface DirectoryTest { enabled: boolean; ok: boolean; steps: { step: string; ok: boolean; detail?: string }[]; role?: string; groups?: string[] }
 export interface Me { id: string; username: string; displayName: string; role: 'Admin' | 'Engineering' | 'Technician' | 'ReadOnly'; mustChangePassword?: boolean; totpEnabled?: boolean; external?: boolean }
-export interface UserRow extends Me { isActive: boolean; clientIds: string[]; email?: string }
+export interface UserRow extends Me { isActive: boolean; clientIds: string[]; siteIds: string[]; email?: string }
 export interface ImportLine { line: number; name: string; errors: string[]; warnings: string[] }
 export interface ImportResult { created: number; failed: number; lines: ImportLine[] }
 export interface IpClash { id: string; name: string; panel: string }
 export interface AuditRow { seq: number; at: string; username: string; action: string; details?: string }
 export interface BackupInfo { name: string; size: number; createdAt: string; encrypted: boolean }
-export interface BackupSchedule { enabled: boolean; timeOfDay: string; keep: number; passwordConfigured: boolean }
+export interface BackupSchedule { enabled: boolean; timeOfDay: string; keep: number; passwordConfigured: boolean; last?: { ok: boolean; at: string; details?: string } | null }
 export interface BackupSummary { createdAt: string; sourceProvider: string; totalRows: number; blobCount: number; blobBytes: number }
 export class HttpError extends Error { constructor(public status: number, msg: string, public code?: string) { super(msg); } }
 export interface Version {
@@ -114,6 +116,7 @@ export const api = {
   recipients: (eq: string) => fetch(`/api/equipment/${eq}/recipients`).then(ok<Recipient[]>),
   createHandover: (eq: string, b: { toUserId: string; note: string; versionIds: string[]; attachmentIds: string[] }) => fetch(`/api/equipment/${eq}/handovers`, json(b)).then(ok<{ id: string }>),
   compare: (a: string, b: string) => fetch(`/api/versions/${a}/compare/${b}`).then(ok<Compare>),
+  compareFile: (a: string, b: string, path: string) => fetch(`/api/versions/${a}/compare/${b}/file?path=${encodeURIComponent(path)}`).then(ok<Compare>),
   clientList: () => fetch('/api/clients').then(ok<ClientRow[]>),
   connStatus: () => fetch('/api/connection/status').then(ok<ConnStatus>),
   connect: (b: { serverUrl: string; username: string; password: string; totp?: string; deviceName: string; allowInsecure: boolean }) => fetch('/api/connection/connect', json(b)).then(ok<ConnStatus>),
@@ -142,18 +145,24 @@ export const api = {
   totpSetup: () => fetch('/api/me/totp/setup', { method: 'POST' }).then(ok<{ secret: string; uri: string }>),
   totpEnable: (code: string) => fetch('/api/me/totp/enable', json({ code })).then(ok<Me>),
   totpDisable: (password: string, code: string) => fetch('/api/me/totp/disable', json({ password, code })).then(ok<Me>),
+  directoryTest: (username: string, password: string) => fetch('/api/directory/test', json({ username: username || undefined, password: password || undefined })).then(ok<DirectoryTest>),
   resetTotp: (user: string) => post(`/api/users/${user}/totp/reset`),
   ipCheck: (panel: string, ip: string, exclude?: string) => fetch(`/api/panels/${panel}/ip-check?ip=${encodeURIComponent(ip)}${exclude ? `&exclude=${exclude}` : ''}`).then(ok<IpClash[]>),
   importDevices: (panel: string, csv: string, dryRun: boolean) =>
     fetch(`/api/panels/${panel}/equipment/import${dryRun ? '?dryRun=true' : ''}`, { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: csv }).then(async (r) => (r.status === 422 ? ((await r.json()) as ImportResult) : ok<ImportResult>(r))),
   setReference: (item: string, versionId: string | null, reason: string) => fetch(`/api/items/${item}/reference`, json({ versionId, reason })).then(ok<void>),
+  restoreSheet: async (version: string, reason: string, lang: string) => {
+    const r = await fetch(`/api/versions/${version}/restore-sheet`, json({ reason, lang }));
+    if (!r.ok) return ok<string>(r);
+    return URL.createObjectURL(await r.blob());
+  },
   reportUrl: (equipment: string, lang: string) => `/api/equipment/${equipment}/report?lang=${encodeURIComponent(lang)}`,
   logout: () => post('/api/logout'),
   updateCheck: () => fetch('/api/update/check').then(ok<UpdateInfo>),
   updateApply: () => fetch('/api/update/apply', { method: 'POST' }).then(ok<{ requested: string }>),
   users: () => fetch('/api/users').then(ok<UserRow[]>),
   createUser: (b: Record<string, unknown>) => fetch('/api/users', json(b)).then(ok<Me>),
-  setAccess: (id: string, clientIds: string[]) => fetch(`/api/users/${id}/access`, json({ clientIds })).then(ok<void>),
+  setAccess: (id: string, clientIds: string[], siteIds: string[]) => fetch(`/api/users/${id}/access`, json({ clientIds, siteIds })).then(ok<void>),
   changePassword: (current: string, newPassword: string) => fetch('/api/me/password', json({ current, newPassword })).then(ok<Me>),
   resetPassword: (id: string, password: string) => fetch(`/api/users/${id}/password`, json({ password })).then(ok<void>),
   setActive: (id: string, active: boolean) => fetch(`/api/users/${id}/active`, json({ active })).then(ok<void>),
@@ -171,7 +180,7 @@ export const api = {
   createEquipment: (panel: string, body: Record<string, unknown>) => fetch(`/api/panels/${panel}/equipment`, json(body)).then(ok<{ id: string }>),
   createItem: (eq: string, name: string, kind: string) => fetch(`/api/equipment/${eq}/items`, json({ name, kind })).then(ok<{ id: string }>),
   attachments: (eq: string) => fetch(`/api/equipment/${eq}/attachments`).then(ok<Attachment[]>),
-  addAttachment: (eq: string, file: File) => fetch(`/api/equipment/${eq}/attachments`, { method: 'POST', headers: { 'X-File-Name': encodeURIComponent(file.name) }, body: file }).then(ok<Attachment>),
+  addAttachment: (eq: string, file: File, versionId?: string, operationId?: string) => fetch(`/api/equipment/${eq}/attachments`, { method: 'POST', headers: { 'X-File-Name': encodeURIComponent(file.name), ...(versionId ? { 'X-Version-Id': versionId } : {}), ...(operationId ? { 'X-Operation-Id': operationId } : {}) }, body: file }).then(ok<Attachment>),
   deleteAttachment: (id: string) => fetch(`/api/attachments/${id}`, { method: 'DELETE' }).then(ok<void>),
   attachmentUrl: (id: string, inline = false) => `/api/attachments/${id}/download${inline ? '?inline=true' : ''}`,
   manifest: (version: string) => fetch(`/api/versions/${version}/manifest`).then(ok<Manifest>),
@@ -239,6 +248,11 @@ export interface InventoryRow {
   id: string; name: string; type: string; manufacturer: string | null; model: string | null; serialNumber: string | null; firmware: string | null; ipAddress: string | null;
   client: string; site: string; panel: string; items: number; lastBackup: string | null; status: 'fresh' | 'stale' | 'never'; duplicateIp: boolean; outOfReference: number;
 }
+export interface ComplianceResult { total: number; compliant: number; counts: Record<string, number>; devices: { id: string; name: string; client: string; site: string; panel: string; issues: string[] }[]; staleDays: number; lockDays: number }
+export const complianceApi = {
+  get: (stale: number) => fetch(`/api/compliance?staleDays=${stale}`).then(ok<ComplianceResult>),
+  reportUrl: (stale: number, lang: string) => `/api/compliance/report?staleDays=${stale}&lang=${encodeURIComponent(lang)}`,
+};
 export const overviewApi = {
   inventory: (days: number) => fetch(`/api/inventory?staleDays=${days}`).then(ok<InventoryRow[]>),
   csvUrl: (days: number) => `/api/inventory.csv?staleDays=${days}`,

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { isIPv4, isMask, makersFor, modelsFor, sameSubnet, softwareFor } from './catalog';
 import { t, type Locale } from './i18n';
 
-const types = ['plc', 'hmi', 'drive', 'managed_switch', 'other'];
+const types = ['plc', 'hmi', 'drive', 'instrument', 'managed_switch', 'other'];
 const steps = ['wz.step.identity', 'wz.step.make', 'wz.step.software', 'wz.step.network', 'wz.step.review'] as const;
 const keys = ['name', 'type', 'manufacturer', 'model', 'catalogNumber', 'serialNumber', 'firmware', 'requiredSoftware', 'requiredSoftwareVersion', 'ipAddress', 'subnetMask', 'gateway', 'vlan', 'notes'] as const;
 

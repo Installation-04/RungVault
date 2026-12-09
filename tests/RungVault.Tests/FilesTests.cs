@@ -244,6 +244,41 @@ public sealed class ProjectFolderTests : IDisposable
     }
 
     [Fact]
+    public async Task Two_versions_of_a_project_folder_list_the_files_that_differ_and_compare_one_file()
+    {
+        var admin = await _app.AdminAsync();
+        await TestApp.BuildAsync(admin);
+        var site = (await admin.GetFromJsonAsync<JsonElement>("/api/tree"))[0].GetProperty("sites")[0];
+        var eq = site.GetProperty("panels")[0].GetProperty("equipment")[0].GetProperty("id").GetGuid();
+        var folder = await TestApp.PostIdAsync(admin, $"/api/equipment/{eq}/items", new { name = "Project", kind = "folder" });
+        async Task Up(byte[] zip, string comment)
+        {
+            var req = new HttpRequestMessage(HttpMethod.Post, $"/api/items/{folder}/versions") { Content = new ByteArrayContent(zip) };
+            req.Headers.Add("X-File-Name", "Project.zip"); req.Headers.Add("X-Comment", comment);
+            (await admin.SendAsync(req)).EnsureSuccessStatusCode();
+        }
+        await Up(MakeZip(("P/main.txt", "a\nb\nc\n"), ("P/io.cfg", "same"), ("P/old.txt", "gone")), "one");
+        await Up(MakeZip(("P/main.txt", "a\nB\nc\n"), ("P/io.cfg", "same"), ("P/new.bin", "x")), "two");
+        var vs = (await admin.GetFromJsonAsync<JsonElement>($"/api/items/{folder}/versions")).EnumerateArray().OrderBy(v => v.GetProperty("number").GetInt32()).ToList();
+        var (a, b) = (vs[0].GetProperty("id").GetGuid(), vs[1].GetProperty("id").GetGuid());
+
+        var r = await admin.GetFromJsonAsync<JsonElement>($"/api/versions/{a}/compare/{b}");
+        Assert.Equal("archive", r.GetProperty("kind").GetString());
+        Assert.Equal(1, r.GetProperty("added").GetInt32());
+        Assert.Equal(1, r.GetProperty("removed").GetInt32());
+        Assert.Equal(1, r.GetProperty("changed").GetInt32());
+        Assert.Equal(1, r.GetProperty("unchanged").GetInt32());
+        var files = r.GetProperty("files").EnumerateArray().ToDictionary(f => f.GetProperty("path").GetString()!, f => f.GetProperty("status").GetString());
+        Assert.Equal("changed", files["P/main.txt"]); Assert.Equal("removed", files["P/old.txt"]); Assert.Equal("added", files["P/new.bin"]);
+
+        var one = await admin.GetFromJsonAsync<JsonElement>($"/api/versions/{a}/compare/{b}/file?path=P/main.txt");
+        Assert.Equal(1, one.GetProperty("added").GetInt32()); Assert.Equal(1, one.GetProperty("removed").GetInt32());
+        var added = await admin.GetFromJsonAsync<JsonElement>($"/api/versions/{a}/compare/{b}/file?path=P/new.bin");
+        Assert.Equal(1, added.GetProperty("added").GetInt32()); // absent on one side reads as empty
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/versions/{a}/compare/{Guid.NewGuid()}/file?path=P/main.txt")).StatusCode);
+    }
+
+    [Fact]
     public async Task A_project_folder_item_stores_the_zip_and_its_manifest()
     {
         var admin = await _app.AdminAsync();
@@ -293,6 +328,57 @@ public sealed class AttachmentTests : IDisposable
         req.Headers.Add("X-File-Name", Uri.EscapeDataString(name));
         var r = await http.SendAsync(req); r.EnsureSuccessStatusCode();
         return await r.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
+    [Fact]
+    public async Task A_photo_can_be_linked_to_a_version_of_a_program_of_the_same_device_only()
+    {
+        var admin = await _app.AdminAsync();
+        var (_, item) = await TestApp.BuildAsync(admin);
+        (await TestApp.UploadAsync(admin, item, "one")).EnsureSuccessStatusCode();
+        var v = (await admin.GetFromJsonAsync<JsonElement>($"/api/items/{item}/versions"))[0].GetProperty("id").GetGuid();
+        var eq = await EquipmentOf(admin);
+
+        async Task<HttpResponseMessage> Post(Guid equipment, Guid? version)
+        {
+            var req = new HttpRequestMessage(HttpMethod.Post, $"/api/equipment/{equipment}/attachments") { Content = new ByteArrayContent([1, 2, 3]) };
+            req.Headers.Add("X-File-Name", "panel.jpg");
+            if (version is { } g) req.Headers.Add("X-Version-Id", g.ToString());
+            return await admin.SendAsync(req);
+        }
+        Assert.Equal(HttpStatusCode.Created, (await Post(eq, v)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await Post(eq, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Post(eq, Guid.NewGuid())).StatusCode);
+
+        var (_, other) = await TestApp.BuildAsync(admin, "Customer B");
+        (await TestApp.UploadAsync(admin, other, "zzz")).EnsureSuccessStatusCode();
+        var foreign = (await admin.GetFromJsonAsync<JsonElement>($"/api/items/{other}/versions"))[0].GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.NotFound, (await Post(eq, foreign)).StatusCode); // a version of another device
+
+        var list = await admin.GetFromJsonAsync<JsonElement>($"/api/equipment/{eq}/attachments");
+        var linked = list.EnumerateArray().Single(a => a.GetProperty("versionId").ValueKind == JsonValueKind.String);
+        Assert.Equal(v, linked.GetProperty("versionId").GetGuid());
+        Assert.Equal("Line1.ACD v1", linked.GetProperty("versionLabel").GetString());
+    }
+
+    [Fact]
+    public async Task Sending_the_same_photo_twice_with_the_same_operation_id_stores_it_once()
+    {
+        var admin = await _app.AdminAsync();
+        await TestApp.BuildAsync(admin);
+        var eq = await EquipmentOf(admin);
+        var op = Guid.NewGuid();
+        async Task<HttpResponseMessage> Post()
+        {
+            var req = new HttpRequestMessage(HttpMethod.Post, $"/api/equipment/{eq}/attachments") { Content = new ByteArrayContent([9, 9, 9]) };
+            req.Headers.Add("X-File-Name", "retry.jpg"); req.Headers.Add("X-Operation-Id", op.ToString());
+            return await admin.SendAsync(req);
+        }
+        var first = await Post(); var second = await Post();
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        Assert.Equal((await first.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid(), (await second.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
+        Assert.Equal(1, (await admin.GetFromJsonAsync<JsonElement>($"/api/equipment/{eq}/attachments")).GetArrayLength());
     }
 
     [Fact]

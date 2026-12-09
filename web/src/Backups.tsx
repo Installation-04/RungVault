@@ -93,6 +93,7 @@ export function Backups({ locale, onClose, onRestored }: { locale: Locale; onClo
             <label className="inline">{L('bk.schedTime')} <input type="time" value={sched.timeOfDay} onChange={(e) => setSched({ ...sched, timeOfDay: e.target.value })} /></label>{' '}
             <label className="inline">{L('bk.schedKeep')} <input type="number" min={1} max={365} value={sched.keep} onChange={(e) => setSched({ ...sched, keep: Number(e.target.value) })} style={{ width: 70 }} /></label>{' '}
             <button onClick={saveSched}>{L('bk.schedSave')}</button>
+            {sched.last && <p className={sched.last.ok ? 'hint' : 'error'} role={sched.last.ok ? 'status' : 'alert'}>{L(sched.last.ok ? 'bk.lastOk' : 'bk.lastFail').replace('{date}', new Date(sched.last.at).toLocaleString(locale))}{sched.last.ok ? '' : ` ${sched.last.details ?? ''}`}</p>}
             <p className="hint">{sched.passwordConfigured ? L('bk.schedPwSet') : L('bk.schedPwNone')} {L('bk.schedRunning')}</p>
           </fieldset>
         )}

@@ -35,6 +35,13 @@ The first successful sign-in creates the person's account; the role follows the 
 
 Environment variable form: `RungVault__Ldap__Host=ldap.example.test`.
 
+**Test the settings:** in **Users**, **Test the directory** walks through connection, secure channel, sign-in, lookup and role, and shows which step fails (leave the name and password empty to test only the connection). It reads only and never shows or keeps the password.
+
+**What was tested against a real directory:** the directory client is run against an OpenLDAP server in the automated tests (clear text on a local port: good and wrong passwords, unknown names, empty password, special characters, groups read from `memberOf`, role mapping, unreachable server). Not yet tested against a real Active Directory, nor over LDAPS or STARTTLS with a company certificate: try **Test the directory** with your own settings first.
+
+## Access limited to some sites
+An administrator gives a person access to a customer in **Users**; for a customer with several sites, **All sites** can be narrowed to **Some sites only**. A person limited this way sees only those sites and everything below them (devices, programs, versions, photos, reports, search, inventory and compliance); anything else reads as missing. Whole-customer features (connected-mode synchronization and transfer packages) are not available for a customer a person sees only in part. A site that person creates stays visible to them.
+
 ## Also in place
 Device tokens for synchronization (hashed on the server, revocable, limited offline time), password change and administrator reset (other sessions end), per-customer access with out-of-scope data reading as missing, and archive checks for project folders (path, symlink, nesting, ratio and size limits).
 

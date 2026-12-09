@@ -56,6 +56,14 @@ public static class ZipSafety
 
     public static string ToJson(ProjectManifest m) => JsonSerializer.Serialize(m, JsonOpts);
 
+    public static ProjectManifest? FromJson(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try { return JsonSerializer.Deserialize<ProjectManifest>(json, JsonOpts); } catch (JsonException) { return null; }
+    }
+
+    internal static bool SameEntry(string raw, string normalized) => raw.Replace('\\', '/') == normalized;
+
     internal static string NormalizePath(string raw, ZipLimits limits)
     {
         var p = raw.Replace('\\', '/');
@@ -96,5 +104,39 @@ public static class ZipSafety
         catch (InvalidDataException) { throw new UnsafeArchiveException($"Entry cannot be read (corrupted or encrypted): {path}"); }
         catch (NotSupportedException) { throw new UnsafeArchiveException($"Unsupported compression in entry: {path}"); }
         return (Convert.ToHexStringLower(h.GetHashAndReset()), read);
+    }
+}
+
+public sealed record ArchiveFileChange(string Path, string Status, long? SizeA, long? SizeB);
+
+/// <summary>Compares two project folders (ZIP versions) from their manifests: which files were added, removed or changed. Nothing is extracted to disk.</summary>
+public static class ArchiveDiff
+{
+    public static List<ArchiveFileChange> Compare(ProjectManifest a, ProjectManifest b)
+    {
+        var ea = a.Entries.ToDictionary(e => e.Path, StringComparer.Ordinal);
+        var eb = b.Entries.ToDictionary(e => e.Path, StringComparer.Ordinal);
+        var all = new List<ArchiveFileChange>();
+        foreach (var p in ea.Keys.Union(eb.Keys).OrderBy(x => x, StringComparer.Ordinal))
+        {
+            ea.TryGetValue(p, out var x); eb.TryGetValue(p, out var y);
+            if (x is null) all.Add(new(p, "added", null, y!.Size));
+            else if (y is null) all.Add(new(p, "removed", x.Size, null));
+            else if (x.Sha256 != y.Sha256) all.Add(new(p, "changed", x.Size, y.Size));
+        }
+        return all;
+    }
+
+    /// <summary>The lines of one file inside a stored ZIP, or an empty file when the version does not hold it. Refuses binary or oversized files.</summary>
+    public static string[] ReadEntryLines(Stream zip, string path)
+    {
+        using var za = new System.IO.Compression.ZipArchive(zip, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true);
+        var entry = za.Entries.FirstOrDefault(e => ZipSafety.SameEntry(e.FullName, path));
+        if (entry is null) return [];
+        if (entry.Length > TextDiff.MaxBytes) throw new TooLargeException($"Files over {TextDiff.MaxBytes / 1024 / 1024} MB cannot be compared.");
+        using var ms = new MemoryStream();
+        using (var es = entry.Open()) es.CopyTo(ms);
+        ms.Position = 0;
+        return TextDiff.ReadLines(ms);
     }
 }

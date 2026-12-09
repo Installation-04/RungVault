@@ -16,6 +16,7 @@ public sealed class NotificationService(RungVaultDb db, IEmailSender mail, ILogg
         ["review.rejected"] = ("{item} v{version} was sent back to draft by {by}.", "{item} v{version} a été retournée en brouillon par {by}."),
         ["review.production"] = ("{item} v{version} is now in production ({by}).", "{item} v{version} est maintenant en production ({by})."),
         ["review.comment"] = ("{by} commented on {item} v{version}.", "{by} a commenté {item} v{version}."),
+        ["backup.failed"] = ("The automatic backup of the vault failed: {reason}", "La sauvegarde automatique du coffre a échoué : {reason}"),
         ["backup.stale"] = ("{item} has no backup for {days} days.", "{item} n’a pas de sauvegarde depuis {days} jours."),
         ["handover.received"] = ("{by} handed over work on {item}.", "{by} vous a passé le travail sur {item}."),
     };

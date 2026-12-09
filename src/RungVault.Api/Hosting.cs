@@ -179,6 +179,8 @@ public static class Hosting
         app.MapInventoryEndpoints();
         app.MapImportEndpoints();
         app.MapReportEndpoints();
+        app.MapRestoreEndpoints();
+        app.MapComplianceEndpoints();
         app.MapReferenceEndpoints();
         app.MapFallbackToFile("index.html");
     }

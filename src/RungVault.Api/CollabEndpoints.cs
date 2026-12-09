@@ -53,6 +53,8 @@ public static class CollabEndpoints
             if (to is null || to.Id == user.Id) return Results.BadRequest(new { code = "bad_recipient" });
             var allowed = await auth.AllowedClientsAsync(to);
             if (allowed is not null && !allowed.Contains(cid!.Value)) return Results.BadRequest(new { code = "recipient_has_no_access" });
+            var siteOfDevice = await (from e in db.Equipment join p in db.Panels on e.PanelId equals p.Id where e.Id == id select p.SiteId).SingleAsync();
+            if (!(await auth.SiteScopeAsync(to)).Sees(cid!.Value, siteOfDevice)) return Results.BadRequest(new { code = "recipient_has_no_access" });
             var versionIds = (d.VersionIds ?? []).Distinct().ToList();
             var attachmentIds = (d.AttachmentIds ?? []).Distinct().ToList();
             var okVersions = await (from v in db.Versions join i in db.Items on v.ItemId equals i.Id where i.EquipmentId == id && versionIds.Contains(v.Id) select v.Id).CountAsync();
@@ -74,7 +76,8 @@ public static class CollabEndpoints
             var cid = await z.ClientOfEquipment(id);
             if (await z.CheckAsync(Need.Write, cid, true) is { } deny) return deny;
             var me = (await z.UserAsync())!;
-            var access = await db.UserAccess.Where(a => a.ClientId == cid).Select(a => a.UserId).ToListAsync();
+            var siteOfDevice = await (from e in db.Equipment join p in db.Panels on e.PanelId equals p.Id where e.Id == id select p.SiteId).SingleAsync();
+            var access = await SiteScope.UsersWhoSeeAsync(db, cid!.Value, siteOfDevice);
             var users = await db.Users.Where(u => u.IsActive && u.Id != me.Id && (u.Role == Role.Admin || access.Contains(u.Id))).OrderBy(u => u.DisplayName).ToListAsync();
             return Results.Ok(users.Select(u => new { u.Id, u.DisplayName, Role = u.Role.ToString() }));
         });
@@ -87,7 +90,7 @@ public static class CollabEndpoints
             // Access can change after a handover was made: hide what the reader may no longer see.
             var visible = new List<Handover>();
             foreach (var h in rows)
-                if (z.Allowed is null || (await z.ClientOfEquipment(h.EquipmentId)) is { } c && z.Allowed.Contains(c)) visible.Add(h);
+                if (z.Reach is null || (await z.ClientOfEquipment(h.EquipmentId)) is { } c && z.Reach.Contains(c)) visible.Add(h);
             var ids = visible.Select(h => h.Id).ToList();
             var vers = await db.HandoverVersions.Where(x => ids.Contains(x.HandoverId)).ToListAsync();
             var atts = await db.HandoverAttachments.Where(x => ids.Contains(x.HandoverId)).ToListAsync();
@@ -165,6 +168,25 @@ public static class CollabEndpoints
             var va = await db.Versions.SingleAsync(v => v.Id == a, ct);
             var vb = await db.Versions.SingleOrDefaultAsync(v => v.Id == b && v.ItemId == va.ItemId, ct);
             if (vb is null) return Results.NotFound();
+            // Project folders (ZIP): list the files that differ; each text file inside can then be compared on its own.
+            var ma = ZipSafety.FromJson(va.ManifestJson); var mb = ZipSafety.FromJson(vb.ManifestJson);
+            if (ma is not null && mb is not null)
+            {
+                var files = ArchiveDiff.Compare(ma, mb);
+                await audit.LogAsync(await z.UserAsync(), "version.compare", "item", va.ItemId, cid, $"v{va.Number} vs v{vb.Number} (project)", ct: ct);
+                return Results.Ok(new
+                {
+                    Kind = "archive",
+                    A = new { va.Id, va.Number, va.OriginalName, va.Comment },
+                    B = new { vb.Id, vb.Number, vb.OriginalName, vb.Comment },
+                    Identical = files.Count == 0,
+                    Added = files.Count(f => f.Status == "added"),
+                    Removed = files.Count(f => f.Status == "removed"),
+                    Changed = files.Count(f => f.Status == "changed"),
+                    Unchanged = ma.Entries.Count(e => files.All(f => f.Path != e.Path)),
+                    Files = files,
+                });
+            }
             try
             {
                 string[] la, lb;
@@ -174,6 +196,7 @@ public static class CollabEndpoints
                 await audit.LogAsync(await z.UserAsync(), "version.compare", "item", va.ItemId, cid, $"v{va.Number} vs v{vb.Number}", ct: ct);
                 return Results.Ok(new
                 {
+                    Kind = "text",
                     A = new { va.Id, va.Number, va.OriginalName, va.Comment },
                     B = new { vb.Id, vb.Number, vb.OriginalName, vb.Comment },
                     diff.Added,
@@ -182,6 +205,26 @@ public static class CollabEndpoints
                     diff.Identical,
                     diff.Hunks,
                 });
+            }
+            catch (NotTextException) { return Results.Json(new { code = "not_text", message = "Only text files can be compared." }, statusCode: StatusCodes.Status422UnprocessableEntity); }
+            catch (TooLargeException e) { return Results.Json(new { code = "too_large", message = e.Message }, statusCode: StatusCodes.Status413PayloadTooLarge); }
+        });
+
+        // One text file inside two project-folder versions.
+        api.MapGet("/versions/{a:guid}/compare/{b:guid}/file", async (Guid a, Guid b, string path, Authz z, RungVaultDb db, IBlobStore blobs, CancellationToken ct) =>
+        {
+            var cid = await z.ClientOfVersion(a);
+            if (await z.CheckAsync(Need.Read, cid, true) is { } deny) return deny;
+            var va = await db.Versions.SingleAsync(v => v.Id == a, ct);
+            var vb = await db.Versions.SingleOrDefaultAsync(v => v.Id == b && v.ItemId == va.ItemId, ct);
+            if (vb is null || va.ManifestJson is null || vb.ManifestJson is null) return Results.NotFound();
+            try
+            {
+                string[] la, lb;
+                await using (var sa = await blobs.OpenReadAsync(va.Sha256, ct)) la = ArchiveDiff.ReadEntryLines(sa, path);
+                await using (var sb = await blobs.OpenReadAsync(vb.Sha256, ct)) lb = ArchiveDiff.ReadEntryLines(sb, path);
+                var diff = TextDiff.Compare(la, lb);
+                return Results.Ok(new { Kind = "text", A = new { va.Id, va.Number }, B = new { vb.Id, vb.Number }, diff.Added, diff.Removed, diff.Unchanged, diff.Identical, diff.Hunks });
             }
             catch (NotTextException) { return Results.Json(new { code = "not_text", message = "Only text files can be compared." }, statusCode: StatusCodes.Status422UnprocessableEntity); }
             catch (TooLargeException e) { return Results.Json(new { code = "too_large", message = e.Message }, statusCode: StatusCodes.Status413PayloadTooLarge); }

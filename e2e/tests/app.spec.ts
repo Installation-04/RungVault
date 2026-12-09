@@ -207,6 +207,36 @@ test('the documentation opens inside the application, searches, follows links an
   expect(outside).toEqual([]);
 });
 
+test('the compliance window lists what is missing and opens the device', async ({ page }) => {
+  await signIn(page, CHANGED);
+  await page.getByText('Tools', { exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Compliance' }).click();
+  const d = page.getByRole('dialog', { name: 'Compliance' });
+  await expect(d).toContainText('PLC-01');
+  await expect(d).toContainText('No serial number');
+  await d.getByRole('button', { name: 'PLC-01' }).click();
+  await expect(page.getByRole('dialog', { name: 'Compliance' })).toHaveCount(0);
+});
+
+test('the application can be installed and its shell opens without a network, while the API is never cached', async ({ page, context }) => {
+  await page.goto('/');
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
+  const manifest = await (await page.request.get('/manifest.webmanifest')).json();
+  expect(manifest.name).toBe('RungVault');
+  expect(manifest.display).toBe('standalone');
+  for (const icon of manifest.icons) expect((await page.request.get(icon.src)).ok()).toBe(true);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload(); // now controlled by the worker
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  const cached = await page.evaluate(async () => { const out: string[] = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) out.push(new URL(r.url).pathname); return out; });
+  expect(cached.some((u) => u.startsWith('/api/'))).toBe(false);
+  expect(cached).toContain('/');
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible(); // the page opens from the stored shell
+  await context.setOffline(false);
+});
+
 test('two-step verification: enrolling makes the next sign-in ask for a code', async ({ page }) => {
   const { createHmac } = await import('node:crypto');
   const totp = (secret: string, offset = 0) => {

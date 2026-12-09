@@ -86,6 +86,7 @@ public static class Endpoints
         {
             if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
             var access = await db.UserAccess.ToListAsync();
+            var siteAccess = await db.UserSiteAccess.ToListAsync();
             var users = await db.Users.OrderBy(u => u.Username).ToListAsync();
             return Results.Ok(users.Select(u => new
             {
@@ -98,6 +99,7 @@ public static class Endpoints
                 u.TotpEnabled,
                 External = u.ExternalAuth,
                 ClientIds = access.Where(a => a.UserId == u.Id).Select(a => a.ClientId),
+                SiteIds = siteAccess.Where(a => a.UserId == u.Id).Select(a => a.SiteId),
             }));
         });
         api.MapPost("/users", async (NewUserDto d, Authz z, AuthService auth, LicenseGate gate) =>
@@ -112,6 +114,13 @@ public static class Endpoints
             }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return Results.BadRequest(e.Message); }
         });
+        api.MapPost("/directory/test", async (DirectoryTestDto d, Authz z, ILdapDirectory dir, AuditService audit, CancellationToken ct) =>
+        {
+            if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
+            var r = await dir.TestAsync(d.Username, d.Password, ct);
+            await audit.LogAsync(await z.UserAsync(), "directory.test", details: r.Enabled ? (r.Ok ? "ok" : "failed at " + (r.Steps.LastOrDefault(x => !x.Ok)?.Step ?? "?")) : "not configured", ct: ct);
+            return Results.Ok(r);
+        });
         api.MapPost("/users/{id:guid}/totp/reset", async (Guid id, Authz z, RungVaultDb db, AuthService auth) =>
         {
             if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
@@ -125,7 +134,14 @@ public static class Endpoints
             if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
             if (!await db.Users.AnyAsync(u => u.Id == id)) return Results.NotFound();
             db.UserAccess.RemoveRange(db.UserAccess.Where(a => a.UserId == id));
-            foreach (var c in d.ClientIds.Distinct()) db.UserAccess.Add(new UserClientAccess { UserId = id, ClientId = c });
+            var existingSites = await db.UserSiteAccess.Where(a => a.UserId == id).Select(a => a.SiteId).ToListAsync();
+            db.UserSiteAccess.RemoveRange(db.UserSiteAccess.Where(a => a.UserId == id));
+            var clientIds = d.ClientIds.Distinct().ToList();
+            foreach (var c in clientIds) db.UserAccess.Add(new UserClientAccess { UserId = id, ClientId = c });
+            // Sites: only those of a customer the person is given, and only real ones. A customer with no site listed stays open to all its sites.
+            var wanted = (d.SiteIds ?? existingSites).Distinct().ToList(); // a caller that does not mention sites leaves them as they were
+            var real = await db.Sites.Where(s => wanted.Contains(s.Id) && clientIds.Contains(s.ClientId)).Select(s => new { s.Id, s.ClientId }).ToListAsync();
+            foreach (var s in real) db.UserSiteAccess.Add(new UserSiteAccess { UserId = id, ClientId = s.ClientId, SiteId = s.Id });
             await db.SaveChangesAsync();
             await audit.LogAsync(await z.UserAsync(), "user.access", "user", id, details: $"{d.ClientIds.Count} customers");
             return Results.NoContent();
@@ -163,11 +179,12 @@ public static class Endpoints
         };
         api.MapGet("/backups", async (Authz z, BackupService b) =>
             await z.CheckAsync(Need.Admin) is { } deny ? deny : Results.Ok(b.List()));
-        api.MapGet("/backup-schedule", async (Authz z, BackupScheduleStore st) =>
+        api.MapGet("/backup-schedule", async (Authz z, BackupScheduleStore st, RungVaultDb db) =>
         {
             if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
             var c = st.Current();
-            return Results.Ok(new BackupScheduleDto(c.Enabled, c.TimeOfDay, c.Keep, st.PasswordConfigured));
+            var last = await db.Audit.Where(a => a.Action == "backup.auto" || a.Action == "backup.auto.failed").OrderByDescending(a => a.Seq).Select(a => new { a.Action, a.At, a.Details }).FirstOrDefaultAsync();
+            return Results.Ok(new BackupScheduleDto(c.Enabled, c.TimeOfDay, c.Keep, st.PasswordConfigured, last is null ? null : new LastBackupRun(last.Action == "backup.auto", last.At, last.Details)));
         });
         api.MapPut("/backup-schedule", async (BackupScheduleDto d, Authz z, BackupScheduleStore st, AuditService audit) =>
         {
@@ -288,10 +305,10 @@ public static class Endpoints
         api.MapGet("/tree", async (Authz z, RungVaultDb db) =>
         {
             if (await z.CheckAsync(Need.Read) is { } deny) return deny;
-            var allowed = z.Allowed;
+            var allowed = z.Reach;
             var clients = await db.Clients.Where(c => allowed == null || allowed.Contains(c.Id)).OrderBy(c => c.Name).ToListAsync();
             var ids = clients.Select(c => c.Id).ToList();
-            var sites = await db.Sites.Where(s => ids.Contains(s.ClientId)).OrderBy(s => s.Name).ToListAsync();
+            var sites = (await db.Sites.Where(s => ids.Contains(s.ClientId)).OrderBy(s => s.Name).ToListAsync()).Where(s => z.Scope.Sees(s.ClientId, s.Id)).ToList();
             var siteIds = sites.Select(s => s.Id).ToList();
             var panels = await db.Panels.Where(p => siteIds.Contains(p.SiteId)).OrderBy(p => p.Name).ToListAsync();
             var panelIds = panels.Select(p => p.Id).ToList();
@@ -317,7 +334,7 @@ public static class Endpoints
         api.MapGet("/clients", async (Authz z, RungVaultDb db) =>
         {
             if (await z.CheckAsync(Need.Read) is { } deny) return deny;
-            var allowed = z.Allowed;
+            var allowed = z.Reach;
             return Results.Ok(await db.Clients.Where(c => allowed == null || allowed.Contains(c.Id)).OrderBy(c => c.Name).ToListAsync());
         });
         api.MapPost("/clients", async (NameDto d, Authz z, RungVaultDb db, AuditService audit, LicenseGate gate) =>
@@ -337,15 +354,18 @@ public static class Endpoints
         api.MapGet("/clients/{id:guid}/sites", async (Guid id, Authz z, RungVaultDb db) =>
         {
             if (await z.CheckAsync(Need.Read, await z.ClientOfClient(id), true) is { } deny) return deny;
-            return Results.Ok(await db.Sites.Where(s => s.ClientId == id).OrderBy(s => s.Name).ToListAsync());
+            return Results.Ok((await db.Sites.Where(s => s.ClientId == id).OrderBy(s => s.Name).ToListAsync()).Where(s => z.Scope.Sees(id, s.Id)));
         });
         api.MapPost("/clients/{id:guid}/sites", async (Guid id, NameDto d, Authz z, RungVaultDb db, AuditService audit) =>
         {
             if (await z.CheckAsync(Need.Write, await z.ClientOfClient(id), true) is { } deny) return deny;
             if (string.IsNullOrWhiteSpace(d.Name)) return Results.BadRequest("name required");
             var s = new Site { ClientId = id, Name = d.Name.Trim() };
-            db.Sites.Add(s); await db.SaveChangesAsync();
-            await audit.LogAsync(await z.UserAsync(), "site.create", "site", s.Id, id, s.Name);
+            db.Sites.Add(s);
+            var creator = (await z.UserAsync())!;
+            if (z.Scope.IsRestricted(id)) db.UserSiteAccess.Add(new UserSiteAccess { UserId = creator.Id, ClientId = id, SiteId = s.Id }); // a person limited to some sites keeps seeing what they create
+            await db.SaveChangesAsync();
+            await audit.LogAsync(creator, "site.create", "site", s.Id, id, s.Name);
             return Results.Created($"/api/sites/{s.Id}", s);
         });
 
@@ -560,7 +580,11 @@ public static class Endpoints
         api.MapGet("/equipment/{id:guid}/attachments", async (Guid id, Authz z, RungVaultDb db) =>
         {
             if (await z.CheckAsync(Need.Read, await z.ClientOfEquipment(id), true) is { } deny) return deny;
-            return Results.Ok(await db.Attachments.Where(a => a.EquipmentId == id).OrderByDescending(a => a.Id).ToListAsync());
+            var list = await db.Attachments.Where(a => a.EquipmentId == id).OrderByDescending(a => a.Id).ToListAsync();
+            var vIds = list.Where(a => a.VersionId != null).Select(a => a.VersionId!.Value).Distinct().ToList();
+            var labels = (await (from v in db.Versions join i in db.Items on v.ItemId equals i.Id where vIds.Contains(v.Id) select new { v.Id, v.Number, i.Name }).ToListAsync())
+                .ToDictionary(x => x.Id, x => $"{x.Name} v{x.Number}");
+            return Results.Ok(list.Select(a => new { a.Id, a.EquipmentId, a.Kind, a.OriginalName, a.MediaType, a.SizeBytes, a.AuthorId, a.VersionId, VersionLabel = a.VersionId is { } g ? labels.GetValueOrDefault(g) : null, a.CreatedAt }));
         });
         // Raw body. Headers: X-File-Name (URL-encoded). The kind (photo or document) is derived from the file type.
         api.MapPost("/equipment/{id:guid}/attachments", async (Guid id, HttpRequest req, Authz z, IBlobStore blobs, RungVaultDb db, AuditService audit) =>
@@ -570,12 +594,29 @@ public static class Endpoints
             var name = Path.GetFileName(Uri.UnescapeDataString(req.Headers["X-File-Name"].ToString()).Replace('\\', '/'));
             if (string.IsNullOrWhiteSpace(name)) return Results.BadRequest("X-File-Name required");
             var (kind, mediaType) = ClassifyAttachment(name);
+            // X-Operation-Id makes a retry harmless (a phone that lost its connection after the upload went through sends it again).
+            Guid? op = Guid.TryParse(req.Headers["X-Operation-Id"], out var og) ? og : null;
+            if (op is { } known && await db.Operations.SingleOrDefaultAsync(o => o.OperationId == known) is { } done)
+            {
+                var again = await db.Attachments.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == done.ResultId && x.EquipmentId == id);
+                if (again is not null) return Results.Ok(again);
+            }
+            // Optional link to a version of one of this device's programs; a version of anything else is refused.
+            Guid? versionId = null;
+            if (Guid.TryParse(req.Headers["X-Version-Id"].ToString(), out var vg))
+            {
+                var ok = await (from v in db.Versions join i in db.Items on v.ItemId equals i.Id where v.Id == vg && i.EquipmentId == id select v.Id).AnyAsync();
+                if (!ok) return Results.NotFound();
+                versionId = vg;
+            }
             var sha = await blobs.PutAsync(req.Body);
             long size; await using (var st = await blobs.OpenReadAsync(sha)) size = st.Length;
             var user = (await z.UserAsync())!;
-            var a = new EquipmentAttachment { EquipmentId = id, Kind = kind, Sha256 = sha, OriginalName = name, MediaType = mediaType, SizeBytes = size, AuthorId = user.Id };
-            db.Attachments.Add(a); await db.SaveChangesAsync();
-            await audit.LogAsync(user, "attachment.add", "equipment", id, cid, $"{kind}: {name}");
+            var a = new EquipmentAttachment { EquipmentId = id, Kind = kind, Sha256 = sha, OriginalName = name, MediaType = mediaType, SizeBytes = size, AuthorId = user.Id, VersionId = versionId };
+            db.Attachments.Add(a);
+            if (op is { } opId) db.Operations.Add(new AppliedOperation { OperationId = opId, ResultId = a.Id });
+            await db.SaveChangesAsync();
+            await audit.LogAsync(user, "attachment.add", "equipment", id, cid, versionId is null ? $"{kind}: {name}" : $"{kind}: {name} (version {versionId})");
             return Results.Created($"/api/attachments/{a.Id}", a);
         }).DisableAntiforgery();
         // Photos in raster formats are shown inline; everything else is a download. Nothing is ever executed or rendered as HTML.
@@ -650,7 +691,8 @@ public static class Endpoints
             if (st == VersionState.InReview)
             {
                 var engineers = await db.Users.Where(u => u.IsActive && u.Id != user.Id && (u.Role == Role.Engineering || u.Role == Role.Admin)).ToListAsync();
-                var access = await db.UserAccess.Where(a => a.ClientId == cid).Select(a => a.UserId).ToListAsync();
+                var siteOfItem = await (from i in db.Items join e in db.Equipment on i.EquipmentId equals e.Id join p in db.Panels on e.PanelId equals p.Id where i.Id == v.ItemId select p.SiteId).SingleAsync();
+                var access = await SiteScope.UsersWhoSeeAsync(db, cid!.Value, siteOfItem);
                 foreach (var e in engineers.Where(e => e.Role == Role.Admin || access.Contains(e.Id)))
                     await notes.NotifyAsync(e.Id, "review.requested", data, "item", v.ItemId);
             }
@@ -745,10 +787,12 @@ public sealed record ResetPasswordDto(string? Password);
 public sealed record LoginDto(string? Username, string? Password, string? Totp = null);
 public sealed record TotpCodeDto(string? Code, string? Password);
 public sealed record NewUserDto(string Username, string DisplayName, string Password, string Role, List<Guid>? ClientIds);
-public sealed record AccessDto(List<Guid> ClientIds);
+public sealed record DirectoryTestDto(string? Username, string? Password);
+public sealed record AccessDto(List<Guid> ClientIds, List<Guid>? SiteIds = null);
 public sealed record ActiveDto(bool Active);
 public sealed record BackupCreateDto(string? Password);
-public sealed record BackupScheduleDto(bool Enabled, string TimeOfDay, int Keep, bool PasswordConfigured = false);
+public sealed record LastBackupRun(bool Ok, DateTimeOffset At, string? Details);
+public sealed record BackupScheduleDto(bool Enabled, string TimeOfDay, int Keep, bool PasswordConfigured = false, LastBackupRun? Last = null);
 public sealed record BackupPasswordDto(string? Password);
 public sealed record BackupRestoreDto(string? Password, string? Confirm);
 public sealed record EquipmentDto(string Name, string? Type, string? Manufacturer, string? Model, string? CatalogNumber,

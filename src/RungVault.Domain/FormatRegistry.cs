@@ -22,6 +22,16 @@ public static class FormatRegistry
         new(".project", "Schneider", "Project", false, false),
         new(".cxp", "Omron", "CX-Programmer project (compressed binary)", false, true),
         new(".smc2", "Omron", "Sysmac Studio project", false, true),
+        // Drives (parameter backups). Verified only where the vendor's own documentation names the extension.
+        new(".dcparamsbak", "ABB", "Drive Composer parameter backup", false, true),
+        new(".dcsafety", "ABB", "Drive Composer safety backup", false, true),
+        new(".wzp", "Yaskawa", "DriveWizard parameter file", false, true),
+        new(".dwp", "Yaskawa", "DriveWizard project", false, true),
+        new(".dsp", "Rockwell", "DriveExecutive parameter backup", false, false),
+        new(".dno", "Rockwell", "Drive parameter file", false, false),
+        new(".iuux", "Rockwell", "Connected Components Workbench device export", false, false),
+        // Instrumentation (HART / FDT). No extension is claimed as verified: files are stored as-is and labelled only by the type.
+        new(".pwp", "PACTware", "PACTware project (extension not confirmed)", false, false),
         new(".cfg", "Generic", "Device configuration", true, false),
         new(".txt", "Generic", "Text configuration", true, false),
     ];

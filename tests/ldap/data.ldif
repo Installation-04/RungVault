@@ -1,0 +1,41 @@
+dn: dc=example,dc=test
+objectClass: top
+objectClass: dcObject
+objectClass: organization
+o: Example
+dc: example
+
+dn: ou=people,dc=example,dc=test
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=groups,dc=example,dc=test
+objectClass: organizationalUnit
+ou: groups
+
+dn: uid=alice,ou=people,dc=example,dc=test
+objectClass: inetOrgPerson
+uid: alice
+cn: Alice Tech
+sn: Tech
+displayName: Alice Technician
+mail: alice@example.test
+userPassword: alicepw
+
+dn: uid=bob,ou=people,dc=example,dc=test
+objectClass: inetOrgPerson
+uid: bob
+cn: Bob Admin
+sn: Admin
+mail: bob@example.test
+userPassword: bobpw
+
+dn: cn=rv-admins,ou=groups,dc=example,dc=test
+objectClass: groupOfNames
+cn: rv-admins
+member: uid=bob,ou=people,dc=example,dc=test
+
+dn: cn=rv-techs,ou=groups,dc=example,dc=test
+objectClass: groupOfNames
+cn: rv-techs
+member: uid=alice,ou=people,dc=example,dc=test

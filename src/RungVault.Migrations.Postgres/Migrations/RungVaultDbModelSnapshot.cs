@@ -348,9 +348,14 @@ namespace RungVault.Migrations.Postgres.Migrations
                     b.Property<long>("SizeBytes")
                         .HasColumnType("bigint");
 
+                    b.Property<Guid?>("VersionId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EquipmentId");
+
+                    b.HasIndex("VersionId");
 
                     b.ToTable("Attachments");
                 });
@@ -773,6 +778,24 @@ namespace RungVault.Migrations.Postgres.Migrations
                     b.HasKey("UserId", "ClientId");
 
                     b.ToTable("UserAccess");
+                });
+
+            modelBuilder.Entity("RungVault.Domain.UserSiteAccess", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "SiteId");
+
+                    b.HasIndex("ClientId");
+
+                    b.ToTable("UserSiteAccess");
                 });
 
             modelBuilder.Entity("RungVault.Domain.VersionedItem", b =>

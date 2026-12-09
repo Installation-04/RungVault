@@ -9,6 +9,9 @@ import { Connection } from './Connection';
 import { Pack } from './Pack';
 import { Audit } from './Audit';
 import { Overview } from './Overview';
+import { Compliance } from './Compliance';
+import { Scan } from './Scan';
+import { flush, idbStore } from './offlineQueue';
 
 // The documentation (the whole wiki and its screenshots) is a separate chunk, loaded when it is first opened.
 const Docs = lazy(() => import('./Docs').then((m) => ({ default: m.Docs })));
@@ -64,6 +67,8 @@ export function App() {
   const [showPack, setShowPack] = useState(false);
   const [showAudit, setShowAudit] = useState(false);
   const [showOverview, setShowOverview] = useState(false);
+  const [showCompliance, setShowCompliance] = useState(false);
+  const [showScan, setShowScan] = useState(false);
   const [showDocs, setShowDocs] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showLabels, setShowLabels] = useState(false);
@@ -87,12 +92,24 @@ export function App() {
   const loadTree = useCallback(() => me ? api.tree().then(setTree).catch((e) => { if (!expired(e)) setStatus(`${L('msg.error')}: ${e.message}`); }) : Promise.resolve(), [me]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { loadTree(); }, [loadTree]);
   // A scanned label opens /?device=<id>: select that device as soon as the tree is there.
+  const openDevice = useCallback((id: string) => {
+    for (const c of tree) for (const st of c.sites) for (const p of st.panels) for (const e of p.equipment)
+      if (e.id === id) { setSel({ kind: 'equipment', id, clientId: c.id, siteId: st.id, panelId: p.id }); return true; }
+    return false;
+  }, [tree]);
   useEffect(() => {
     const id = new URLSearchParams(location.search).get('device');
     if (!id || tree.length === 0) return;
-    for (const c of tree) for (const st of c.sites) for (const p of st.panels) for (const e of p.equipment)
-      if (e.id === id) { setSel({ kind: 'equipment', id, clientId: c.id, siteId: st.id, panelId: p.id }); history.replaceState(null, '', location.pathname); return; }
-  }, [tree]);
+    if (openDevice(id)) history.replaceState(null, '', location.pathname);
+  }, [tree, openDevice]);
+  // Photos taken without a network wait in the browser; they are sent when the server answers again.
+  useEffect(() => {
+    if (!me) return;
+    const go = () => { flush(idbStore).then((r) => { if (r.sent > 0) setStatus(L('att.sent').replace('{n}', String(r.sent))); }).catch(() => undefined); };
+    go();
+    window.addEventListener('online', go);
+    return () => window.removeEventListener('online', go);
+  }, [me]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
 
   useEffect(() => {
@@ -240,6 +257,10 @@ export function App() {
       setDlg(null); await refreshVersions(); countUnread();
     },
   });
+  const restoreSheet = (v: Version) => open({
+    title: L('rs.title').replace('{v}', String(v.number)), fields: [reasonField],
+    onSubmit: async (f) => { const url = await api.restoreSheet(v.id, f.reason, locale); window.open(url, '_blank'); setDlg(null); },
+  });
   const setReference = (v: Version) => open({
     title: L('ref.title').replace('{v}', String(v.number)), fields: [reasonField],
     onSubmit: async (f) => { await api.setReference(item!.id, v.id, f.reason); setDlg(null); await reloadItem(); },
@@ -300,6 +321,8 @@ export function App() {
         </Menu>
         <Menu label={L('menu.tools')}>
           <MenuItem onClick={() => setShowOverview(true)}>{L('ov.tool')}</MenuItem>
+          <MenuItem onClick={() => setShowCompliance(true)}>{L('cp.tool')}</MenuItem>
+          <MenuItem onClick={() => setShowScan(true)}>{L('sc.tool')}</MenuItem>
           <MenuItem onClick={() => setShowNotes(true)}>{L('nt.tool')}{unread > 0 ? ` (${unread})` : ''}</MenuItem>
           <MenuItem onClick={() => setShowConflicts(true)}>{L('cf.tool')}{conflictCount > 0 ? ` (${conflictCount})` : ''}</MenuItem>
           {me?.role === 'Admin' && <MenuSep />}
@@ -402,11 +425,11 @@ export function App() {
                         {stateOrder.map((s) => <option key={s} value={s} disabled={s !== stateOf(v) && (s === 'draft' || s === 'inreview' ? !canWrite : !canApprove)}>{L(`state.${s}`)}</option>)}</select></td>
                       <td>{v.authorName ?? ''}</td><td>{new Date(v.createdAt).toLocaleString(locale)}</td><td>{fmtSize(v.sizeBytes)}</td><td>{v.comment}</td>
                       <td title={v.sha256}><code>{v.sha256.slice(0, 12)}…</code></td>
-                      <td><a href={api.downloadUrl(v.id)}>{L('tb.download')}</a> · <button className="link" onClick={() => setCommentsFor(v)}>{L('vs.comments')}</button>{canApprove && item && item.referenceVersionId !== v.id && <> · <button className="link" onClick={() => setReference(v)}>{L('ref.set')}</button></>}{versions.length > 1 && <> · <button className="link" onClick={() => setDiffFrom(v.id)}>{L('cmp.pick')}</button></>}{v.manifestJson && <> · <button className="link" onClick={() => setManifestFor(v.id)}>{L('mf.view')}</button></>}</td>
+                      <td><a href={api.downloadUrl(v.id)}>{L('tb.download')}</a> · <button className="link" onClick={() => setCommentsFor(v)}>{L('vs.comments')}</button>{canApprove && item && item.referenceVersionId !== v.id && <> · <button className="link" onClick={() => setReference(v)}>{L('ref.set')}</button></>}{canWrite && <> · <button className="link" onClick={() => restoreSheet(v)}>{L('rs.link')}</button></>}{versions.length > 1 && <> · <button className="link" onClick={() => setDiffFrom(v.id)}>{L('cmp.pick')}</button></>}{v.manifestJson && <> · <button className="link" onClick={() => setManifestFor(v.id)}>{L('mf.view')}</button></>}</td>
                     </tr>))}
                 </tbody>
               </table>) : <p className="hint">{L('msg.selectItem')}</p>)}
-            {tab === 'tab.documents' && <Documents equipmentId={sel?.kind === 'equipment' ? sel.id : null} locale={locale} canWrite={canWrite} onError={(m) => setStatus(`${L('msg.error')}: ${m}`)} />}
+            {tab === 'tab.documents' && <Documents equipmentId={sel?.kind === 'equipment' ? sel.id : null} locale={locale} canWrite={canWrite} linkable={item ? versions.map((v) => ({ id: v.id, label: `${item.name} v${v.number}` })) : []} onError={(m) => setStatus(`${L('msg.error')}: ${m}`)} />}
             {tab === 'tab.audit' && (item ? (
               <table>
                 <thead><tr><th>{L('audit.when')}</th><th>{L('audit.who')}</th><th>{L('audit.action')}</th><th>{L('audit.details')}</th></tr></thead>
@@ -425,6 +448,8 @@ export function App() {
       {showLabels && sel && (sel.panelId || sel.kind === 'panel') && <Labels locale={locale} tree={tree} panelId={sel.panelId ?? sel.id} onClose={() => setShowLabels(false)} />}
       {showTwoFactor && me && <TwoFactor locale={locale} me={me} onChange={setMe} onClose={() => setShowTwoFactor(false)} />}
       {showDocs && <Suspense fallback={null}><Docs locale={locale} onClose={() => setShowDocs(false)} /></Suspense>}
+      {showScan && <Scan locale={locale} onDevice={openDevice} onClose={() => setShowScan(false)} />}
+      {showCompliance && <Compliance locale={locale} onOpenDevice={(id) => { if (openDevice(id)) setShowCompliance(false); }} onClose={() => setShowCompliance(false)} />}
       {showOverview && <Overview locale={locale} onClose={() => setShowOverview(false)} />}
       {showAudit && <Audit locale={locale} onClose={() => setShowAudit(false)} />}
       {showPack && <Pack locale={locale} onClose={() => setShowPack(false)} onImported={() => { void refreshAfterSync(); }} />}
