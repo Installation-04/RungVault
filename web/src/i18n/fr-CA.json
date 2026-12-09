@@ -457,5 +457,19 @@
   "ref.hint": "La dernière version n’est pas la version de référence connue pour rouler sur la machine.",
   "doc.title": "Documentation",
   "doc.search": "Chercher dans la documentation",
-  "doc.english": "La documentation est en anglais."
+  "doc.english": "La documentation est en anglais.",
+  "dt.open": "Tester l'annuaire",
+  "dt.title": "Test de connexion à l'annuaire",
+  "dt.help": "Passe les réglages de l'annuaire (RungVault:Ldap:*) étape par étape sans rien modifier. Laisse le nom et le mot de passe vides pour tester seulement la connexion; entre une personne pour tester l'ouverture de session et le rôle qu'elle recevrait. Le mot de passe n'est pas conservé.",
+  "dt.run": "Lancer le test",
+  "dt.off": "Aucun annuaire n'est configuré (RungVault:Ldap:Host et UserDnTemplate).",
+  "dt.steps": "Étapes",
+  "dt.step.connect": "Connexion",
+  "dt.step.tls": "Canal sécurisé",
+  "dt.step.bind": "Ouverture de session",
+  "dt.step.lookup": "Recherche",
+  "dt.step.role": "Rôle",
+  "dt.role": "Rôle",
+  "dt.ok": "Tout fonctionne.",
+  "dt.fail": "Une étape a échoué : corrige-la dans les réglages, puis reteste."
 }

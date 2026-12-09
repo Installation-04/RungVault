@@ -112,6 +112,13 @@ public static class Endpoints
             }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return Results.BadRequest(e.Message); }
         });
+        api.MapPost("/directory/test", async (DirectoryTestDto d, Authz z, ILdapDirectory dir, AuditService audit, CancellationToken ct) =>
+        {
+            if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
+            var r = await dir.TestAsync(d.Username, d.Password, ct);
+            await audit.LogAsync(await z.UserAsync(), "directory.test", details: r.Enabled ? (r.Ok ? "ok" : "failed at " + (r.Steps.LastOrDefault(x => !x.Ok)?.Step ?? "?")) : "not configured", ct: ct);
+            return Results.Ok(r);
+        });
         api.MapPost("/users/{id:guid}/totp/reset", async (Guid id, Authz z, RungVaultDb db, AuthService auth) =>
         {
             if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
@@ -745,6 +752,7 @@ public sealed record ResetPasswordDto(string? Password);
 public sealed record LoginDto(string? Username, string? Password, string? Totp = null);
 public sealed record TotpCodeDto(string? Code, string? Password);
 public sealed record NewUserDto(string Username, string DisplayName, string Password, string Role, List<Guid>? ClientIds);
+public sealed record DirectoryTestDto(string? Username, string? Password);
 public sealed record AccessDto(List<Guid> ClientIds);
 public sealed record ActiveDto(bool Active);
 public sealed record BackupCreateDto(string? Password);

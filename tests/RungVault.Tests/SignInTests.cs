@@ -90,6 +90,8 @@ public sealed class SecondFactorTests : IDisposable
 public sealed class FakeDirectory : ILdapDirectory
 {
     public bool Enabled => true;
+    public Task<LdapTestResult> TestAsync(string? username, string? password, CancellationToken ct = default) =>
+        Task.FromResult(new LdapTestResult(true, true, [new("connect", true, "fake"), new("bind", username is not null, username)]));
     public Dictionary<string, (string Password, LdapIdentity Id)> People { get; } = [];
     public Task<LdapIdentity?> AuthenticateAsync(string username, string password, CancellationToken ct = default) =>
         Task.FromResult(People.TryGetValue(username, out var p) && p.Password == password && password.Length > 0 ? p.Id : null);
@@ -137,11 +139,96 @@ public sealed class DirectorySignInTests : IDisposable
     }
 
     [Fact]
+    public async Task The_connection_test_is_for_administrators_and_never_echoes_the_password()
+    {
+        var admin = await _app.AdminAsync();
+        var r = await admin.PostAsJsonAsync("/api/directory/test", new { username = "marie", password = "directory-secret" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var body = await r.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("directory-secret", body);
+        Assert.True(JsonDocument.Parse(body).RootElement.GetProperty("enabled").GetBoolean());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _app.Factory.CreateClient().PostAsJsonAsync("/api/directory/test", new { })).StatusCode);
+    }
+
+    [Fact]
     public void The_filter_value_is_escaped_and_roles_follow_the_groups()
     {
         Assert.Equal("a\\2ab\\28c\\29\\5cd", LdapDirectory.EscapeFilter("a*b(c)\\d"));
         var o = new LdapOptions { AdminGroup = "CN=Admins", DefaultRole = "None" };
         Assert.Equal(RungVault.Domain.Role.Admin, LdapRoles.Map(o, ["cn=admins"]));
         Assert.Null(LdapRoles.Map(o, ["CN=Nobody"])); // refused: no default role
+    }
+}
+
+/// <summary>
+/// Runs the real directory client against a real OpenLDAP (see tests/ldap/start.sh). Only runs when RV_TEST_LDAP is set
+/// (for example 127.0.0.1:3389); in an ordinary run there is no directory to talk to and each test returns at once.
+/// </summary>
+public sealed class RealDirectoryTests
+{
+    private static LdapDirectory? Make(string? search = "ou=people,dc=example,dc=test")
+    {
+        var hp = Environment.GetEnvironmentVariable("RV_TEST_LDAP");
+        if (string.IsNullOrEmpty(hp)) return null;
+        var parts = hp.Split(':');
+        return new LdapDirectory(new LdapOptions
+        {
+            Host = parts[0],
+            Port = parts.Length > 1 ? int.Parse(parts[1]) : 389,
+            Security = "none",
+            UserDnTemplate = "uid={0},ou=people,dc=example,dc=test",
+            SearchBase = search ?? "",
+            SearchFilter = "(uid={0})",
+            AdminGroup = "cn=rv-admins,ou=groups,dc=example,dc=test",
+            TechnicianGroup = "cn=rv-techs,ou=groups,dc=example,dc=test",
+            DefaultRole = "None",
+        });
+    }
+
+    [Fact]
+    public async Task Good_password_returns_name_mail_and_groups()
+    {
+        var d = Make(); if (d is null) return;
+        var id = await d.AuthenticateAsync("alice", "alicepw");
+        Assert.NotNull(id);
+        Assert.Equal("Alice Technician", id.DisplayName);
+        Assert.Equal("alice@example.test", id.Email);
+        Assert.Contains("cn=rv-techs,ou=groups,dc=example,dc=test", id.Groups);
+    }
+
+    [Fact]
+    public async Task Wrong_password_unknown_user_and_empty_password_are_refused()
+    {
+        var d = Make(); if (d is null) return;
+        Assert.Null(await d.AuthenticateAsync("alice", "nope"));
+        Assert.Null(await d.AuthenticateAsync("nobody", "alicepw"));
+        Assert.Null(await d.AuthenticateAsync("alice", ""));
+        Assert.Null(await d.AuthenticateAsync("*", "alicepw"));
+    }
+
+    [Fact]
+    public async Task Unreachable_server_is_refused_not_thrown()
+    {
+        if (Make() is null) return;
+        var d = new LdapDirectory(new LdapOptions { Host = "127.0.0.1", Port = 1, Security = "none", UserDnTemplate = "uid={0},dc=x" });
+        Assert.Null(await d.AuthenticateAsync("alice", "alicepw"));
+    }
+
+    [Fact]
+    public async Task Connection_test_reports_each_step_and_the_mapped_role()
+    {
+        var d = Make(); if (d is null) return;
+        var ok = await d.TestAsync("bob", "bobpw");
+        Assert.True(ok.Ok);
+        Assert.Equal("Admin", ok.Role);
+        Assert.Equal(["connect", "tls", "bind", "lookup", "role"], ok.Steps.Select(s => s.Step));
+        var bad = await d.TestAsync("bob", "wrong");
+        Assert.False(bad.Ok);
+        Assert.Equal("bind", bad.Steps[^1].Step);
+        Assert.False(bad.Steps[^1].Ok);
+        Assert.DoesNotContain("wrong", string.Join(' ', bad.Steps.Select(s => s.Detail)));
+        var only = await d.TestAsync(null, null);
+        Assert.True(only.Ok);
+        Assert.Equal(["connect", "tls"], only.Steps.Select(s => s.Step));
     }
 }

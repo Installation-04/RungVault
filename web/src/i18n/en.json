@@ -457,5 +457,19 @@
   "ref.hint": "The latest version is not the reference version known to run on the machine.",
   "doc.title": "Documentation",
   "doc.search": "Search the documentation",
-  "doc.english": "The documentation is in English."
+  "doc.english": "The documentation is in English.",
+  "dt.open": "Test the directory",
+  "dt.title": "Directory connection test",
+  "dt.help": "Walks through the directory settings (RungVault:Ldap:*) without changing anything. Leave the name and password empty to test only the connection; enter a person to test the sign-in and the role they would get. The password is not kept.",
+  "dt.run": "Run the test",
+  "dt.off": "No directory is configured (RungVault:Ldap:Host and UserDnTemplate).",
+  "dt.steps": "Steps",
+  "dt.step.connect": "Connection",
+  "dt.step.tls": "Secure channel",
+  "dt.step.bind": "Sign-in",
+  "dt.step.lookup": "Lookup",
+  "dt.step.role": "Role",
+  "dt.role": "Role",
+  "dt.ok": "Everything works.",
+  "dt.fail": "A step failed: fix it in the settings, then test again."
 }

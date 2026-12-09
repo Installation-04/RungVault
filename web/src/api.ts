@@ -30,6 +30,7 @@ export interface Item {
   id: string; name: string; kind?: string; currentVersionId?: string | null; referenceVersionId?: string | null;
   lockedByUserId?: string | null; lockedByName?: string | null; lockedAt?: string | null; lockConfirmed?: boolean;
 }
+export interface DirectoryTest { enabled: boolean; ok: boolean; steps: { step: string; ok: boolean; detail?: string }[]; role?: string; groups?: string[] }
 export interface Me { id: string; username: string; displayName: string; role: 'Admin' | 'Engineering' | 'Technician' | 'ReadOnly'; mustChangePassword?: boolean; totpEnabled?: boolean; external?: boolean }
 export interface UserRow extends Me { isActive: boolean; clientIds: string[]; email?: string }
 export interface ImportLine { line: number; name: string; errors: string[]; warnings: string[] }
@@ -142,6 +143,7 @@ export const api = {
   totpSetup: () => fetch('/api/me/totp/setup', { method: 'POST' }).then(ok<{ secret: string; uri: string }>),
   totpEnable: (code: string) => fetch('/api/me/totp/enable', json({ code })).then(ok<Me>),
   totpDisable: (password: string, code: string) => fetch('/api/me/totp/disable', json({ password, code })).then(ok<Me>),
+  directoryTest: (username: string, password: string) => fetch('/api/directory/test', json({ username: username || undefined, password: password || undefined })).then(ok<DirectoryTest>),
   resetTotp: (user: string) => post(`/api/users/${user}/totp/reset`),
   ipCheck: (panel: string, ip: string, exclude?: string) => fetch(`/api/panels/${panel}/ip-check?ip=${encodeURIComponent(ip)}${exclude ? `&exclude=${exclude}` : ''}`).then(ok<IpClash[]>),
   importDevices: (panel: string, csv: string, dryRun: boolean) =>

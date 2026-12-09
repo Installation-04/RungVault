@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, type TreeClient, type UserRow } from './api';
+import { DirectoryTest } from './DirectoryTest';
 import { t, type Locale } from './i18n';
 
 const roles = ['Admin', 'Engineering', 'Technician', 'ReadOnly'] as const;
@@ -8,6 +9,7 @@ export function Users({ locale, clients, onClose }: { locale: Locale; clients: T
   const L = (k: string) => t(k, locale);
   const [rows, setRows] = useState<UserRow[]>([]);
   const [err, setErr] = useState('');
+  const [showDir, setShowDir] = useState(false);
   const [f, setF] = useState({ username: '', displayName: '', password: '', role: 'Technician' });
   const load = () => api.users().then(setRows).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, []);
@@ -42,7 +44,8 @@ export function Users({ locale, clients, onClose }: { locale: Locale; clients: T
           <button type="submit">{L('dlg.ok')}</button>
         </form>
         {err && <div className="error">{err}</div>}
-        <div className="buttons"><button onClick={onClose}>{L('users.close')}</button></div>
+        <div className="buttons"><button onClick={() => setShowDir(true)}>{L('dt.open')}</button><button onClick={onClose}>{L('users.close')}</button></div>
+        {showDir && <DirectoryTest locale={locale} onClose={() => setShowDir(false)} />}
       </div>
     </div>
   );

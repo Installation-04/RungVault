@@ -20,7 +20,14 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: shellcheck scripts/install-linux.sh scripts/publish-release.sh
       - run: dotnet format --verify-no-changes RungVault.slnx
+      - name: Start a throw-away OpenLDAP for the directory tests
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq slapd ldap-utils
+          bash tests/ldap/start.sh
       - run: dotnet test RungVault.slnx -c Release
+        env:
+          RV_TEST_LDAP: 127.0.0.1:3389
       - name: Tests on PostgreSQL
         run: dotnet test RungVault.slnx -c Release
         env:
