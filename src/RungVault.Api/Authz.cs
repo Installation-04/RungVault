@@ -70,27 +70,29 @@ public sealed class Authz(IHttpContextAccessor http, RungVaultDb db, AuthService
         var s = await db.Sites.Where(x => x.Id == id).Select(x => new { x.ClientId, SiteId = x.Id }).FirstOrDefaultAsync();
         return s is not null && _scope.Sees(s.ClientId, s.SiteId) ? s.ClientId : null;
     }
-    private async Task<Guid?> Visible(IQueryable<(Guid ClientId, Guid SiteId)> q)
+    /// <summary>A class, not a tuple: EF Core cannot compare nullable value tuples on PostgreSQL.</summary>
+    private sealed record SiteRef(Guid ClientId, Guid SiteId);
+    private async Task<Guid?> Visible(IQueryable<SiteRef> q)
     {
         await UserAsync();
-        var r = await q.Select(x => new { x.ClientId, x.SiteId }).FirstOrDefaultAsync();
+        var r = await q.FirstOrDefaultAsync();
         return r is not null && _scope.Sees(r.ClientId, r.SiteId) ? r.ClientId : null;
     }
     public Task<Guid?> ClientOfPanel(Guid id) =>
-        Visible(from p in db.Panels join s in db.Sites on p.SiteId equals s.Id where p.Id == id select ValueTuple.Create(s.ClientId, s.Id));
+        Visible(from p in db.Panels join s in db.Sites on p.SiteId equals s.Id where p.Id == id select new SiteRef(s.ClientId, s.Id));
     public Task<Guid?> ClientOfEquipment(Guid id) =>
         Visible(from e in db.Equipment
                 join p in db.Panels on e.PanelId equals p.Id
                 join s in db.Sites on p.SiteId equals s.Id
                 where e.Id == id
-                select ValueTuple.Create(s.ClientId, s.Id));
+                select new SiteRef(s.ClientId, s.Id));
     public Task<Guid?> ClientOfItem(Guid id) =>
         Visible(from i in db.Items
                 join e in db.Equipment on i.EquipmentId equals e.Id
                 join p in db.Panels on e.PanelId equals p.Id
                 join s in db.Sites on p.SiteId equals s.Id
                 where i.Id == id
-                select ValueTuple.Create(s.ClientId, s.Id));
+                select new SiteRef(s.ClientId, s.Id));
     public Task<Guid?> ClientOfVersion(Guid id) =>
         Visible(from v in db.Versions
                 join i in db.Items on v.ItemId equals i.Id
@@ -98,6 +100,6 @@ public sealed class Authz(IHttpContextAccessor http, RungVaultDb db, AuthService
                 join p in db.Panels on e.PanelId equals p.Id
                 join s in db.Sites on p.SiteId equals s.Id
                 where v.Id == id
-                select ValueTuple.Create(s.ClientId, s.Id));
+                select new SiteRef(s.ClientId, s.Id));
     public async Task<Guid?> ClientOfClient(Guid id) => await db.Clients.AnyAsync(c => c.Id == id) ? id : null;
 }
