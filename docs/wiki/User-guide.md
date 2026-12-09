@@ -8,7 +8,7 @@ All screenshots on this page come from a demo installation with generic, fictiti
 
 The window follows classic desktop conventions:
 
-- **Menu bar** (File, Edit, View, Tools, Help) and, at the top right, the signed-in user and the tools your role allows: *Password*, *Users*, *Backups*, *Audit*, *Connection*, *Package*, *Notifications*, *Sign out*.
+- **Menu bar** (File, Edit, View, Tools, Help) and, at the top right, the signed-in user and the tools your role allows: *Password*, *Users*, *Backups*, *Audit*, *Connection*, *Package*, *Notifications*, *Sign out*. **Help > Documentation** opens this documentation inside the application, with a search box; it works without Internet access.
 - **Toolbar**: create customers, sites, panels, devices and items; check out, upload, download, edit, delete, hand over, refresh.
 - **Tree** on the left: customers → sites → panels → devices.
 - **List** at the top right: the items (files or project folders) of the selected device, with their current version and who has them checked out.

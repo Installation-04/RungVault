@@ -80,3 +80,14 @@ textarea { font:inherit; width:100%; box-sizing:border-box; }
 .label { display:flex; gap:8px; align-items:center; border:1px dashed #888; padding:6px; break-inside:avoid; }
 @media print { body * { visibility:hidden; } .labels, .labels * { visibility:visible; } .labels { position:absolute; inset:0; background:#fff; } .no-print { display:none !important; } }
 .warning { color:#b35900; font-size:13px; margin:2px 0 6px; }
+
+.dialog.docs { width:min(1100px,95vw); height:85vh; display:flex; gap:12px; padding:0; }
+.docs aside { width:230px; flex:none; padding:12px; border-right:1px solid #8884; overflow:auto; display:flex; flex-direction:column; gap:6px; }
+.docs aside h3 { margin:0 0 4px; }
+.docs nav { display:flex; flex-direction:column; align-items:flex-start; gap:2px; }
+.docs nav .cur { font-weight:700; }
+.docs-body { flex:1; min-width:0; display:flex; flex-direction:column; padding:12px 12px 8px 0; }
+.doc { flex:1; overflow:auto; line-height:1.5; padding-right:8px; }
+.doc img { max-width:100%; border:1px solid #8884; }
+.doc table { border-collapse:collapse; } .doc th, .doc td { border:1px solid #8886; padding:3px 8px; text-align:left; vertical-align:top; }
+.doc pre { background:#8882; padding:8px; overflow:auto; } .doc code { font-size:.92em; }
