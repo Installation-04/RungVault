@@ -53,6 +53,8 @@ public static class CollabEndpoints
             if (to is null || to.Id == user.Id) return Results.BadRequest(new { code = "bad_recipient" });
             var allowed = await auth.AllowedClientsAsync(to);
             if (allowed is not null && !allowed.Contains(cid!.Value)) return Results.BadRequest(new { code = "recipient_has_no_access" });
+            var siteOfDevice = await (from e in db.Equipment join p in db.Panels on e.PanelId equals p.Id where e.Id == id select p.SiteId).SingleAsync();
+            if (!(await auth.SiteScopeAsync(to)).Sees(cid!.Value, siteOfDevice)) return Results.BadRequest(new { code = "recipient_has_no_access" });
             var versionIds = (d.VersionIds ?? []).Distinct().ToList();
             var attachmentIds = (d.AttachmentIds ?? []).Distinct().ToList();
             var okVersions = await (from v in db.Versions join i in db.Items on v.ItemId equals i.Id where i.EquipmentId == id && versionIds.Contains(v.Id) select v.Id).CountAsync();
@@ -74,7 +76,8 @@ public static class CollabEndpoints
             var cid = await z.ClientOfEquipment(id);
             if (await z.CheckAsync(Need.Write, cid, true) is { } deny) return deny;
             var me = (await z.UserAsync())!;
-            var access = await db.UserAccess.Where(a => a.ClientId == cid).Select(a => a.UserId).ToListAsync();
+            var siteOfDevice = await (from e in db.Equipment join p in db.Panels on e.PanelId equals p.Id where e.Id == id select p.SiteId).SingleAsync();
+            var access = await SiteScope.UsersWhoSeeAsync(db, cid!.Value, siteOfDevice);
             var users = await db.Users.Where(u => u.IsActive && u.Id != me.Id && (u.Role == Role.Admin || access.Contains(u.Id))).OrderBy(u => u.DisplayName).ToListAsync();
             return Results.Ok(users.Select(u => new { u.Id, u.DisplayName, Role = u.Role.ToString() }));
         });
@@ -87,7 +90,7 @@ public static class CollabEndpoints
             // Access can change after a handover was made: hide what the reader may no longer see.
             var visible = new List<Handover>();
             foreach (var h in rows)
-                if (z.Allowed is null || (await z.ClientOfEquipment(h.EquipmentId)) is { } c && z.Allowed.Contains(c)) visible.Add(h);
+                if (z.Reach is null || (await z.ClientOfEquipment(h.EquipmentId)) is { } c && z.Reach.Contains(c)) visible.Add(h);
             var ids = visible.Select(h => h.Id).ToList();
             var vers = await db.HandoverVersions.Where(x => ids.Contains(x.HandoverId)).ToListAsync();
             var atts = await db.HandoverAttachments.Where(x => ids.Contains(x.HandoverId)).ToListAsync();

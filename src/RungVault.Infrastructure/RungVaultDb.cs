@@ -14,6 +14,7 @@ public sealed class RungVaultDb(DbContextOptions<RungVaultDb> options) : DbConte
     public DbSet<ItemVersion> Versions => Set<ItemVersion>();
     public DbSet<AppUser> Users => Set<AppUser>();
     public DbSet<UserClientAccess> UserAccess => Set<UserClientAccess>();
+    public DbSet<UserSiteAccess> UserSiteAccess => Set<UserSiteAccess>();
     public DbSet<AuditEntry> Audit => Set<AuditEntry>();
     public DbSet<EquipmentAttachment> Attachments => Set<EquipmentAttachment>();
     public DbSet<UploadSession> UploadSessions => Set<UploadSession>();
@@ -128,6 +129,7 @@ public sealed class RungVaultDb(DbContextOptions<RungVaultDb> options) : DbConte
             e.Property(x => x.Role).HasConversion<string>().HasMaxLength(20);
         });
         b.Entity<UserClientAccess>(e => e.HasKey(x => new { x.UserId, x.ClientId }));
+        b.Entity<UserSiteAccess>(e => { e.HasKey(x => new { x.UserId, x.SiteId }); e.HasIndex(x => x.ClientId); });
         b.Entity<AuditEntry>(e =>
         {
             e.HasKey(x => x.Seq);

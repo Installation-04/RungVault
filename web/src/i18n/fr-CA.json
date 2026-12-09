@@ -511,5 +511,8 @@
   "sc.unknown": "Cet appareil n’est pas dans ta liste.",
   "att.waiting": "{n} photo(s) en attente du réseau; elles s’enverront automatiquement.",
   "att.sent": "{n} photo(s) en attente envoyée(s).",
-  "att.queueFailed": "La photo n’a pas pu être gardée pour plus tard."
+  "att.queueFailed": "La photo n’a pas pu être gardée pour plus tard.",
+  "users.allSites": "Tous les sites",
+  "users.someSites": "Certains sites seulement",
+  "users.sitesHelp": "Coche des sites pour y limiter cette personne; ne coche rien pour tout le client."
 }

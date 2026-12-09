@@ -33,7 +33,7 @@ export interface Item {
 }
 export interface DirectoryTest { enabled: boolean; ok: boolean; steps: { step: string; ok: boolean; detail?: string }[]; role?: string; groups?: string[] }
 export interface Me { id: string; username: string; displayName: string; role: 'Admin' | 'Engineering' | 'Technician' | 'ReadOnly'; mustChangePassword?: boolean; totpEnabled?: boolean; external?: boolean }
-export interface UserRow extends Me { isActive: boolean; clientIds: string[]; email?: string }
+export interface UserRow extends Me { isActive: boolean; clientIds: string[]; siteIds: string[]; email?: string }
 export interface ImportLine { line: number; name: string; errors: string[]; warnings: string[] }
 export interface ImportResult { created: number; failed: number; lines: ImportLine[] }
 export interface IpClash { id: string; name: string; panel: string }
@@ -162,7 +162,7 @@ export const api = {
   updateApply: () => fetch('/api/update/apply', { method: 'POST' }).then(ok<{ requested: string }>),
   users: () => fetch('/api/users').then(ok<UserRow[]>),
   createUser: (b: Record<string, unknown>) => fetch('/api/users', json(b)).then(ok<Me>),
-  setAccess: (id: string, clientIds: string[]) => fetch(`/api/users/${id}/access`, json({ clientIds })).then(ok<void>),
+  setAccess: (id: string, clientIds: string[], siteIds: string[]) => fetch(`/api/users/${id}/access`, json({ clientIds, siteIds })).then(ok<void>),
   changePassword: (current: string, newPassword: string) => fetch('/api/me/password', json({ current, newPassword })).then(ok<Me>),
   resetPassword: (id: string, password: string) => fetch(`/api/users/${id}/password`, json({ password })).then(ok<void>),
   setActive: (id: string, active: boolean) => fetch(`/api/users/${id}/active`, json({ active })).then(ok<void>),

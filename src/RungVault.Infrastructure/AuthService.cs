@@ -178,7 +178,35 @@ public sealed class AuthService(RungVaultDb db, AuditService audit, ILdapDirecto
     /// <summary>The value stored in a session cookie to tie it to the current password.</summary>
     public static long Stamp(AppUser u) => (u.PasswordChangedAt?.UtcTicks ?? 0) / 10; // microseconds: PostgreSQL does not keep finer
 
+    /// <summary>The customers the user may see only in part, with the sites they may see. Empty for administrators and for customers open to all their sites.</summary>
+    public async Task<SiteScope> SiteScopeAsync(AppUser u, CancellationToken ct = default)
+    {
+        if (u.Role == Role.Admin) return SiteScope.Open;
+        var rows = await db.UserSiteAccess.Where(a => a.UserId == u.Id).ToListAsync(ct);
+        var clients = await db.UserAccess.Where(a => a.UserId == u.Id).Select(a => a.ClientId).ToListAsync(ct);
+        return new SiteScope(rows.Where(r => clients.Contains(r.ClientId)).GroupBy(r => r.ClientId).ToDictionary(g => g.Key, g => g.Select(r => r.SiteId).ToHashSet()));
+    }
+
     /// <summary>Customers the user may see; null means all (administrators).</summary>
     public async Task<HashSet<Guid>?> AllowedClientsAsync(AppUser u, CancellationToken ct = default) =>
         u.Role == Role.Admin ? null : (await db.UserAccess.Where(a => a.UserId == u.Id).Select(a => a.ClientId).ToListAsync(ct)).ToHashSet();
+}
+
+/// <summary>Which sites of a customer a person may see: all of them, unless the customer appears here with a list.</summary>
+public sealed class SiteScope(Dictionary<Guid, HashSet<Guid>> restricted)
+{
+    public static readonly SiteScope Open = new([]);
+    public bool IsRestricted(Guid clientId) => restricted.ContainsKey(clientId);
+    public bool AnyRestricted => restricted.Count > 0;
+    public bool Sees(Guid clientId, Guid siteId) => !restricted.TryGetValue(clientId, out var sites) || sites.Contains(siteId);
+    public IReadOnlySet<Guid>? SitesOf(Guid clientId) => restricted.TryGetValue(clientId, out var s) ? s : null;
+
+    /// <summary>Who can see a given site, from every person's customer and site rows (used to decide who is told about something).</summary>
+    public static async Task<HashSet<Guid>> UsersWhoSeeAsync(RungVaultDb db, Guid clientId, Guid siteId, CancellationToken ct = default)
+    {
+        var withClient = await db.UserAccess.Where(a => a.ClientId == clientId).Select(a => a.UserId).ToListAsync(ct);
+        var restrictedTo = await db.UserSiteAccess.Where(a => a.ClientId == clientId).Select(a => new { a.UserId, a.SiteId }).ToListAsync(ct);
+        var restrictedUsers = restrictedTo.Select(r => r.UserId).ToHashSet();
+        return withClient.Where(u => !restrictedUsers.Contains(u) || restrictedTo.Any(r => r.UserId == u && r.SiteId == siteId)).ToHashSet();
+    }
 }

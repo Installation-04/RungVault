@@ -16,10 +16,10 @@ public static class InventoryEndpoints
 
     public static async Task<List<Row>> BuildAsync(RungVaultDb db, Authz z, int staleDays)
     {
-        var allowed = z.Allowed;
+        var allowed = z.Reach;
         var clients = await db.Clients.Where(c => allowed == null || allowed.Contains(c.Id)).ToListAsync();
         var cIds = clients.Select(c => c.Id).ToList();
-        var sites = await db.Sites.Where(s => cIds.Contains(s.ClientId)).ToListAsync();
+        var sites = (await db.Sites.Where(s => cIds.Contains(s.ClientId)).ToListAsync()).Where(s => z.Scope.Sees(s.ClientId, s.Id)).ToList();
         var sIds = sites.Select(s => s.Id).ToList();
         var panels = await db.Panels.Where(p => sIds.Contains(p.SiteId)).ToListAsync();
         var pIds = panels.Select(p => p.Id).ToList();

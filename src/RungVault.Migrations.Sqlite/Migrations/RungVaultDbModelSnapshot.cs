@@ -771,6 +771,24 @@ namespace RungVault.Migrations.Sqlite.Migrations
                     b.ToTable("UserAccess");
                 });
 
+            modelBuilder.Entity("RungVault.Domain.UserSiteAccess", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId", "SiteId");
+
+                    b.HasIndex("ClientId");
+
+                    b.ToTable("UserSiteAccess");
+                });
+
             modelBuilder.Entity("RungVault.Domain.VersionedItem", b =>
                 {
                     b.Property<Guid>("Id")

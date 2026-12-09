@@ -86,6 +86,7 @@ public static class Endpoints
         {
             if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
             var access = await db.UserAccess.ToListAsync();
+            var siteAccess = await db.UserSiteAccess.ToListAsync();
             var users = await db.Users.OrderBy(u => u.Username).ToListAsync();
             return Results.Ok(users.Select(u => new
             {
@@ -98,6 +99,7 @@ public static class Endpoints
                 u.TotpEnabled,
                 External = u.ExternalAuth,
                 ClientIds = access.Where(a => a.UserId == u.Id).Select(a => a.ClientId),
+                SiteIds = siteAccess.Where(a => a.UserId == u.Id).Select(a => a.SiteId),
             }));
         });
         api.MapPost("/users", async (NewUserDto d, Authz z, AuthService auth, LicenseGate gate) =>
@@ -132,7 +134,14 @@ public static class Endpoints
             if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
             if (!await db.Users.AnyAsync(u => u.Id == id)) return Results.NotFound();
             db.UserAccess.RemoveRange(db.UserAccess.Where(a => a.UserId == id));
-            foreach (var c in d.ClientIds.Distinct()) db.UserAccess.Add(new UserClientAccess { UserId = id, ClientId = c });
+            var existingSites = await db.UserSiteAccess.Where(a => a.UserId == id).Select(a => a.SiteId).ToListAsync();
+            db.UserSiteAccess.RemoveRange(db.UserSiteAccess.Where(a => a.UserId == id));
+            var clientIds = d.ClientIds.Distinct().ToList();
+            foreach (var c in clientIds) db.UserAccess.Add(new UserClientAccess { UserId = id, ClientId = c });
+            // Sites: only those of a customer the person is given, and only real ones. A customer with no site listed stays open to all its sites.
+            var wanted = (d.SiteIds ?? existingSites).Distinct().ToList(); // a caller that does not mention sites leaves them as they were
+            var real = await db.Sites.Where(s => wanted.Contains(s.Id) && clientIds.Contains(s.ClientId)).Select(s => new { s.Id, s.ClientId }).ToListAsync();
+            foreach (var s in real) db.UserSiteAccess.Add(new UserSiteAccess { UserId = id, ClientId = s.ClientId, SiteId = s.Id });
             await db.SaveChangesAsync();
             await audit.LogAsync(await z.UserAsync(), "user.access", "user", id, details: $"{d.ClientIds.Count} customers");
             return Results.NoContent();
@@ -296,10 +305,10 @@ public static class Endpoints
         api.MapGet("/tree", async (Authz z, RungVaultDb db) =>
         {
             if (await z.CheckAsync(Need.Read) is { } deny) return deny;
-            var allowed = z.Allowed;
+            var allowed = z.Reach;
             var clients = await db.Clients.Where(c => allowed == null || allowed.Contains(c.Id)).OrderBy(c => c.Name).ToListAsync();
             var ids = clients.Select(c => c.Id).ToList();
-            var sites = await db.Sites.Where(s => ids.Contains(s.ClientId)).OrderBy(s => s.Name).ToListAsync();
+            var sites = (await db.Sites.Where(s => ids.Contains(s.ClientId)).OrderBy(s => s.Name).ToListAsync()).Where(s => z.Scope.Sees(s.ClientId, s.Id)).ToList();
             var siteIds = sites.Select(s => s.Id).ToList();
             var panels = await db.Panels.Where(p => siteIds.Contains(p.SiteId)).OrderBy(p => p.Name).ToListAsync();
             var panelIds = panels.Select(p => p.Id).ToList();
@@ -325,7 +334,7 @@ public static class Endpoints
         api.MapGet("/clients", async (Authz z, RungVaultDb db) =>
         {
             if (await z.CheckAsync(Need.Read) is { } deny) return deny;
-            var allowed = z.Allowed;
+            var allowed = z.Reach;
             return Results.Ok(await db.Clients.Where(c => allowed == null || allowed.Contains(c.Id)).OrderBy(c => c.Name).ToListAsync());
         });
         api.MapPost("/clients", async (NameDto d, Authz z, RungVaultDb db, AuditService audit, LicenseGate gate) =>
@@ -345,15 +354,18 @@ public static class Endpoints
         api.MapGet("/clients/{id:guid}/sites", async (Guid id, Authz z, RungVaultDb db) =>
         {
             if (await z.CheckAsync(Need.Read, await z.ClientOfClient(id), true) is { } deny) return deny;
-            return Results.Ok(await db.Sites.Where(s => s.ClientId == id).OrderBy(s => s.Name).ToListAsync());
+            return Results.Ok((await db.Sites.Where(s => s.ClientId == id).OrderBy(s => s.Name).ToListAsync()).Where(s => z.Scope.Sees(id, s.Id)));
         });
         api.MapPost("/clients/{id:guid}/sites", async (Guid id, NameDto d, Authz z, RungVaultDb db, AuditService audit) =>
         {
             if (await z.CheckAsync(Need.Write, await z.ClientOfClient(id), true) is { } deny) return deny;
             if (string.IsNullOrWhiteSpace(d.Name)) return Results.BadRequest("name required");
             var s = new Site { ClientId = id, Name = d.Name.Trim() };
-            db.Sites.Add(s); await db.SaveChangesAsync();
-            await audit.LogAsync(await z.UserAsync(), "site.create", "site", s.Id, id, s.Name);
+            db.Sites.Add(s);
+            var creator = (await z.UserAsync())!;
+            if (z.Scope.IsRestricted(id)) db.UserSiteAccess.Add(new UserSiteAccess { UserId = creator.Id, ClientId = id, SiteId = s.Id }); // a person limited to some sites keeps seeing what they create
+            await db.SaveChangesAsync();
+            await audit.LogAsync(creator, "site.create", "site", s.Id, id, s.Name);
             return Results.Created($"/api/sites/{s.Id}", s);
         });
 
@@ -679,7 +691,8 @@ public static class Endpoints
             if (st == VersionState.InReview)
             {
                 var engineers = await db.Users.Where(u => u.IsActive && u.Id != user.Id && (u.Role == Role.Engineering || u.Role == Role.Admin)).ToListAsync();
-                var access = await db.UserAccess.Where(a => a.ClientId == cid).Select(a => a.UserId).ToListAsync();
+                var siteOfItem = await (from i in db.Items join e in db.Equipment on i.EquipmentId equals e.Id join p in db.Panels on e.PanelId equals p.Id where i.Id == v.ItemId select p.SiteId).SingleAsync();
+                var access = await SiteScope.UsersWhoSeeAsync(db, cid!.Value, siteOfItem);
                 foreach (var e in engineers.Where(e => e.Role == Role.Admin || access.Contains(e.Id)))
                     await notes.NotifyAsync(e.Id, "review.requested", data, "item", v.ItemId);
             }
@@ -775,7 +788,7 @@ public sealed record LoginDto(string? Username, string? Password, string? Totp =
 public sealed record TotpCodeDto(string? Code, string? Password);
 public sealed record NewUserDto(string Username, string DisplayName, string Password, string Role, List<Guid>? ClientIds);
 public sealed record DirectoryTestDto(string? Username, string? Password);
-public sealed record AccessDto(List<Guid> ClientIds);
+public sealed record AccessDto(List<Guid> ClientIds, List<Guid>? SiteIds = null);
 public sealed record ActiveDto(bool Active);
 public sealed record BackupCreateDto(string? Password);
 public sealed record LastBackupRun(bool Ok, DateTimeOffset At, string? Details);

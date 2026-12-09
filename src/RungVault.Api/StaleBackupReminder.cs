@@ -49,6 +49,7 @@ public sealed class StaleBackupReminder(IServiceScopeFactory scopes, ReminderOpt
         var sites = await db.Sites.ToDictionaryAsync(s => s.Id, s => s.ClientId, ct);
         var people = await db.Users.Where(u => u.IsActive && (u.Role == Role.Admin || u.Role == Role.Engineering)).ToListAsync(ct);
         var access = (await db.UserAccess.ToListAsync(ct)).GroupBy(a => a.UserId).ToDictionary(g => g.Key, g => g.Select(a => a.ClientId).ToHashSet());
+        var siteRows = await db.UserSiteAccess.ToListAsync(ct);
         var sent = (await db.Notifications.Where(n => n.Kind == "backup.stale").Select(n => new { n.UserId, n.EntityId, n.CreatedAt }).ToListAsync(ct))
             .Where(n => n.CreatedAt >= DateTimeOffset.UtcNow.AddDays(-staleDays)).Select(n => (n.UserId, n.EntityId)).ToHashSet(); // notifications are stamped with the real clock
 
@@ -60,6 +61,8 @@ public sealed class StaleBackupReminder(IServiceScopeFactory scopes, ReminderOpt
             foreach (var u in people)
             {
                 if (u.Role != Role.Admin && !(access.TryGetValue(u.Id, out var set) && set.Contains(clientId))) continue;
+                var mine = siteRows.Where(r => r.UserId == u.Id && r.ClientId == clientId).ToList();
+                if (u.Role != Role.Admin && mine.Count > 0 && mine.All(r => r.SiteId != siteId)) continue; // limited to other sites of this customer
                 if (sent.Contains((u.Id, d.Id))) continue;
                 await notes.NotifyAsync(u.Id, "backup.stale", new Dictionary<string, string> { ["item"] = d.Name, ["days"] = days.ToString() }, "equipment", d.Id, ct);
                 count++;

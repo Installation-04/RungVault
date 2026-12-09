@@ -780,6 +780,24 @@ namespace RungVault.Migrations.Postgres.Migrations
                     b.ToTable("UserAccess");
                 });
 
+            modelBuilder.Entity("RungVault.Domain.UserSiteAccess", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SiteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "SiteId");
+
+                    b.HasIndex("ClientId");
+
+                    b.ToTable("UserSiteAccess");
+                });
+
             modelBuilder.Entity("RungVault.Domain.VersionedItem", b =>
                 {
                     b.Property<Guid>("Id")

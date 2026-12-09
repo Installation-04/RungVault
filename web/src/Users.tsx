@@ -15,8 +15,15 @@ export function Users({ locale, clients, onClose }: { locale: Locale; clients: T
   useEffect(() => { load(); }, []);
   const guard = async (p: Promise<unknown>) => { setErr(''); try { await p; await load(); } catch (e) { setErr((e as Error).message); } };
 
-  const toggle = (u: UserRow, id: string) =>
-    guard(api.setAccess(u.id, u.clientIds.includes(id) ? u.clientIds.filter((x) => x !== id) : [...u.clientIds, id]));
+  const siteIdsOf = (c: TreeClient) => c.sites.map((x) => x.id);
+  const toggle = (u: UserRow, id: string) => {
+    const on = u.clientIds.includes(id);
+    const c = clients.find((x) => x.id === id);
+    guard(api.setAccess(u.id, on ? u.clientIds.filter((x) => x !== id) : [...u.clientIds, id], on && c ? u.siteIds.filter((s) => !siteIdsOf(c).includes(s)) : u.siteIds));
+  };
+  // A customer with no site ticked is open to all its sites; ticking some limits the person to those.
+  const toggleSite = (u: UserRow, siteId: string) =>
+    guard(api.setAccess(u.id, u.clientIds, u.siteIds.includes(siteId) ? u.siteIds.filter((x) => x !== siteId) : [...u.siteIds, siteId]));
 
   return (
     <div className="overlay" role="dialog" aria-label={L('users.title')}>
@@ -30,7 +37,15 @@ export function Users({ locale, clients, onClose }: { locale: Locale; clients: T
                 <td>{u.displayName} <small>({u.username})</small>{u.external && <small className="hint"> · {L('users.directory')}</small>}{u.totpEnabled && <small className="hint"> · {L('tf.badge')}</small>}</td>
                 <td>{L(`role.${u.role}`)}</td>
                 <td>{u.role === 'Admin' ? '—' : clients.map((c) => (
-                  <label key={c.id} className="inline"><input type="checkbox" checked={u.clientIds.includes(c.id)} onChange={() => toggle(u, c.id)} /> {c.name}</label>))}</td>
+                  <div key={c.id}>
+                    <label className="inline"><input type="checkbox" checked={u.clientIds.includes(c.id)} onChange={() => toggle(u, c.id)} /> {c.name}</label>
+                    {u.clientIds.includes(c.id) && c.sites.length > 1 && (
+                      <details>
+                        <summary>{c.sites.some((x) => u.siteIds.includes(x.id)) ? L('users.someSites') : L('users.allSites')}</summary>
+                        <small className="hint">{L('users.sitesHelp')}</small>
+                        {c.sites.map((x) => <label key={x.id} className="inline" style={{ display: 'block' }}><input type="checkbox" checked={u.siteIds.includes(x.id)} onChange={() => toggleSite(u, x.id)} aria-label={`${c.name} / ${x.name}`} /> {x.name}</label>)}
+                      </details>)}
+                  </div>))}</td>
                 <td><button onClick={() => guard(api.setActive(u.id, !u.isActive))}>{u.isActive ? L('users.deactivate') : L('users.activate')}</button>{' '}<button onClick={() => { const pw = window.prompt(L('pw.resetPrompt').replace('{user}', u.username)); if (pw) guard(api.resetPassword(u.id, pw).then(() => window.alert(L('pw.resetDone')))); }}>{L('pw.reset')}</button>{u.totpEnabled && <>{' '}<button onClick={() => { if (window.confirm(L('tf.resetConfirm').replace('{user}', u.username))) guard(api.resetTotp(u.id)); }}>{L('tf.reset')}</button></>}</td>
               </tr>))}
           </tbody>

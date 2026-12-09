@@ -33,6 +33,17 @@ public sealed class UserClientAccess
     public required Guid ClientId { get; init; }
 }
 
+/// <summary>
+/// Narrows a user's access to one customer down to some of its sites. A customer the user may see with no row here is open to all its sites;
+/// with one or more rows, only those sites are visible (and everything below them).
+/// </summary>
+public sealed class UserSiteAccess
+{
+    public required Guid UserId { get; init; }
+    public required Guid ClientId { get; init; }
+    public required Guid SiteId { get; init; }
+}
+
 /// <summary>Append-only, hash-chained: hash = SHA-256(prevHash | at | userId | action | entityType | entityId | details).</summary>
 public sealed class AuditEntry
 {

@@ -511,5 +511,8 @@
   "sc.unknown": "This device is not in your list.",
   "att.waiting": "{n} photo(s) waiting for the network; they are sent automatically.",
   "att.sent": "{n} waiting photo(s) sent.",
-  "att.queueFailed": "The photo could not be kept for later."
+  "att.queueFailed": "The photo could not be kept for later.",
+  "users.allSites": "All sites",
+  "users.someSites": "Some sites only",
+  "users.sitesHelp": "Tick sites to limit this person to them; tick none for the whole customer."
 }
