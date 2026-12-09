@@ -170,11 +170,12 @@ public static class Endpoints
         };
         api.MapGet("/backups", async (Authz z, BackupService b) =>
             await z.CheckAsync(Need.Admin) is { } deny ? deny : Results.Ok(b.List()));
-        api.MapGet("/backup-schedule", async (Authz z, BackupScheduleStore st) =>
+        api.MapGet("/backup-schedule", async (Authz z, BackupScheduleStore st, RungVaultDb db) =>
         {
             if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
             var c = st.Current();
-            return Results.Ok(new BackupScheduleDto(c.Enabled, c.TimeOfDay, c.Keep, st.PasswordConfigured));
+            var last = await db.Audit.Where(a => a.Action == "backup.auto" || a.Action == "backup.auto.failed").OrderByDescending(a => a.Seq).Select(a => new { a.Action, a.At, a.Details }).FirstOrDefaultAsync();
+            return Results.Ok(new BackupScheduleDto(c.Enabled, c.TimeOfDay, c.Keep, st.PasswordConfigured, last is null ? null : new LastBackupRun(last.Action == "backup.auto", last.At, last.Details)));
         });
         api.MapPut("/backup-schedule", async (BackupScheduleDto d, Authz z, BackupScheduleStore st, AuditService audit) =>
         {
@@ -756,7 +757,8 @@ public sealed record DirectoryTestDto(string? Username, string? Password);
 public sealed record AccessDto(List<Guid> ClientIds);
 public sealed record ActiveDto(bool Active);
 public sealed record BackupCreateDto(string? Password);
-public sealed record BackupScheduleDto(bool Enabled, string TimeOfDay, int Keep, bool PasswordConfigured = false);
+public sealed record LastBackupRun(bool Ok, DateTimeOffset At, string? Details);
+public sealed record BackupScheduleDto(bool Enabled, string TimeOfDay, int Keep, bool PasswordConfigured = false, LastBackupRun? Last = null);
 public sealed record BackupPasswordDto(string? Password);
 public sealed record BackupRestoreDto(string? Password, string? Confirm);
 public sealed record EquipmentDto(string Name, string? Type, string? Manufacturer, string? Model, string? CatalogNumber,

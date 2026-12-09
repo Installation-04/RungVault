@@ -479,5 +479,8 @@
   "cmp.st.removed": "Retiré",
   "cmp.st.changed": "Modifié",
   "rs.link": "Restaurer",
-  "rs.title": "Préparer la feuille de restauration de la v{v}"
+  "rs.title": "Préparer la feuille de restauration de la v{v}",
+  "nt.backup.failed": "La sauvegarde automatique du coffre a échoué : {reason}",
+  "bk.lastOk": "Dernière sauvegarde automatique : {date}, créée et vérifiée.",
+  "bk.lastFail": "La dernière sauvegarde automatique a ÉCHOUÉ le {date}."
 }

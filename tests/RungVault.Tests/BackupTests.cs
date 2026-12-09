@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using RungVault.Api;
 using RungVault.Infrastructure;
 using RungVault.Infrastructure.Backup;
@@ -347,5 +348,45 @@ public sealed class BackupTests : IDisposable
         var all = enc.ToArray();
         var cut = new MemoryStream(all, 0, all.Length - (4 + (1 << 20) + 16)); // drop the last full chunk
         await Assert.ThrowsAsync<BackupException>(() => BackupCrypto.DecryptAsync(cut, new MemoryStream(), "pw"));
+    }
+}
+
+public sealed class AutomaticBackupAlertTests
+{
+    private static async Task<bool> RunAsync(TestApp app)
+    {
+        using var scope = app.Factory.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        return await BackupScheduler.RunOnceAsync(sp, sp.GetRequiredService<RungVault.Infrastructure.Backup.BackupOptions>(), sp.GetRequiredService<RungVault.Infrastructure.Backup.BackupScheduleStore>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task A_good_automatic_backup_is_verified_and_reported_as_the_last_run()
+    {
+        using var app = new TestApp();
+        var admin = await app.AdminAsync();
+        Assert.True(await RunAsync(app));
+        var sched = await admin.GetFromJsonAsync<JsonElement>("/api/backup-schedule");
+        Assert.True(sched.GetProperty("last").GetProperty("ok").GetBoolean());
+        Assert.Contains("verified", sched.GetProperty("last").GetProperty("details").GetString());
+        Assert.Single((await admin.GetFromJsonAsync<JsonElement>("/api/backups")).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task A_failed_automatic_backup_is_audited_and_the_administrators_are_told()
+    {
+        var blocker = Path.Combine(Path.GetTempPath(), "rv-not-a-dir-" + Guid.NewGuid().ToString("N"));
+        File.WriteAllText(blocker, "x"); // the backup folder cannot be created: it is a file
+        try
+        {
+            using var app = new TestApp(extraSettings: new Dictionary<string, string?> { ["RungVault:Backup:Dir"] = blocker });
+            var admin = await app.AdminAsync();
+            Assert.False(await RunAsync(app));
+            Assert.Contains("backup.auto.failed", await admin.GetStringAsync("/api/audit"));
+            var notes = await admin.GetFromJsonAsync<JsonElement>("/api/notifications");
+            Assert.Contains(notes.EnumerateArray(), n => n.GetProperty("kind").GetString() == "backup.failed");
+        }
+        finally { File.Delete(blocker); }
     }
 }

@@ -479,5 +479,8 @@
   "cmp.st.removed": "Removed",
   "cmp.st.changed": "Changed",
   "rs.link": "Restore",
-  "rs.title": "Prepare the restore sheet for v{v}"
+  "rs.title": "Prepare the restore sheet for v{v}",
+  "nt.backup.failed": "The automatic backup of the vault failed: {reason}",
+  "bk.lastOk": "Last automatic backup: {date}, created and verified.",
+  "bk.lastFail": "Last automatic backup FAILED on {date}."
 }

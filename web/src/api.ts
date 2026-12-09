@@ -39,7 +39,7 @@ export interface ImportResult { created: number; failed: number; lines: ImportLi
 export interface IpClash { id: string; name: string; panel: string }
 export interface AuditRow { seq: number; at: string; username: string; action: string; details?: string }
 export interface BackupInfo { name: string; size: number; createdAt: string; encrypted: boolean }
-export interface BackupSchedule { enabled: boolean; timeOfDay: string; keep: number; passwordConfigured: boolean }
+export interface BackupSchedule { enabled: boolean; timeOfDay: string; keep: number; passwordConfigured: boolean; last?: { ok: boolean; at: string; details?: string } | null }
 export interface BackupSummary { createdAt: string; sourceProvider: string; totalRows: number; blobCount: number; blobBytes: number }
 export class HttpError extends Error { constructor(public status: number, msg: string, public code?: string) { super(msg); } }
 export interface Version {
