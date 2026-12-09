@@ -399,6 +399,7 @@ public static class Endpoints
                 i.Id,
                 i.Name,
                 i.CurrentVersionId,
+                i.ReferenceVersionId,
                 i.LockedByUserId,
                 i.LockedAt,
                 i.LockConfirmed,

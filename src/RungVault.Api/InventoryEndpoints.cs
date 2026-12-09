@@ -12,7 +12,7 @@ namespace RungVault.Api;
 public static class InventoryEndpoints
 {
     public sealed record Row(Guid Id, string Name, string Type, string? Manufacturer, string? Model, string? SerialNumber, string? Firmware, string? IpAddress,
-        string Client, string Site, string Panel, int Items, DateTimeOffset? LastBackup, string Status, bool DuplicateIp);
+        string Client, string Site, string Panel, int Items, DateTimeOffset? LastBackup, string Status, bool DuplicateIp, int OutOfReference);
 
     public static async Task<List<Row>> BuildAsync(RungVaultDb db, Authz z, int staleDays)
     {
@@ -25,7 +25,7 @@ public static class InventoryEndpoints
         var pIds = panels.Select(p => p.Id).ToList();
         var eqs = await db.Equipment.Where(e => pIds.Contains(e.PanelId)).ToListAsync();
         var eIds = eqs.Select(e => e.Id).ToList();
-        var items = await db.Items.Where(i => eIds.Contains(i.EquipmentId) && i.Kind == ItemKind.File).Select(i => new { i.Id, i.EquipmentId }).ToListAsync();
+        var items = await db.Items.Where(i => eIds.Contains(i.EquipmentId) && i.Kind == ItemKind.File).Select(i => new { i.Id, i.EquipmentId, i.CurrentVersionId, i.ReferenceVersionId }).ToListAsync();
         var iIds = items.Select(i => i.Id).ToList();
         var stamps = await db.Versions.Where(v => iIds.Contains(v.ItemId)).Select(v => new { v.ItemId, v.CreatedAt }).ToListAsync(); // grouped here: SQLite cannot aggregate dates
         var lastByItem = stamps.GroupBy(v => v.ItemId).ToDictionary(g => g.Key, g => g.Max(v => v.CreatedAt));
@@ -41,7 +41,8 @@ public static class InventoryEndpoints
             DateTimeOffset? lb = mine.Select(i => lastByItem.TryGetValue(i.Id, out var at) ? (DateTimeOffset?)at : null).Where(a => a is not null).DefaultIfEmpty(null).Max();
             var status = lb is null ? "never" : lb < cutoff ? "stale" : "fresh";
             return new Row(e.Id, e.Name, e.Type, e.Manufacturer, e.Model, e.SerialNumber, e.Firmware, e.IpAddress, c.Name, s.Name, p.Name, mine.Count, lb, status,
-                !string.IsNullOrWhiteSpace(e.IpAddress) && dupKeys.Contains((s.Id, e.IpAddress!.Trim())));
+                !string.IsNullOrWhiteSpace(e.IpAddress) && dupKeys.Contains((s.Id, e.IpAddress!.Trim())),
+                mine.Count(i => i.ReferenceVersionId != null && i.ReferenceVersionId != i.CurrentVersionId));
         }).OrderBy(r => r.Client).ThenBy(r => r.Site).ThenBy(r => r.Panel).ThenBy(r => r.Name).ToList();
     }
 
@@ -66,11 +67,24 @@ public static class InventoryEndpoints
         {
             if (await z.CheckAsync(Need.Read) is { } deny) return deny;
             var rows = await BuildAsync(db, z, Math.Clamp(staleDays ?? 30, 1, 3650));
-            var sb = new StringBuilder("customer,site,panel,device,type,manufacturer,model,serial,firmware,ip,items,lastBackup,status,duplicateIp\r\n");
+            var sb = new StringBuilder("customer,site,panel,device,type,manufacturer,model,serial,firmware,ip,items,lastBackup,status,duplicateIp,outOfReference\r\n");
             foreach (var r in rows)
                 sb.Append(string.Join(',', Cell(r.Client), Cell(r.Site), Cell(r.Panel), Cell(r.Name), Cell(r.Type), Cell(r.Manufacturer), Cell(r.Model), Cell(r.SerialNumber),
-                    Cell(r.Firmware), Cell(r.IpAddress), r.Items, Cell(r.LastBackup?.ToString("O")), Cell(r.Status), r.DuplicateIp ? "yes" : "no")).Append("\r\n");
+                    Cell(r.Firmware), Cell(r.IpAddress), r.Items, Cell(r.LastBackup?.ToString("O")), Cell(r.Status), r.DuplicateIp ? "yes" : "no", r.OutOfReference)).Append("\r\n");
             return Results.File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray(), "text/csv; charset=utf-8", "rungvault-inventory.csv");
+        });
+
+        // Other devices of the same site already using this address (asked by the wizard before the device is saved).
+        api.MapGet("/panels/{id:guid}/ip-check", async (Guid id, string? ip, Guid? exclude, Authz z, RungVaultDb db) =>
+        {
+            if (await z.CheckAsync(Need.Read, await z.ClientOfPanel(id), true) is { } deny) return deny;
+            ip = ip?.Trim();
+            if (string.IsNullOrEmpty(ip)) return Results.Ok(Array.Empty<object>());
+            var siteId = await db.Panels.Where(p => p.Id == id).Select(p => p.SiteId).SingleAsync();
+            var panels = await db.Panels.Where(p => p.SiteId == siteId).ToListAsync();
+            var pIds = panels.Select(p => p.Id).ToList();
+            var same = await db.Equipment.Where(e => pIds.Contains(e.PanelId) && e.IpAddress == ip && e.Id != exclude).ToListAsync();
+            return Results.Ok(same.Select(e => new { e.Id, e.Name, Panel = panels.First(p => p.Id == e.PanelId).Name }));
         });
 
         api.MapGet("/search", async (string? q, Authz z, RungVaultDb db) =>

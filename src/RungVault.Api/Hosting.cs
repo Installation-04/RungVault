@@ -153,6 +153,9 @@ public static class Hosting
         app.MapLicenseEndpoints();
         app.MapUpdateEndpoints();
         app.MapInventoryEndpoints();
+        app.MapImportEndpoints();
+        app.MapReportEndpoints();
+        app.MapReferenceEndpoints();
         app.MapFallbackToFile("index.html");
     }
 }
