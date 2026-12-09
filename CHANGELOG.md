@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-09
+
 ### Changed
 - Help > Documentation now opens the documentation inside the application (the whole wiki and its screenshots, bundled at build time, with a search box and links between pages) instead of a link to GitHub, so it reads offline. Links to files outside the wiki still point to the project site.
 
