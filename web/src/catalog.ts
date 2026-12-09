@@ -5,7 +5,7 @@
  * published per exact catalog number and change often, so they are typed in (or copied from the device).
  * Product names belong to their owners and appear only to name what a device is; no logos or other brand assets are used.
  */
-export type DevType = 'plc' | 'hmi' | 'drive' | 'managed_switch' | 'other';
+export type DevType = 'plc' | 'hmi' | 'drive' | 'instrument' | 'managed_switch' | 'other';
 
 export interface Software { name: string; versions?: string[] }
 export interface Maker { name: string; models: Partial<Record<DevType, string[]>>; software: Partial<Record<DevType, Software[]>> }
@@ -107,6 +107,8 @@ export const makers: Maker[] = [
   },
   { name: 'Danfoss', models: { drive: ['VLT AutomationDrive FC 302', 'VLT HVAC Drive FC 102', 'VLT Micro Drive FC 51'] }, software: { drive: [{ name: 'MCT 10 Set-up Software' }] } },
   { name: 'Eaton', models: { plc: ['easyE4', 'XC152', 'XC300'], hmi: ['XV'], drive: ['PowerXL DG1', 'PowerXL DC1', 'SVX9000'] }, software: { plc: [{ name: 'Eaton Automation Tool (xSoft)' }] } },
+  { name: 'Endress+Hauser', models: { instrument: ['Promag', 'Promass', 'Cerabar', 'Levelflex'] }, software: { instrument: [{ name: 'PACTware' }, { name: 'FieldCare' }] } },
+  { name: 'Emerson', models: { instrument: ['Rosemount 3051', 'Rosemount 3144P'] }, software: { instrument: [{ name: 'AMS Device Manager' }, { name: 'PACTware' }, { name: 'HART configurator' }] } },
   { name: 'Cisco', models: { managed_switch: ['Catalyst IE3300', 'Catalyst IE3400', 'Catalyst IE4000', 'Catalyst IE9300'] }, software: {} },
   { name: 'Hirschmann (Belden)', models: { managed_switch: ['RSP', 'RSPE', 'GRS', 'MACH', 'BOBCAT'] }, software: {} },
   { name: 'Moxa', models: { managed_switch: ['EDS-G500E', 'EDS-4000', 'EDS-500E', 'IKS-G6824A', 'RKS-G4028'] }, software: {} },

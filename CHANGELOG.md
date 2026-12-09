@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [Unreleased]
 
 ### Added
+- Drive backup files of several brands (ABB, Yaskawa verified; Rockwell unverified) are labelled, and a new **Instrument (HART / FDT)** device type with PACTware / AMS suggestions. Files are stored as-is.
 - Comparison of two versions of a **project folder** (ZIP): the files added, removed or changed, and a line-by-line comparison of any text file inside.
 - **Restore sheet** for a version: a printable procedure with the device identity, the file and its SHA-256, warnings (not the reference, not the latest, not in production, checked out), a checklist and a sign-off. It asks for a reason (audit trail and a note on the version). RungVault still never writes to equipment.
 - **Compliance** window and printable report: backups, reference and production versions, addresses, serial numbers, programs left checked out.

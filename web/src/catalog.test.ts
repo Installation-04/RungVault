@@ -5,6 +5,7 @@ describe('device catalog', () => {
   it('offers models and software by manufacturer and type, and accepts nothing it does not know', () => {
     expect(makersFor('plc')).toContain('Siemens');
     expect(makersFor('managed_switch')).toContain('Moxa');
+    expect(softwareFor('Emerson', 'instrument').map((x) => x.name)).toContain('PACTware');
     expect(makersFor('managed_switch')).not.toContain('Beckhoff');
     expect(modelsFor('Siemens', 'plc')).toContain('SIMATIC S7-1500');
     expect(modelsFor('siemens', 'hmi')).not.toContain('SIMATIC S7-1500');

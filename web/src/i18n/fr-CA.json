@@ -46,6 +46,7 @@
   "type.plc": "PLC",
   "type.hmi": "HMI",
   "type.drive": "Variateur",
+  "type.instrument": "Instrument (HART / FDT)",
   "type.managed_switch": "Commutateur géré",
   "type.other": "Autre",
   "f.manufacturer": "Fabricant",

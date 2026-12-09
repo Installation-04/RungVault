@@ -88,6 +88,9 @@ public sealed class VersionServiceTests : IDisposable
         Assert.Equal("Rockwell", FormatRegistry.Find("x.ACD")!.Manufacturer);
         Assert.Equal("Siemens", FormatRegistry.Find("proj.zap18")!.Manufacturer);
         Assert.True(FormatRegistry.Find("a.L5X")!.IsText);
+        Assert.Equal("ABB", FormatRegistry.Find("d.dcparamsbak")!.Manufacturer);
+        Assert.False(FormatRegistry.Find("p.pwp")!.Verified);
+        Assert.Contains("instrument", EquipmentTypes.BuiltIn);
         Assert.Null(FormatRegistry.Find("whatever.xyz"));
     }
 }

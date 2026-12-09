@@ -46,6 +46,7 @@
   "type.plc": "PLC",
   "type.hmi": "HMI",
   "type.drive": "Drive",
+  "type.instrument": "Instrument (HART / FDT)",
   "type.managed_switch": "Managed switch",
   "type.other": "Other",
   "f.manufacturer": "Manufacturer",

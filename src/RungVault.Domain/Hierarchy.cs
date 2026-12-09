@@ -30,10 +30,10 @@ public sealed class Panel : ISoftDeletable
     public DateTimeOffset? DeletedAt { get; set; }
 }
 
-/// <summary>Extensible: built-in keys are plc, hmi, drive, managed_switch, other.</summary>
+/// <summary>Extensible: built-in keys are plc, hmi, drive, instrument, managed_switch, other.</summary>
 public static class EquipmentTypes
 {
-    public static readonly string[] BuiltIn = ["plc", "hmi", "drive", "managed_switch", "other"];
+    public static readonly string[] BuiltIn = ["plc", "hmi", "drive", "instrument", "managed_switch", "other"];
 }
 
 public sealed class Equipment : ISoftDeletable
