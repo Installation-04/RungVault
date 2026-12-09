@@ -8,7 +8,7 @@ using RungVault.Infrastructure;
 
 namespace RungVault.Api;
 
-public sealed record RegisterDeviceDto(string? Username, string? Password, string? DeviceName);
+public sealed record RegisterDeviceDto(string? Username, string? Password, string? DeviceName, string? Totp = null);
 public sealed record PushOp(string Type, JsonElement Data, Dictionary<string, string>? Base = null);
 public sealed record PushRequest(List<PushOp> Ops);
 public sealed record PushResult(Guid Id, string Type, string Status, Guid? ConflictId = null);
@@ -45,8 +45,9 @@ public static partial class SyncEndpoints
         licensed.MapPost("/devices", async (RegisterDeviceDto d, AuthService auth, RungVaultDb db, AuditService audit) =>
         {
             if (string.IsNullOrWhiteSpace(d.DeviceName)) return Results.BadRequest(new { code = "name_required" });
-            var (res, u) = await auth.LoginAsync(d.Username ?? "", d.Password ?? "");
+            var (res, u) = await auth.LoginAsync(d.Username ?? "", d.Password ?? "", d.Totp);
             if (res == LoginResult.LockedOut) return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+            if (res == LoginResult.TotpRequired) return Results.Json(new { code = "totp_required" }, statusCode: StatusCodes.Status401Unauthorized);
             if (res != LoginResult.Ok) return Results.Unauthorized();
             var secret = DeviceAuthHandler.NewSecret();
             var dev = new Device { UserId = u!.Id, Name = d.DeviceName.Trim(), TokenHash = DeviceAuthHandler.HashToken(secret) };

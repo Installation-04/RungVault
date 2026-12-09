@@ -17,6 +17,12 @@ public sealed class AppUser
     public bool MustChangePassword { get; set; }
     /// <summary>Sessions opened before this moment are no longer valid.</summary>
     public DateTimeOffset? PasswordChangedAt { get; set; }
+    /// <summary>Signs in through the directory (LDAP / Active Directory); the local password is then unusable.</summary>
+    public bool ExternalAuth { get; set; }
+    /// <summary>Second factor (RFC 6238). The secret is protected at rest; <see cref="TotpLastStep"/> refuses the reuse of a code.</summary>
+    public string? TotpSecret { get; set; }
+    public bool TotpEnabled { get; set; }
+    public long TotpLastStep { get; set; }
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
 }
 

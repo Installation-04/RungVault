@@ -38,6 +38,9 @@ namespace RungVault.Migrations.Postgres.Migrations
                     b.Property<string>("Email")
                         .HasColumnType("text");
 
+                    b.Property<bool>("ExternalAuth")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("FailedAttempts")
                         .HasColumnType("integer");
 
@@ -61,6 +64,15 @@ namespace RungVault.Migrations.Postgres.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<bool>("TotpEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("TotpLastStep")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("TotpSecret")
+                        .HasColumnType("text");
 
                     b.Property<string>("Username")
                         .IsRequired()

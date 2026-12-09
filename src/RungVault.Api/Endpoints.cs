@@ -32,8 +32,10 @@ public static class Endpoints
         });
         pub.MapPost("/login", async (LoginDto d, AuthService auth, HttpContext ctx, SeatTracker seats, RungVault.Infrastructure.Licensing.LicenseService license) =>
         {
-            var (res, u) = await auth.LoginAsync(d.Username ?? "", d.Password ?? "");
+            var (res, u) = await auth.LoginAsync(d.Username ?? "", d.Password ?? "", d.Totp);
             if (res == LoginResult.LockedOut) return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+            if (res == LoginResult.TotpRequired) return Results.Json(new { code = "totp_required" }, statusCode: StatusCodes.Status401Unauthorized);
+            if (res == LoginResult.TotpInvalid) return Results.Json(new { code = "totp_invalid" }, statusCode: StatusCodes.Status401Unauthorized);
             if (res != LoginResult.Ok) return Results.Unauthorized();
             // A floating license: refuse the sign-in (and leave no session behind) when every seat is taken.
             var max = license.Status().Limits.Concurrent;
@@ -48,6 +50,23 @@ public static class Endpoints
         });
         pub.MapGet("/me", async (Authz z) => await z.UserAsync() is { } u ? Results.Ok(Me(u)) : Results.Unauthorized());
 
+        pub.MapPost("/me/totp/setup", async (Authz z, AuthService auth) =>
+        {
+            if (await z.UserAsync() is not { } u) return Results.Unauthorized();
+            if (u.TotpEnabled) return Results.Conflict(new { code = "totp_already_enabled" });
+            var secret = await auth.BeginTotpAsync(u);
+            return Results.Ok(new { secret, uri = Totp.Uri(u.Username, secret) });
+        });
+        pub.MapPost("/me/totp/enable", async (TotpCodeDto d, Authz z, AuthService auth) =>
+        {
+            if (await z.UserAsync() is not { } u) return Results.Unauthorized();
+            return await auth.EnableTotpAsync(u, d.Code ?? "") ? Results.Ok(Me(u)) : Results.Json(new { code = "totp_invalid" }, statusCode: StatusCodes.Status403Forbidden);
+        });
+        pub.MapPost("/me/totp/disable", async (TotpCodeDto d, Authz z, AuthService auth) =>
+        {
+            if (await z.UserAsync() is not { } u) return Results.Unauthorized();
+            return await auth.DisableTotpAsync(u, d.Password, d.Code ?? "") ? Results.Ok(Me(u)) : Results.Json(new { code = "totp_invalid" }, statusCode: StatusCodes.Status403Forbidden);
+        });
         pub.MapPost("/me/password", async (ChangePasswordDto d, Authz z, AuthService auth, HttpContext ctx, SeatTracker seats) =>
         {
             if (await z.UserAsync() is not { } u) return Results.Unauthorized();
@@ -76,6 +95,8 @@ public static class Endpoints
                 u.Email,
                 Role = u.Role.ToString(),
                 u.IsActive,
+                u.TotpEnabled,
+                External = u.ExternalAuth,
                 ClientIds = access.Where(a => a.UserId == u.Id).Select(a => a.ClientId),
             }));
         });
@@ -90,6 +111,14 @@ public static class Endpoints
                 return Results.Created($"/api/users/{u.Id}", Me(u));
             }
             catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return Results.BadRequest(e.Message); }
+        });
+        api.MapPost("/users/{id:guid}/totp/reset", async (Guid id, Authz z, RungVaultDb db, AuthService auth) =>
+        {
+            if (await z.CheckAsync(Need.Admin) is { } deny) return deny;
+            var target = await db.Users.SingleOrDefaultAsync(u => u.Id == id);
+            if (target is null) return Results.NotFound();
+            await auth.ResetTotpAsync(target, (await z.UserAsync())!);
+            return Results.NoContent();
         });
         api.MapPost("/users/{id:guid}/access", async (Guid id, AccessDto d, Authz z, RungVaultDb db, AuditService audit) =>
         {
@@ -687,7 +716,7 @@ public static class Endpoints
         return Results.Created($"/api/versions/{v.Id}", v);
     }
 
-    private static object Me(AppUser u) => new { u.Id, u.Username, u.DisplayName, Role = u.Role.ToString(), u.MustChangePassword };
+    private static object Me(AppUser u) => new { u.Id, u.Username, u.DisplayName, Role = u.Role.ToString(), u.MustChangePassword, u.TotpEnabled, External = u.ExternalAuth };
 
     /// <summary>Signs the person in and takes a seat. Returns false, without a session, when the license has no seat left.</summary>
     private static async Task<bool> SignIn(HttpContext ctx, AppUser u, SeatTracker seats, int? maxSeats, string? keepSession = null)
@@ -713,7 +742,8 @@ public sealed record StateDto(string State, string? Reason = null);
 public sealed record SetupDto(string Username, string DisplayName, string Password);
 public sealed record ChangePasswordDto(string? Current, string? NewPassword);
 public sealed record ResetPasswordDto(string? Password);
-public sealed record LoginDto(string? Username, string? Password);
+public sealed record LoginDto(string? Username, string? Password, string? Totp = null);
+public sealed record TotpCodeDto(string? Code, string? Password);
 public sealed record NewUserDto(string Username, string DisplayName, string Password, string Role, List<Guid>? ClientIds);
 public sealed record AccessDto(List<Guid> ClientIds);
 public sealed record ActiveDto(bool Active);
