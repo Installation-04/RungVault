@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-09
+
 ### Added
 - Two-step verification (TOTP, RFC 6238) for each account: enrolment with a QR code drawn locally, a code asked at sign-in (and on the Connection screen), one use per code, administrator reset.
 - Directory sign-in (LDAP / Active Directory, `RungVault:Ldap:*`): read-only bind, accounts created at first sign-in, role from groups, local accounts kept as a fallback.
