@@ -8,7 +8,8 @@ rm -rf "$dir"; mkdir -p "$dir/db"
 sed "s#@DIR@#$dir#g" "$here/slapd.conf.in" > "$dir/slapd.conf"
 if command -v aa-complain >/dev/null 2>&1; then sudo aa-complain /usr/sbin/slapd >/dev/null 2>&1 || true; fi
 slapd_bin="$(command -v slapd || echo /usr/sbin/slapd)"
-sudo "$slapd_bin" -f "$dir/slapd.conf" -h "ldap://127.0.0.1:3389/" -u root -g root
+sudo "$slapd_bin" -f "$dir/slapd.conf" -h "ldap://127.0.0.1:3389/" -u root -g root -d 1 >"$dir/slapd.log" 2>&1 &
 for _ in $(seq 1 20); do ldapsearch -x -H ldap://127.0.0.1:3389 -b "" -s base >/dev/null 2>&1 && break; sleep 0.5; done
-ldapadd -x -H ldap://127.0.0.1:3389 -D cn=admin,dc=example,dc=test -w adminpw -f "$here/data.ldif" >/dev/null
+if ! ldapsearch -x -H ldap://127.0.0.1:3389 -b "" -s base >/dev/null 2>&1; then echo "slapd did not start:"; tail -30 "$dir/slapd.log"; exit 1; fi
+ldapadd -x -H ldap://127.0.0.1:3389 -D cn=admin,dc=example,dc=test -w adminpw -f "$here/data.ldif" >/dev/null || { echo "ldapadd failed"; tail -30 "$dir/slapd.log"; exit 1; }
 echo "LDAP test server ready on 127.0.0.1:3389"

@@ -24,7 +24,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq slapd ldap-utils
-          bash tests/ldap/start.sh
+          bash -x tests/ldap/start.sh
       - run: dotnet test RungVault.slnx -c Release
         env:
           RV_TEST_LDAP: 127.0.0.1:3389
