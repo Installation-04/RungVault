@@ -25,7 +25,8 @@ export interface HandoverRow { id: string; equipmentId: string; equipmentName?: 
 export interface Recipient { id: string; displayName: string; role: string }
 export interface DiffLine { op: string; text: string; a: number | null; b: number | null }
 export interface DiffHunk { aStart: number; bStart: number; lines: DiffLine[] }
-export interface Compare { a: { id: string; number: number }; b: { id: string; number: number }; added: number; removed: number; unchanged: number; identical: boolean; hunks: DiffHunk[] }
+export interface FileChange { path: string; status: 'added' | 'removed' | 'changed'; sizeA?: number | null; sizeB?: number | null }
+export interface Compare { kind?: 'text' | 'archive'; a: { id: string; number: number }; b: { id: string; number: number }; added: number; removed: number; unchanged: number; changed?: number; identical: boolean; hunks: DiffHunk[]; files?: FileChange[] }
 export interface Item {
   id: string; name: string; kind?: string; currentVersionId?: string | null; referenceVersionId?: string | null;
   lockedByUserId?: string | null; lockedByName?: string | null; lockedAt?: string | null; lockConfirmed?: boolean;
@@ -115,6 +116,7 @@ export const api = {
   recipients: (eq: string) => fetch(`/api/equipment/${eq}/recipients`).then(ok<Recipient[]>),
   createHandover: (eq: string, b: { toUserId: string; note: string; versionIds: string[]; attachmentIds: string[] }) => fetch(`/api/equipment/${eq}/handovers`, json(b)).then(ok<{ id: string }>),
   compare: (a: string, b: string) => fetch(`/api/versions/${a}/compare/${b}`).then(ok<Compare>),
+  compareFile: (a: string, b: string, path: string) => fetch(`/api/versions/${a}/compare/${b}/file?path=${encodeURIComponent(path)}`).then(ok<Compare>),
   clientList: () => fetch('/api/clients').then(ok<ClientRow[]>),
   connStatus: () => fetch('/api/connection/status').then(ok<ConnStatus>),
   connect: (b: { serverUrl: string; username: string; password: string; totp?: string; deviceName: string; allowInsecure: boolean }) => fetch('/api/connection/connect', json(b)).then(ok<ConnStatus>),

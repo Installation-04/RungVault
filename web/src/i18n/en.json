@@ -471,5 +471,11 @@
   "dt.step.role": "Role",
   "dt.role": "Role",
   "dt.ok": "Everything works.",
-  "dt.fail": "A step failed: fix it in the settings, then test again."
+  "dt.fail": "A step failed: fix it in the settings, then test again.",
+  "cmp.files": "{added} file(s) added, {removed} removed, {changed} changed, {unchanged} unchanged.",
+  "cmp.status": "Status",
+  "cmp.open": "Compare",
+  "cmp.st.added": "Added",
+  "cmp.st.removed": "Removed",
+  "cmp.st.changed": "Changed"
 }

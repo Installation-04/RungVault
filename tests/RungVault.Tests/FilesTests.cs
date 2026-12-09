@@ -244,6 +244,41 @@ public sealed class ProjectFolderTests : IDisposable
     }
 
     [Fact]
+    public async Task Two_versions_of_a_project_folder_list_the_files_that_differ_and_compare_one_file()
+    {
+        var admin = await _app.AdminAsync();
+        await TestApp.BuildAsync(admin);
+        var site = (await admin.GetFromJsonAsync<JsonElement>("/api/tree"))[0].GetProperty("sites")[0];
+        var eq = site.GetProperty("panels")[0].GetProperty("equipment")[0].GetProperty("id").GetGuid();
+        var folder = await TestApp.PostIdAsync(admin, $"/api/equipment/{eq}/items", new { name = "Project", kind = "folder" });
+        async Task Up(byte[] zip, string comment)
+        {
+            var req = new HttpRequestMessage(HttpMethod.Post, $"/api/items/{folder}/versions") { Content = new ByteArrayContent(zip) };
+            req.Headers.Add("X-File-Name", "Project.zip"); req.Headers.Add("X-Comment", comment);
+            (await admin.SendAsync(req)).EnsureSuccessStatusCode();
+        }
+        await Up(MakeZip(("P/main.txt", "a\nb\nc\n"), ("P/io.cfg", "same"), ("P/old.txt", "gone")), "one");
+        await Up(MakeZip(("P/main.txt", "a\nB\nc\n"), ("P/io.cfg", "same"), ("P/new.bin", "x")), "two");
+        var vs = (await admin.GetFromJsonAsync<JsonElement>($"/api/items/{folder}/versions")).EnumerateArray().OrderBy(v => v.GetProperty("number").GetInt32()).ToList();
+        var (a, b) = (vs[0].GetProperty("id").GetGuid(), vs[1].GetProperty("id").GetGuid());
+
+        var r = await admin.GetFromJsonAsync<JsonElement>($"/api/versions/{a}/compare/{b}");
+        Assert.Equal("archive", r.GetProperty("kind").GetString());
+        Assert.Equal(1, r.GetProperty("added").GetInt32());
+        Assert.Equal(1, r.GetProperty("removed").GetInt32());
+        Assert.Equal(1, r.GetProperty("changed").GetInt32());
+        Assert.Equal(1, r.GetProperty("unchanged").GetInt32());
+        var files = r.GetProperty("files").EnumerateArray().ToDictionary(f => f.GetProperty("path").GetString()!, f => f.GetProperty("status").GetString());
+        Assert.Equal("changed", files["P/main.txt"]); Assert.Equal("removed", files["P/old.txt"]); Assert.Equal("added", files["P/new.bin"]);
+
+        var one = await admin.GetFromJsonAsync<JsonElement>($"/api/versions/{a}/compare/{b}/file?path=P/main.txt");
+        Assert.Equal(1, one.GetProperty("added").GetInt32()); Assert.Equal(1, one.GetProperty("removed").GetInt32());
+        var added = await admin.GetFromJsonAsync<JsonElement>($"/api/versions/{a}/compare/{b}/file?path=P/new.bin");
+        Assert.Equal(1, added.GetProperty("added").GetInt32()); // absent on one side reads as empty
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/versions/{a}/compare/{Guid.NewGuid()}/file?path=P/main.txt")).StatusCode);
+    }
+
+    [Fact]
     public async Task A_project_folder_item_stores_the_zip_and_its_manifest()
     {
         var admin = await _app.AdminAsync();
