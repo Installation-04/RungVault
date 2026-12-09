@@ -21,6 +21,8 @@ cd src/RungVault.Migrations.Postgres && dotnet ef migrations add <Name>
 
 A test fails if the model and the migrations diverge.
 
+The wiki (`docs/wiki/*.md` and `docs/wiki/images/`) is bundled into the web build (`web/src/docsLib.ts`) and shown by **Help > Documentation**, so it works offline: a new page appears by itself, and a link between pages must be written as `Other-page.md`. The web build therefore needs the `docs/wiki` folder next to `web/` (the Dockerfile copies it).
+
 Conventions are in [`CLAUDE.md`](../../CLAUDE.md) and [CONTRIBUTING](../../CONTRIBUTING.md): English text, Conventional Commits, fictitious demo data only, clean-room rule. CI (`.github/workflows/ci.yml`) runs tests, lint, the Docker build on Linux and the Windows publish.
 
 ## Browser tests (end to end)

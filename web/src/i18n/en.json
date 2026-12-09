@@ -454,5 +454,8 @@
   "ref.set": "Set as reference",
   "ref.title": "Mark v{v} as the reference version (the one running on the machine)",
   "ref.out": "differs from reference",
-  "ref.hint": "The latest version is not the reference version known to run on the machine."
+  "ref.hint": "The latest version is not the reference version known to run on the machine.",
+  "doc.title": "Documentation",
+  "doc.search": "Search the documentation",
+  "doc.english": "The documentation is in English."
 }

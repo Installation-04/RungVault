@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { api, HttpError, RESUMABLE_THRESHOLD, uploadResumable, type AuditRow, type Equipment, type Item, type Me, type TreeClient, type Version } from './api';
 import { Login } from './Login';
 import { Users } from './Users';
@@ -9,6 +9,9 @@ import { Connection } from './Connection';
 import { Pack } from './Pack';
 import { Audit } from './Audit';
 import { Overview } from './Overview';
+
+// The documentation (the whole wiki and its screenshots) is a separate chunk, loaded when it is first opened.
+const Docs = lazy(() => import('./Docs').then((m) => ({ default: m.Docs })));
 import { ImportDevices } from './ImportDevices';
 import { Labels } from './Labels';
 import { TwoFactor } from './TwoFactor';
@@ -61,6 +64,7 @@ export function App() {
   const [showPack, setShowPack] = useState(false);
   const [showAudit, setShowAudit] = useState(false);
   const [showOverview, setShowOverview] = useState(false);
+  const [showDocs, setShowDocs] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showLabels, setShowLabels] = useState(false);
   const [showTwoFactor, setShowTwoFactor] = useState(false);
@@ -304,7 +308,7 @@ export function App() {
           {me?.role === 'Admin' && edition === 'local' && <MenuItem onClick={() => setShowConn(true)}>{L('cx.tool')}</MenuItem>}
         </Menu>
         <Menu label={L('menu.help')}>
-          <MenuItem onClick={() => window.open('https://github.com/Installation-04/RungVault/tree/main/docs/wiki', '_blank', 'noopener')}>{L('help.docs')}</MenuItem>
+          <MenuItem onClick={() => setShowDocs(true)}>{L('help.docs')}</MenuItem>
           {me?.role === 'Admin' && <MenuItem onClick={() => setShowUpdate(true)}>{L('upd.menu')}</MenuItem>}
           <MenuItem onClick={() => setShowAbout(true)}>{L('help.about')}</MenuItem>
         </Menu>
@@ -420,6 +424,7 @@ export function App() {
       {showImport && sel && (sel.panelId || sel.kind === 'panel') && <ImportDevices locale={locale} panelId={sel.panelId ?? sel.id} onDone={() => { setShowImport(false); void loadTree(); }} onClose={() => setShowImport(false)} />}
       {showLabels && sel && (sel.panelId || sel.kind === 'panel') && <Labels locale={locale} tree={tree} panelId={sel.panelId ?? sel.id} onClose={() => setShowLabels(false)} />}
       {showTwoFactor && me && <TwoFactor locale={locale} me={me} onChange={setMe} onClose={() => setShowTwoFactor(false)} />}
+      {showDocs && <Suspense fallback={null}><Docs locale={locale} onClose={() => setShowDocs(false)} /></Suspense>}
       {showOverview && <Overview locale={locale} onClose={() => setShowOverview(false)} />}
       {showAudit && <Audit locale={locale} onClose={() => setShowAudit(false)} />}
       {showPack && <Pack locale={locale} onClose={() => setShowPack(false)} onImported={() => { void refreshAfterSync(); }} />}

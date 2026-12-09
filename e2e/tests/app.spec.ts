@@ -189,6 +189,24 @@ test('importing devices from a CSV file checks the file first, then creates them
   await page.getByRole('button', { name: 'Close' }).click();
 });
 
+test('the documentation opens inside the application, searches, follows links and loads nothing from outside', async ({ page }) => {
+  const outside: string[] = [];
+  page.on('request', (r) => { if (!r.url().startsWith('http://127.0.0.1')) outside.push(r.url()); });
+  await signIn(page, CHANGED);
+  await page.getByText('Help', { exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Documentation' }).click();
+  const docs = page.getByRole('dialog', { name: 'Documentation' });
+  await expect(docs.getByRole('heading', { name: 'RungVault wiki' })).toBeVisible();
+  await docs.locator('.doc a[data-doc="User-guide"]').first().click(); // a link between two pages stays in the window
+  await expect(docs.getByRole('heading', { name: 'User guide', level: 1 })).toBeVisible();
+  await expect(docs.locator('.doc img').first()).toBeVisible();
+  await docs.getByLabel('Search the documentation').fill('LDAP');
+  await docs.getByRole('button', { name: 'Security' }).click();
+  await expect(docs.getByRole('heading', { name: 'Directory sign-in (LDAP / Active Directory)' })).toBeVisible();
+  await docs.getByRole('button', { name: 'Close' }).click();
+  expect(outside).toEqual([]);
+});
+
 test('two-step verification: enrolling makes the next sign-in ask for a code', async ({ page }) => {
   const { createHmac } = await import('node:crypto');
   const totp = (secret: string, offset = 0) => {

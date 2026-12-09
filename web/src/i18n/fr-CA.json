@@ -454,5 +454,8 @@
   "ref.set": "Définir comme référence",
   "ref.title": "Marquer la v{v} comme version de référence (celle qui roule sur la machine)",
   "ref.out": "diffère de la référence",
-  "ref.hint": "La dernière version n’est pas la version de référence connue pour rouler sur la machine."
+  "ref.hint": "La dernière version n’est pas la version de référence connue pour rouler sur la machine.",
+  "doc.title": "Documentation",
+  "doc.search": "Chercher dans la documentation",
+  "doc.english": "La documentation est en anglais."
 }
