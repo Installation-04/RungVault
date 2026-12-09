@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { classifyLink, pages, render, slug, titleOf } from './docs';
+import { classifyLink, pages, render, slug, titleOf } from './docsLib';
 
 describe('documentation bundled in the application', () => {
   it('contains the wiki pages, the home page first', () => {

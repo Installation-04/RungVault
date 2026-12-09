@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { pages, render } from './docs';
+import { pages, render } from './docsLib';
 import { t, type Locale } from './i18n';
 
 /** The documentation (the project wiki), bundled in the application: it reads offline. */
