@@ -582,6 +582,13 @@ public static class Endpoints
             var name = Path.GetFileName(Uri.UnescapeDataString(req.Headers["X-File-Name"].ToString()).Replace('\\', '/'));
             if (string.IsNullOrWhiteSpace(name)) return Results.BadRequest("X-File-Name required");
             var (kind, mediaType) = ClassifyAttachment(name);
+            // X-Operation-Id makes a retry harmless (a phone that lost its connection after the upload went through sends it again).
+            Guid? op = Guid.TryParse(req.Headers["X-Operation-Id"], out var og) ? og : null;
+            if (op is { } known && await db.Operations.SingleOrDefaultAsync(o => o.OperationId == known) is { } done)
+            {
+                var again = await db.Attachments.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Id == done.ResultId && x.EquipmentId == id);
+                if (again is not null) return Results.Ok(again);
+            }
             // Optional link to a version of one of this device's programs; a version of anything else is refused.
             Guid? versionId = null;
             if (Guid.TryParse(req.Headers["X-Version-Id"].ToString(), out var vg))
@@ -594,7 +601,9 @@ public static class Endpoints
             long size; await using (var st = await blobs.OpenReadAsync(sha)) size = st.Length;
             var user = (await z.UserAsync())!;
             var a = new EquipmentAttachment { EquipmentId = id, Kind = kind, Sha256 = sha, OriginalName = name, MediaType = mediaType, SizeBytes = size, AuthorId = user.Id, VersionId = versionId };
-            db.Attachments.Add(a); await db.SaveChangesAsync();
+            db.Attachments.Add(a);
+            if (op is { } opId) db.Operations.Add(new AppliedOperation { OperationId = opId, ResultId = a.Id });
+            await db.SaveChangesAsync();
             await audit.LogAsync(user, "attachment.add", "equipment", id, cid, versionId is null ? $"{kind}: {name}" : $"{kind}: {name} (version {versionId})");
             return Results.Created($"/api/attachments/{a.Id}", a);
         }).DisableAntiforgery();

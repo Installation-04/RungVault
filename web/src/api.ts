@@ -180,7 +180,7 @@ export const api = {
   createEquipment: (panel: string, body: Record<string, unknown>) => fetch(`/api/panels/${panel}/equipment`, json(body)).then(ok<{ id: string }>),
   createItem: (eq: string, name: string, kind: string) => fetch(`/api/equipment/${eq}/items`, json({ name, kind })).then(ok<{ id: string }>),
   attachments: (eq: string) => fetch(`/api/equipment/${eq}/attachments`).then(ok<Attachment[]>),
-  addAttachment: (eq: string, file: File, versionId?: string) => fetch(`/api/equipment/${eq}/attachments`, { method: 'POST', headers: { 'X-File-Name': encodeURIComponent(file.name), ...(versionId ? { 'X-Version-Id': versionId } : {}) }, body: file }).then(ok<Attachment>),
+  addAttachment: (eq: string, file: File, versionId?: string, operationId?: string) => fetch(`/api/equipment/${eq}/attachments`, { method: 'POST', headers: { 'X-File-Name': encodeURIComponent(file.name), ...(versionId ? { 'X-Version-Id': versionId } : {}), ...(operationId ? { 'X-Operation-Id': operationId } : {}) }, body: file }).then(ok<Attachment>),
   deleteAttachment: (id: string) => fetch(`/api/attachments/${id}`, { method: 'DELETE' }).then(ok<void>),
   attachmentUrl: (id: string, inline = false) => `/api/attachments/${id}/download${inline ? '?inline=true' : ''}`,
   manifest: (version: string) => fetch(`/api/versions/${version}/manifest`).then(ok<Manifest>),

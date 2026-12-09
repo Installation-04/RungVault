@@ -503,5 +503,13 @@
   "att.linkTo": "Va avec",
   "att.noLink": "L’appareil seulement",
   "att.camera": "Prendre une photo",
-  "att.of": "pour"
+  "att.of": "pour",
+  "sc.tool": "Lire une étiquette d’appareil",
+  "sc.title": "Lire une étiquette d’appareil",
+  "sc.unsupported": "Ce navigateur ne peut pas lire les codes QR. Utilise l’appareil photo du téléphone : l’étiquette ouvre directement l’appareil.",
+  "sc.denied": "Impossible d’ouvrir la caméra. Autorise l’accès à la caméra pour cette page, ou utilise l’appareil photo du téléphone.",
+  "sc.unknown": "Cet appareil n’est pas dans ta liste.",
+  "att.waiting": "{n} photo(s) en attente du réseau; elles s’enverront automatiquement.",
+  "att.sent": "{n} photo(s) en attente envoyée(s).",
+  "att.queueFailed": "La photo n’a pas pu être gardée pour plus tard."
 }

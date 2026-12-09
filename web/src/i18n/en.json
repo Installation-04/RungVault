@@ -503,5 +503,13 @@
   "att.linkTo": "Goes with",
   "att.noLink": "The device only",
   "att.camera": "Take a photo",
-  "att.of": "for"
+  "att.of": "for",
+  "sc.tool": "Scan a device label",
+  "sc.title": "Scan a device label",
+  "sc.unsupported": "This browser cannot read QR codes. Use the phone's camera app: the label opens the device directly.",
+  "sc.denied": "The camera could not be opened. Allow camera access for this page, or use the phone's camera app.",
+  "sc.unknown": "This device is not in your list.",
+  "att.waiting": "{n} photo(s) waiting for the network; they are sent automatically.",
+  "att.sent": "{n} waiting photo(s) sent.",
+  "att.queueFailed": "The photo could not be kept for later."
 }

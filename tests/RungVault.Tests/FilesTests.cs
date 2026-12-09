@@ -362,6 +362,26 @@ public sealed class AttachmentTests : IDisposable
     }
 
     [Fact]
+    public async Task Sending_the_same_photo_twice_with_the_same_operation_id_stores_it_once()
+    {
+        var admin = await _app.AdminAsync();
+        await TestApp.BuildAsync(admin);
+        var eq = await EquipmentOf(admin);
+        var op = Guid.NewGuid();
+        async Task<HttpResponseMessage> Post()
+        {
+            var req = new HttpRequestMessage(HttpMethod.Post, $"/api/equipment/{eq}/attachments") { Content = new ByteArrayContent([9, 9, 9]) };
+            req.Headers.Add("X-File-Name", "retry.jpg"); req.Headers.Add("X-Operation-Id", op.ToString());
+            return await admin.SendAsync(req);
+        }
+        var first = await Post(); var second = await Post();
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        Assert.Equal((await first.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid(), (await second.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
+        Assert.Equal(1, (await admin.GetFromJsonAsync<JsonElement>($"/api/equipment/{eq}/attachments")).GetArrayLength());
+    }
+
+    [Fact]
     public async Task Photos_show_inline_everything_else_is_a_forced_download()
     {
         var admin = await _app.AdminAsync(); await TestApp.BuildAsync(admin);

@@ -10,6 +10,8 @@ import { Pack } from './Pack';
 import { Audit } from './Audit';
 import { Overview } from './Overview';
 import { Compliance } from './Compliance';
+import { Scan } from './Scan';
+import { flush, idbStore } from './offlineQueue';
 
 // The documentation (the whole wiki and its screenshots) is a separate chunk, loaded when it is first opened.
 const Docs = lazy(() => import('./Docs').then((m) => ({ default: m.Docs })));
@@ -66,6 +68,7 @@ export function App() {
   const [showAudit, setShowAudit] = useState(false);
   const [showOverview, setShowOverview] = useState(false);
   const [showCompliance, setShowCompliance] = useState(false);
+  const [showScan, setShowScan] = useState(false);
   const [showDocs, setShowDocs] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showLabels, setShowLabels] = useState(false);
@@ -99,6 +102,14 @@ export function App() {
     if (!id || tree.length === 0) return;
     if (openDevice(id)) history.replaceState(null, '', location.pathname);
   }, [tree, openDevice]);
+  // Photos taken without a network wait in the browser; they are sent when the server answers again.
+  useEffect(() => {
+    if (!me) return;
+    const go = () => { flush(idbStore).then((r) => { if (r.sent > 0) setStatus(L('att.sent').replace('{n}', String(r.sent))); }).catch(() => undefined); };
+    go();
+    window.addEventListener('online', go);
+    return () => window.removeEventListener('online', go);
+  }, [me]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; }, [dark]);
 
   useEffect(() => {
@@ -311,6 +322,7 @@ export function App() {
         <Menu label={L('menu.tools')}>
           <MenuItem onClick={() => setShowOverview(true)}>{L('ov.tool')}</MenuItem>
           <MenuItem onClick={() => setShowCompliance(true)}>{L('cp.tool')}</MenuItem>
+          <MenuItem onClick={() => setShowScan(true)}>{L('sc.tool')}</MenuItem>
           <MenuItem onClick={() => setShowNotes(true)}>{L('nt.tool')}{unread > 0 ? ` (${unread})` : ''}</MenuItem>
           <MenuItem onClick={() => setShowConflicts(true)}>{L('cf.tool')}{conflictCount > 0 ? ` (${conflictCount})` : ''}</MenuItem>
           {me?.role === 'Admin' && <MenuSep />}
@@ -436,6 +448,7 @@ export function App() {
       {showLabels && sel && (sel.panelId || sel.kind === 'panel') && <Labels locale={locale} tree={tree} panelId={sel.panelId ?? sel.id} onClose={() => setShowLabels(false)} />}
       {showTwoFactor && me && <TwoFactor locale={locale} me={me} onChange={setMe} onClose={() => setShowTwoFactor(false)} />}
       {showDocs && <Suspense fallback={null}><Docs locale={locale} onClose={() => setShowDocs(false)} /></Suspense>}
+      {showScan && <Scan locale={locale} onDevice={openDevice} onClose={() => setShowScan(false)} />}
       {showCompliance && <Compliance locale={locale} onOpenDevice={(id) => { if (openDevice(id)) setShowCompliance(false); }} onClose={() => setShowCompliance(false)} />}
       {showOverview && <Overview locale={locale} onClose={() => setShowOverview(false)} />}
       {showAudit && <Audit locale={locale} onClose={() => setShowAudit(false)} />}
