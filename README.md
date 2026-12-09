@@ -113,7 +113,7 @@ RungVault accepts **any file type**. The formats below will be recognized and cl
 - [x] **0.5**: connected mode and offline synchronization: change log, device tokens, field-level merge of edits, version conflicts, resumable transfers, `.rvpack` transfer packages (review comments synchronize; handovers, notifications and lock state stay on one installation by design)
 - [x] **0.6**: handover, engineering review and notifications (comments synchronize; handovers and notifications stay on the installation where they were made)
 - [x] **0.7**: text comparison of versions (generic line diff; no format-aware parsing)
-- [x] **0.8** (unreleased): file-by-file comparison of project folders, restore sheet, compliance report, photos tied to a version, installable page with an offline shell and camera label scan, access limited to some sites, directory connection test, verified automatic backups with a failure alert
+- [x] **0.8**: file-by-file comparison of project folders, restore sheet, compliance report, photos tied to a version, installable page with an offline shell and camera label scan, access limited to some sites, directory connection test, verified automatic backups with a failure alert
 - [x] **Licensing**: signed license files checked offline, 30-day evaluation, optional online activation, floating (simultaneous sign-in) seats
 - [x] **Server install script**: installs Docker if missing, default port 8741, customer install from the published image (not yet run end to end against a Docker daemon)
 - [x] **Open source**: the code is under the GNU AGPL v3; license keys sell official builds, updates and support
