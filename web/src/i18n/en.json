@@ -409,5 +409,6 @@
   "ov.dupHint": "Another device of the same site has the same IP address.",
   "ov.programs": "Programs found",
   "ov.none": "Nothing to show.",
-  "ov.csv": "Download the inventory (CSV)"
+  "ov.csv": "Download the inventory (CSV)",
+  "nt.backup.stale": "{item} has no backup for {days} days."
 }

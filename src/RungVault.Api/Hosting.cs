@@ -81,6 +81,12 @@ public static class Hosting
         builder.Services.AddScoped<UploadService>();
         builder.Services.AddScoped<BackupService>();
         builder.Services.AddHostedService<BackupScheduler>();
+        builder.Services.AddSingleton(sp =>
+        {
+            var c = sp.GetRequiredService<IConfiguration>();
+            return new ReminderOptions { StaleDays = int.TryParse(c["RungVault:Reminders:StaleDays"], out var d) ? d : 30, EveryHours = int.TryParse(c["RungVault:Reminders:EveryHours"], out var h) ? h : 24 };
+        });
+        builder.Services.AddHostedService<StaleBackupReminder>();
         builder.Services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
         builder.Services.AddSingleton<ISyncHttp, DefaultSyncHttp>();
         builder.Services.AddSingleton(sp =>
