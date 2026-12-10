@@ -341,7 +341,7 @@
   "about.text": "Voûte auto-hébergée pour les sauvegardes d’automatisation industrielle. Logiciel libre sous la GNU AGPL v3.",
   "about.version": "Version",
   "about.close": "Fermer",
-  "msg.firstCustomer": "Commencez ici : Fichier > Nouveau client, puis un site, un panneau et un appareil.",
+  "msg.firstCustomer": "Pour commencer : cliquez sur le bouton « + Nouveau client » en surbrillance, puis ajoutez un site, un panneau et un appareil.",
   "msg.uploadNeedsDevice": "Sélectionnez d’abord un appareil, puis téléversez un fichier.",
   "up.created": "Élément « {name} » créé.",
   "menu.theme": "Thème sombre / clair",
@@ -515,5 +515,11 @@
   "att.queueFailed": "La photo n’a pas pu être gardée pour plus tard.",
   "users.allSites": "Tous les sites",
   "users.someSites": "Certains sites seulement",
-  "users.sitesHelp": "Coche des sites pour y limiter cette personne; ne coche rien pour tout le client."
+  "users.sitesHelp": "Coche des sites pour y limiter cette personne; ne coche rien pour tout le client.",
+  "ch.none": "Vos clients",
+  "ch.client": "Sites de {name}",
+  "ch.site": "Panneaux de {name}",
+  "ch.panel": "Appareils de {name}",
+  "ch.empty": "Rien ici pour l’instant. Utilisez le bouton + en surbrillance ci-dessus.",
+  "ch.next": "Cliquez sur un nom pour l’ouvrir, ou utilisez l’arbre à gauche. Client > site > panneau > appareil > fichier."
 }
