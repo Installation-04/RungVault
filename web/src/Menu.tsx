@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
 /** A drop-down menu of the menu bar. It closes after a choice, on a click elsewhere and with Escape. */
-export function Menu({ label, children }: { label: string; children: ReactNode }) {
+export function Menu({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (e: Event) => { const d = ref.current; if (d?.open && !(e.target instanceof Node && d.contains(e.target))) d.open = false; };
@@ -11,7 +11,7 @@ export function Menu({ label, children }: { label: string; children: ReactNode }
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc); };
   }, []);
   return (
-    <details className="menu" ref={ref} onClick={(e) => { if ((e.target as HTMLElement).closest('button:not(:disabled)') && ref.current) ref.current.open = false; }}>
+    <details className={`menu${className ? ` ${className}` : ''}`} ref={ref} onClick={(e) => { if ((e.target as HTMLElement).closest('button:not(:disabled)') && ref.current) ref.current.open = false; }}>
       <summary>{label}</summary>
       <div className="menu-items" role="menu">{children}</div>
     </details>

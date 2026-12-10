@@ -341,7 +341,7 @@
   "about.text": "Self-hosted vault for industrial automation backups. Free software under the GNU AGPL v3.",
   "about.version": "Version",
   "about.close": "Close",
-  "msg.firstCustomer": "Start here: File > New customer, then a site, a panel and a device.",
+  "msg.firstCustomer": "Start here: click the highlighted “+ New customer” button, then add a site, a panel and a device.",
   "msg.uploadNeedsDevice": "Select a device first, then upload a file.",
   "up.created": "Item \"{name}\" created.",
   "menu.theme": "Dark / light theme",
@@ -515,5 +515,11 @@
   "att.queueFailed": "The photo could not be kept for later.",
   "users.allSites": "All sites",
   "users.someSites": "Some sites only",
-  "users.sitesHelp": "Tick sites to limit this person to them; tick none for the whole customer."
+  "users.sitesHelp": "Tick sites to limit this person to them; tick none for the whole customer.",
+  "ch.none": "Your customers",
+  "ch.client": "Sites of {name}",
+  "ch.site": "Panels of {name}",
+  "ch.panel": "Devices of {name}",
+  "ch.empty": "Nothing here yet. Use the highlighted + button above.",
+  "ch.next": "Click a name to open it, or use the tree on the left. Customer > site > panel > device > file."
 }

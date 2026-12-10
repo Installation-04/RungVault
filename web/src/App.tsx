@@ -28,6 +28,7 @@ import { Documents } from './Documents';
 import { ManifestView } from './ManifestView';
 import { Dialog, type Field } from './Dialog';
 import { DeviceWizard } from './DeviceWizard';
+import { Children } from './Children';
 import { Update } from './Update';
 import { detectLocale, locales, t, type Locale } from './i18n';
 
@@ -281,6 +282,13 @@ export function App() {
     return sites.length || has(c.name) ? [{ ...c, sites }] : [];
   });
   const select = (s: Sel) => () => setSel(s);
+  /** The one creation action that makes sense for the current selection: a child of what is selected. */
+  const createNext: { label: string; run: () => void } | null =
+    !sel ? { label: 'tb.newClient', run: newClient }
+    : sel.kind === 'client' ? { label: 'tb.newSite', run: newSite }
+    : sel.kind === 'site' ? { label: 'tb.newPanel', run: newPanel }
+    : sel.kind === 'panel' ? { label: 'tb.newEquipment', run: newEquipment }
+    : { label: 'tb.newItem', run: newItem };
   const cls = (k: string, id: string) => (sel?.kind === k && sel.id === id ? 'sel' : '');
 
   if (me === undefined) return null;
@@ -335,32 +343,35 @@ export function App() {
           {me?.role === 'Admin' && <MenuItem onClick={() => setShowUpdate(true)}>{L('upd.menu')}</MenuItem>}
           <MenuItem onClick={() => setShowAbout(true)}>{L('help.about')}</MenuItem>
         </Menu>
-        <span className="who">{me?.displayName} · {me ? L(`role.${me.role}`) : ''}</span>
+        <span className="who" />
         <button className="link" onClick={() => setShowNotes(true)}>{L('nt.tool')}{unread > 0 ? ` (${unread})` : ''}</button>
         {conflictCount > 0 && <button className="link" onClick={() => setShowConflicts(true)}>{L('cf.tool')} ({conflictCount})</button>}
-        <button className="link" onClick={() => setShowAccount(true)}>{L('pw.tool')}</button>
-        <button className="link" onClick={() => setShowTwoFactor(true)}>{L('tf.tool')}</button>
-        <button className="link" onClick={() => run(api.logout(), () => { setMe(null); setTree([]); setSel(null); })}>{L('auth.signOut')}</button>
+        <Menu label={`${me?.displayName ?? ''} · ${me ? L(`role.${me.role}`) : ''}`} className="user">
+          <MenuItem onClick={() => setShowAccount(true)}>{L('pw.tool')}</MenuItem>
+          <MenuItem onClick={() => setShowTwoFactor(true)}>{L('tf.tool')}</MenuItem>
+          <MenuSep />
+          <MenuItem onClick={() => run(api.logout(), () => { setMe(null); setTree([]); setSel(null); })}>{L('auth.signOut')}</MenuItem>
+        </Menu>
         <button className="link" onClick={() => setDark(!dark)} aria-label="theme">{dark ? '☀' : '☾'}</button>
         <select aria-label={L('lang.label')} value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
           {locales.map((l) => <option key={l} value={l}>{l}</option>)}
         </select>
       </nav>
       <div className="toolbar">
-        <button onClick={newClient} disabled={!canWrite}>{L('tb.newClient')}</button>
-        <button onClick={newSite} disabled={!canWrite}>{L('tb.newSite')}</button>
-        <button onClick={newPanel} disabled={!canWrite}>{L('tb.newPanel')}</button>
-        <button onClick={newEquipment} disabled={!canWrite}>{L('tb.newEquipment')}</button>
-        <button onClick={newItem} disabled={!canWrite}>{L('tb.newItem')}</button>
-        <span className="sep" />
-        <button onClick={checkOut} disabled={!item || !canWrite || !!item.lockedByUserId}>{L('tb.checkOut')}</button>
-        <button onClick={() => upload()} disabled={!canUpload}>{lockedByMe ? L('tb.checkIn') : L('tb.upload')}</button>
-        <button onClick={undoCheckOut} disabled={!lockedByMe}>{L('tb.undoCheckOut')}</button>
-        {me?.role === 'Admin' && <button onClick={forceUnlock} disabled={!item?.lockedByUserId}>{L('tb.forceUnlock')}</button>}
-        <button onClick={download} disabled={!versions.length}>{L('tb.download')}</button>
-        <button onClick={edit} disabled={!canWrite || (!item && !sel)}>{L('tb.edit')}</button>
-        <button onClick={remove} disabled={!canApprove || (!item && !sel)}>{L('tb.delete')}</button>
-        <button onClick={() => setShowHandover(true)} disabled={!canWrite || sel?.kind !== 'equipment'}>{L('ho.tool')}</button>
+        {canWrite && createNext && <button className="primary" onClick={createNext.run}>+ {L(createNext.label)}</button>}
+        {sel?.kind === 'equipment' && <>
+          <span className="sep" />
+          <button onClick={checkOut} disabled={!item || !canWrite || !!item.lockedByUserId}>{L('tb.checkOut')}</button>
+          <button onClick={() => upload()} disabled={!canUpload}>{lockedByMe ? L('tb.checkIn') : L('tb.upload')}</button>
+          {lockedByMe && <button onClick={undoCheckOut}>{L('tb.undoCheckOut')}</button>}
+          <button onClick={download} disabled={!versions.length}>{L('tb.download')}</button>
+        </>}
+        {sel && <>
+          <span className="sep" />
+          <button onClick={edit} disabled={!canWrite || (!item && !sel)}>{L('tb.edit')}</button>
+          <button onClick={remove} disabled={!canApprove || (!item && !sel)}>{L('tb.delete')}</button>
+          {sel.kind === 'equipment' && <button onClick={() => setShowHandover(true)} disabled={!canWrite}>{L('ho.tool')}</button>}
+        </>}
         <button onClick={() => run(Promise.all([loadTree(), sel?.kind === 'equipment' ? reloadItem() : undefined]))}>{L('tb.refresh')}</button>
       </div>
       <div className="main">
@@ -392,7 +403,7 @@ export function App() {
         </aside>
         <section className="right">
           <div className="list">
-            {sel?.kind !== 'equipment' ? <p className="hint">{L('msg.selectPanelOrDevice')}</p> : (
+            {sel?.kind !== 'equipment' ? <Children tree={tree} sel={sel} L={L} typeLabel={typeLabel} onOpen={(x) => setSel(x)} /> : (
               <table>
                 <thead><tr><th>{L('col.name')}</th><th>{L('col.version')}</th><th>{L('col.lock')}</th></tr></thead>
                 <tbody>

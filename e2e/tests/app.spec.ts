@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 const PASSWORD = 'correct-horse-battery';
 const CHANGED = 'a-different-long-password';
 
+const userMenu = async (p: Page, name: string) => { await p.locator('details.user summary').click(); await p.getByRole('menuitem', { name }).click(); };
 const fill = (p: Page, label: string, v: string) => p.getByLabel(label, { exact: false }).first().fill(v);
 const ok = (p: Page) => p.getByRole('button', { name: 'OK' }).click();
 
@@ -21,11 +22,11 @@ test('first run: create the administrator, build the hierarchy, upload and downl
   await page.getByRole('button', { name: 'Sign in' }).click();
 
   await page.getByRole('button', { name: 'New customer' }).click(); await fill(page, 'Name', 'Customer A'); await ok(page);
-  await page.getByText('Customer A').click();
+  await page.locator('aside.tree').getByText('Customer A').click();
   await page.getByRole('button', { name: 'New site' }).click(); await fill(page, 'Name', 'Plant 1'); await ok(page);
-  await page.getByText('Plant 1').click();
+  await page.locator('aside.tree').getByText('Plant 1').click();
   await page.getByRole('button', { name: 'New panel' }).click(); await fill(page, 'Name', 'Panel P1'); await ok(page);
-  await page.getByText('Panel P1').click();
+  await page.locator('aside.tree').getByText('Panel P1').click();
   await page.getByRole('button', { name: 'New device' }).click(); await fill(page, 'Name', 'PLC-01');
   const next = () => page.getByRole('button', { name: 'Next' }).click();
   await next(); await fill(page, 'Manufacturer', 'Siemens');
@@ -39,7 +40,7 @@ test('first run: create the administrator, build the hierarchy, upload and downl
   await expect(page.getByText('SIMATIC S7-1500')).toBeVisible();
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByRole('dialog', { name: 'New device' })).toBeHidden();
-  await page.getByText('PLC-01').click();
+  await page.locator('aside.tree').getByText('PLC-01').click();
   await page.getByRole('button', { name: 'New item' }).click(); await fill(page, 'Name', 'Line1.ACD'); await ok(page);
   await page.getByRole('cell', { name: 'Line1.ACD' }).click();
 
@@ -61,7 +62,7 @@ test('the interface switches to French and back', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByLabel('Language').selectOption('fr-CA');
   await expect(page.getByRole('button', { name: 'Nouveau client' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Fermer la session' })).toBeVisible();
+  await expect(page.locator('details.user summary')).toBeVisible();
   await page.getByLabel('Langue').selectOption('en');
   await expect(page.getByRole('button', { name: 'New customer' })).toBeVisible();
 });
@@ -84,20 +85,20 @@ test('changing the password: the old one stops working, the new one signs in', a
   await page.goto('/');
   await fill(page, 'Username', 'admin'); await fill(page, 'Password', PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('button', { name: 'Password', exact: true }).click();
+  await userMenu(page, 'Password');
   await fill(page, 'Current password', PASSWORD);
   await page.getByLabel('New password (at least', { exact: false }).fill(CHANGED);
   await page.getByLabel('New password again').fill(CHANGED);
   await ok(page);
   await expect(page.getByRole('dialog', { name: 'Change password' })).toBeHidden();
 
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await userMenu(page, 'Sign out');
   await fill(page, 'Username', 'admin'); await fill(page, 'Password', PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByText('Invalid username or password.')).toBeVisible();
   await fill(page, 'Password', CHANGED);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(page.locator('details.user summary')).toBeVisible();
 });
 
 test('the menus work and a file uploads from a selected device without creating the item first', async ({ page }) => {
@@ -112,7 +113,7 @@ test('the menus work and a file uploads from a selected device without creating 
   await expect(page.getByRole('dialog', { name: 'About RungVault' })).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
 
-  await page.getByText('PLC-01').click();
+  await page.locator('aside.tree').getByText('PLC-01').click();
   await page.getByRole('button', { name: 'Upload' }).click();
   await page.setInputFiles('input[type=file]', { name: 'Fresh.ACD', mimeType: 'application/octet-stream', buffer: Buffer.from('fresh') });
   await fill(page, 'Comment', 'No item yet'); await ok(page);
@@ -140,10 +141,10 @@ test('the update window checks only on request and filters the tree', async ({ p
   await page.getByRole('button', { name: 'Close' }).click();
 
   await page.getByPlaceholder('Filter…').fill('nomatch-xyz');
-  await expect(page.getByText('Customer A')).toHaveCount(0);
+  await expect(page.locator('aside.tree').getByText('Customer A')).toHaveCount(0);
   await page.getByPlaceholder('Filter…').fill('plc-01');
-  await expect(page.getByText('Customer A')).toBeVisible();
-  await expect(page.getByText('PLC-01')).toBeVisible();
+  await expect(page.locator('aside.tree').getByText('Customer A')).toBeVisible();
+  await expect(page.locator('aside.tree').getByText('PLC-01')).toBeVisible();
 });
 
 test('backup status window lists and searches devices', async ({ page }) => {
@@ -167,7 +168,7 @@ const signIn = async (page: Page, password: string, code?: string) => {
 
 test('importing devices from a CSV file checks the file first, then creates them; QR labels list them', async ({ page }) => {
   await signIn(page, CHANGED);
-  await page.getByText('Panel P1').click();
+  await page.locator('aside.tree').getByText('Panel P1').click();
   await page.getByText('File', { exact: true }).click();
   await page.getByRole('menuitem', { name: 'Import devices (CSV)' }).click();
   const dialog = page.getByRole('dialog', { name: 'Import devices from a CSV file' });
@@ -179,8 +180,8 @@ test('importing devices from a CSV file checks the file first, then creates them
   await expect(dialog).toContainText('already used in the site'); // 10.0.0.10 belongs to PLC-01
   await dialog.getByRole('button', { name: 'Import', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText('HMI-01')).toBeVisible();
-  await expect(page.getByText('Drive-01')).toBeVisible();
+  await expect(page.locator('aside.tree').getByText('HMI-01')).toBeVisible();
+  await expect(page.locator('aside.tree').getByText('Drive-01')).toBeVisible();
 
   await page.getByText('File', { exact: true }).click();
   await page.getByRole('menuitem', { name: 'Print QR labels' }).click();
@@ -248,18 +249,18 @@ test('two-step verification: enrolling makes the next sign-in ask for a code', a
     return String(n % 1_000_000).padStart(6, '0');
   };
   await signIn(page, CHANGED);
-  await page.getByRole('button', { name: 'Two-step' }).click();
+  await userMenu(page, 'Two-step');
   await page.getByRole('button', { name: 'Turn on' }).click();
   const secret = (await page.locator('code').first().innerText()).trim();
   await fill(page, '6-digit code', totp(secret));
   await page.getByRole('button', { name: 'Confirm and turn on' }).click();
   await expect(page.getByText('Two-step verification is on')).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await userMenu(page, 'Sign out');
 
   await signIn(page, CHANGED); // password only: the form now asks for the code
   await expect(page.getByLabel('6-digit code')).toBeVisible();
   await fill(page, '6-digit code', totp(secret, 1)); // the next step: the enrolment code is already spent
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(page.locator('details.user summary')).toBeVisible();
 });
