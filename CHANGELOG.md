@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-10
+
+### Fixed
+- Release 0.8.0 was never published (two draft releases were created for the same tag). 0.8.1 carries exactly the 0.8.0 content below.
+
 ## [0.8.0] - 2026-12-09
 
 ### Added
