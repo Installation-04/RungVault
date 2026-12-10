@@ -4,7 +4,7 @@ namespace RungVault.Domain.Licensing;
 public static class ProductInfo
 {
     /// <summary>Product version. Keep it equal to &lt;Version&gt; in Directory.Build.props.</summary>
-    public const string Version = "0.8.1";
+    public const string Version = "0.8.2";
 
     /// <summary>
     /// Release date of this build. A license with a "maintenance until" date covers builds released on or before it.
