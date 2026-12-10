@@ -149,4 +149,10 @@ jobs:
           else
             where="--target $GITHUB_SHA"
           fi
+          # One tag, one draft: a second push for the same version replaces the earlier draft instead of adding another.
+          repo=${PUBLIC_REPO:-$GITHUB_REPOSITORY}
+          gh api "repos/$repo/releases" --paginate --jq ".[] | select(.tag_name==\"$TAG\") | [.id, .draft] | @tsv" |
+            while IFS=$'\t' read -r id draft; do
+              if [ "$draft" = true ]; then gh api -X DELETE "repos/$repo/releases/$id"; else echo "$TAG is already published." >&2; exit 1; fi
+            done
           gh release create "$TAG" dist/* --draft $pre $where --title "RungVault $v" --notes "${notes:-See CHANGELOG.md}"
