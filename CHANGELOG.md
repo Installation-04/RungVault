@@ -4,6 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-10
 ### Fixed
 - Release process: pushing `release/vX.Y.Z` twice no longer leaves two drafts for one tag (the workflow replaces the earlier draft), and `scripts/publish-release.sh` publishes the most recent draft if several exist.
 
