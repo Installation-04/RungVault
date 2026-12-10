@@ -8,9 +8,12 @@ version=${1:?usage: scripts/publish-release.sh X.Y.Z[-rc.N]}
 tag="v$version"
 repo=${RELEASE_REPO:-${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner -q .nameWithOwner)}}
 
-json=$(gh api "repos/$repo/releases" --paginate --jq ".[] | select(.tag_name==\"$tag\")" | head -c 200000)
-[ -n "$json" ] || { echo "No release found for $tag. Push the branch release/$tag first." >&2; exit 1; }
-[ "$(jq -r .draft <<<"$json")" = true ] || { echo "$tag is already published." >&2; exit 1; }
+all=$(gh api "repos/$repo/releases" --paginate --jq ".[] | select(.tag_name==\"$tag\")" | jq -s '.')
+[ "$(jq length <<<"$all")" -gt 0 ] || { echo "No release found for $tag. Push the branch release/$tag first." >&2; exit 1; }
+jq -e 'any(.[]; .draft == false)' <<<"$all" >/dev/null && { echo "$tag is already published." >&2; exit 1; }
+# Several drafts for one tag (a branch pushed twice): publish the most recent one and say so.
+[ "$(jq length <<<"$all")" -gt 1 ] && echo "Warning: several drafts exist for $tag; publishing the most recent one." >&2
+json=$(jq 'sort_by(.created_at) | last' <<<"$all")
 
 names=$(jq -r '.assets[].name' <<<"$json")
 for f in "RungVault-$version-win-x64-setup.exe" "RungVault-$version-win-x64-portable.zip" RungVault-linux-x64.tar.gz RungVault-linux-arm64.tar.gz SHA256SUMS; do
