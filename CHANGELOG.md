@@ -7,6 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Changed
 - Easier navigation: the toolbar shows one highlighted "+ New …" button for what is selected (customer, site, panel, device, file) instead of five always-visible buttons, and only the file actions that apply to a device. Selecting a customer, site or panel lists what it contains instead of an empty page. Password, two-step verification and sign out moved into a menu under your name.
 
+## [0.8.2] - 2026-12-10
+
 ### Fixed
 - Release process: pushing `release/vX.Y.Z` twice no longer leaves two drafts for one tag (the workflow replaces the earlier draft), and `scripts/publish-release.sh` publishes the most recent draft if several exist.
 
