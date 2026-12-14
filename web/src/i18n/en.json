@@ -64,7 +64,7 @@
   "msg.selectPanelOrDevice": "Select a device to see its items.",
   "msg.selectItem": "Select an item to see its versions.",
   "msg.noItems": "No items yet. Create one, then upload a file.",
-  "msg.noVersions": "No versions yet.",
+  "msg.noVersions": "No version yet. Click Upload, or drop a file anywhere in this window.",
   "msg.dropHere": "Drop files here to upload",
   "msg.needParent": "Select the parent first.",
   "msg.error": "Error",
@@ -521,5 +521,6 @@
   "ch.site": "Panels of {name}",
   "ch.panel": "Devices of {name}",
   "ch.empty": "Nothing here yet. Use the highlighted + button above.",
-  "ch.next": "Click a name to open it, or use the tree on the left. Customer > site > panel > device > file."
+  "ch.next": "Click a name to open it, or use the tree on the left. Customer > site > panel > device > file.",
+  "dt.fill": "Nothing else is filled in yet. Use Edit… to add the make, model, address and software."
 }
