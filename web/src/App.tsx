@@ -116,7 +116,9 @@ export function App() {
   useEffect(() => {
     setItem(null); setVersions([]);
     if (sel?.kind === 'equipment') {
-      api.equipment(sel.id).then(setEq); api.items(sel.id).then(setItems);
+      api.equipment(sel.id).then(setEq);
+      // Open the first file straight away, and show its versions: that is what most people come for.
+      api.items(sel.id).then((list) => { setItems(list); if (list.length) { setItem(list[0]); setTab((t) => (t === 'tab.details' ? 'tab.history' : t)); } });
     } else { setEq(null); setItems([]); }
   }, [sel]);
   useEffect(() => { if (item) api.versions(item.id).then(setVersions); else setVersions([]); }, [item]);
@@ -193,7 +195,7 @@ export function App() {
   const newItem = () => needSel(['equipment']) && open({
     title: L('dlg.newItem'),
     fields: [nameField, { key: 'kind', label: L('dlg.kind'), type: 'select', options: ['file', 'folder'], optionLabel: (o) => L(`kind.${o}`) }],
-    onSubmit: async (v) => { await api.createItem(sel!.id, v.name, v.kind ?? 'file'); await refreshItems(); },
+    onSubmit: async (v) => { const created = await api.createItem(sel!.id, v.name, v.kind ?? 'file'); await reloadItem(created.id); setTab((t) => (t === 'tab.details' ? 'tab.history' : t)); },
   });
   const doUpload = async (target: Item, file: File, comment: string) => {
     try {
@@ -422,10 +424,11 @@ export function App() {
           <div className="detail">
             {tab === 'tab.details' && (eq ? (
               <dl>
-                {(['type', 'manufacturer', 'model', 'catalogNumber', 'serialNumber', 'firmware', 'ipAddress', 'subnetMask', 'gateway', 'vlan', 'requiredSoftware', 'requiredSoftwareVersion', 'notes'] as const).map((k) => (
+                {(['type', 'manufacturer', 'model', 'catalogNumber', 'serialNumber', 'firmware', 'ipAddress', 'subnetMask', 'gateway', 'vlan', 'requiredSoftware', 'requiredSoftwareVersion', 'notes'] as const).filter((k) => k === 'type' || String(eq[k] ?? '').trim() !== '').map((k) => (
                   <div key={k}><dt>{L(k === 'type' ? 'dlg.type' : `f.${k}`)}</dt><dd>{k === 'type' ? typeLabel(eq.type) : String(eq[k] ?? '')}</dd></div>))}
+                {canWrite && !eq.manufacturer && !eq.model && !eq.ipAddress && <p className="hint">{L('dt.fill')}</p>}
               </dl>) : <p className="hint">{L('msg.selectPanelOrDevice')}</p>)}
-            {tab === 'tab.history' && (item ? (
+            {tab === 'tab.history' && (item && !versions.length ? <p className="hint">{L('msg.noVersions')}</p> : item ? (
               <table>
                 <thead><tr><th>{L('col.version')}</th><th>{L('col.file')}</th><th>{L('col.state')}</th><th>{L('col.author')}</th><th>{L('col.date')}</th><th>{L('col.size')}</th><th>{L('col.comment')}</th><th>{L('col.sha')}</th><th /></tr></thead>
                 <tbody>
