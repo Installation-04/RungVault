@@ -4,6 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-15
 ### Changed
 - The device wizard has a **Create now** button from the first step (only the name is required); when editing, **Go to review** jumps to the last step where the reason is asked. The window keeps the same height on every step.
 
