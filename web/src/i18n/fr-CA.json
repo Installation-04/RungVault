@@ -522,5 +522,7 @@
   "ch.panel": "Appareils de {name}",
   "ch.empty": "Rien ici pour l’instant. Utilisez le bouton + en surbrillance ci-dessus.",
   "ch.next": "Cliquez sur un nom pour l’ouvrir, ou utilisez l’arbre à gauche. Client > site > panneau > appareil > fichier.",
-  "dt.fill": "Rien d’autre n’est rempli pour l’instant. Utilisez Modifier… pour ajouter la marque, le modèle, l’adresse et le logiciel."
+  "dt.fill": "Rien d’autre n’est rempli pour l’instant. Utilisez Modifier… pour ajouter la marque, le modèle, l’adresse et le logiciel.",
+  "wz.createNow": "Créer maintenant",
+  "wz.toReview": "Aller à la révision"
 }

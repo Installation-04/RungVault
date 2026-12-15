@@ -190,6 +190,24 @@ test('importing devices from a CSV file checks the file first, then creates them
   await page.getByRole('button', { name: 'Close' }).click();
 });
 
+test('a device needs only a name: Create now skips the other steps, and an invalid address still stops it', async ({ page }) => {
+  await signIn(page, CHANGED);
+  await page.locator('aside.tree').getByText('Panel P1').click();
+  await page.getByRole('button', { name: 'New device' }).click();
+  await expect(page.getByRole('button', { name: 'Create now' })).toBeDisabled(); // no name yet
+  await fill(page, 'Name', 'Quick-01');
+  await page.getByRole('button', { name: 'Create now' }).click();
+  await expect(page.locator('aside.tree').getByText('Quick-01')).toBeVisible();
+
+  await page.getByRole('button', { name: 'New device' }).click();
+  await fill(page, 'Name', 'Quick-02');
+  await page.getByRole('button', { name: 'Next' }).click(); await page.getByRole('button', { name: 'Next' }).click(); await page.getByRole('button', { name: 'Next' }).click();
+  await fill(page, 'IP address', '10.0.0.999');
+  await page.getByRole('button', { name: 'Create now' }).click();
+  await expect(page.getByRole('alert')).toContainText('IP address is not valid');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+});
+
 test('the documentation opens inside the application, searches, follows links and loads nothing from outside', async ({ page }) => {
   const outside: string[] = [];
   page.on('request', (r) => { if (!r.url().startsWith('http://127.0.0.1')) outside.push(r.url()); });

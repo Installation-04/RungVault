@@ -49,13 +49,21 @@ export function DeviceWizard({ locale, edit, initial, ipClashes, onSubmit, onCan
   };
   const next = () => { const p = problem(step); setErr(p); if (!p) setStep(step + 1); };
   const back = () => { setErr(''); setStep(step - 1); };
-  const finish = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (step < steps.length - 1) { next(); return; }
+  const submit = async () => {
     for (let s = 0; s < steps.length - 1; s++) { const p = problem(s); if (p) { setErr(p); setStep(s); return; } }
     if (edit && !(v.reason ?? '').trim()) { setErr(L('dlg.reasonRequired')); return; }
     setBusy(true);
     try { await onSubmit({ ...v, name: v.name.trim(), reason: (v.reason ?? '').trim() }); } catch (x) { setErr((x as Error).message); setBusy(false); }
+  };
+  const finish = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (step < steps.length - 1) { next(); return; }
+    await submit();
+  };
+  /** Only the name is required, so the later steps can be skipped. When editing, the reason is asked on the last step. */
+  const skipAhead = async () => {
+    for (let s = 0; s < steps.length - 1; s++) { const p = problem(s); if (p) { setErr(p); setStep(s); return; } }
+    if (edit) { setErr(''); setStep(steps.length - 1); } else await submit();
   };
 
   const field = (k: string, label: string, opts: { list?: string[]; type?: string; hint?: string; required?: boolean } = {}) => (
@@ -109,6 +117,7 @@ export function DeviceWizard({ locale, edit, initial, ipClashes, onSubmit, onCan
         <div className="buttons">
           <button type="button" onClick={onCancel}>{L('dlg.cancel')}</button>
           {step > 0 && <button type="button" onClick={back}>{L('wz.back')}</button>}
+          {step < steps.length - 1 && <button type="button" onClick={skipAhead} disabled={busy || !v.name.trim()}>{L(edit ? 'wz.toReview' : 'wz.createNow')}</button>}
           {step < steps.length - 1
             ? <button type="submit">{L('wz.next')}</button>
             : <button type="submit" disabled={busy}>{L(edit ? 'wz.save' : 'wz.create')}</button>}

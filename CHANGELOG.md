@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [0.9.0] - 2026-12-14
 
 ### Changed
+- The device wizard has a **Create now** button from the first step (only the name is required); when editing, **Go to review** jumps to the last step where the reason is asked. The window keeps the same height on every step.
 - Opening a device now opens its first file and shows the version history; a newly created file is selected right away. The details tab lists only what is filled in, and an empty history says how to add a version.
 - Easier navigation: the toolbar shows one highlighted "+ New …" button for what is selected (customer, site, panel, device, file) instead of five always-visible buttons, and only the file actions that apply to a device. Selecting a customer, site or panel lists what it contains instead of an empty page. Password, two-step verification and sign out moved into a menu under your name.
 
