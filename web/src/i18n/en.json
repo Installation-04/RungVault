@@ -522,5 +522,7 @@
   "ch.panel": "Devices of {name}",
   "ch.empty": "Nothing here yet. Use the highlighted + button above.",
   "ch.next": "Click a name to open it, or use the tree on the left. Customer > site > panel > device > file.",
-  "dt.fill": "Nothing else is filled in yet. Use Edit… to add the make, model, address and software."
+  "dt.fill": "Nothing else is filled in yet. Use Edit… to add the make, model, address and software.",
+  "wz.createNow": "Create now",
+  "wz.toReview": "Go to review"
 }
